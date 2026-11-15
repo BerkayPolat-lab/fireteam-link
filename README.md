@@ -1,0 +1,115 @@
+# Fireteam Link
+
+Off-grid squad situational awareness over encrypted 915 MHz LoRa.
+
+Three wearable trackers report each teammate's position and status to a Raspberry Pi 4B command post.
+The trackers detect man-down events automatically, send SOS alerts, and relay packets for teammates who are out of direct radio range.
+The leader watches a live map in a local browser and sends short messages back to the field, with per-tracker delivery confirmation.
+
+The source of truth for scope and behavior is the [implementation proposal](docs/Fireteam_Link_Implementation_Proposal.pdf).
+If code and proposal disagree, raise it with the team and record the outcome in [`docs/decisions/`](docs/decisions/).
+
+## Architecture at a glance
+
+```
+Wearable 1 ─┐
+Wearable 2 ─┼── LoRa 915 MHz ──> Gateway (Heltec V4) ── USB serial ──> Raspberry Pi 4B
+Wearable 3 ─┘   (W3 relays via W2)                                       │
+                                                                         ├─ Ingest (crypto + serial)
+                                                                         ├─ Team state + alert engine
+                                                                         ├─ Command outbox (ACK + retry)
+                                                                         ├─ Mosquitto MQTT (internal bus)
+                                                                         └─ FastAPI + SQLite ── HTTP/WebSocket ──> Dashboard
+```
+
+## Repository layout
+
+```
+fireteam-link/
+├── README.md                  This file
+├── CLAUDE.md                  Guidance for Claude Code sessions in this repo
+├── docs/
+│   ├── Fireteam_Link_Implementation_Proposal.pdf   Source of truth
+│   └── decisions/             Architecture decision records (resolves the proposal's open decisions)
+│
+├── protocol/                  Shared wire contract between firmware and Pi
+│   └── test-vectors/          Known-good encoded/encrypted frames used by both C++ and Python tests
+│
+├── firmware/                  PlatformIO projects (C++ / Arduino)
+│   ├── common/                Code shared by tracker and gateway: packet layout, AES-GCM, framing
+│   │   ├── include/
+│   │   └── src/
+│   ├── tracker/               Heltec Wireless Tracker V1.1: GNSS, MPU-6050, man-down, SOS, relay
+│   │   ├── include/
+│   │   ├── lib/
+│   │   ├── src/
+│   │   └── test/
+│   └── gateway/               Heltec WiFi LoRa 32 V4: LoRa <-> USB serial bridge
+│       ├── include/
+│       ├── src/
+│       └── test/
+│
+├── commandpost/               Raspberry Pi services (Python 3)
+│   ├── src/fireteam_link/
+│   │   ├── ingest/            Serial I/O, decrypt and validate, replay and duplicate checks, downlink encoding
+│   │   ├── state/             Team state, trails, alert engine (SOS, man-down, comms loss, geofence)
+│   │   ├── outbox/            Command queue, per-recipient delivery, ACK matching, retry with backoff
+│   │   ├── api/               FastAPI routes, team snapshot, WebSocket live updates
+│   │   ├── storage/           SQLite schema, migrations, repositories
+│   │   └── bus/               MQTT topics, payload models, client helpers
+│   └── tests/                 pytest suites, mirroring src/ by service
+│       ├── ingest/
+│       ├── state/
+│       ├── outbox/
+│       └── api/
+│
+├── dashboard/                 Operator UI (React + Vite + Leaflet + Leaflet.draw)
+│   ├── public/                Static assets, offline basemap tiles
+│   └── src/
+│       ├── api/               REST client and WebSocket sync
+│       ├── components/        Status cards, alert feed, message composer
+│       ├── map/               Team markers, trails, geofence editing
+│       └── state/             Client-side store (snapshot + live updates)
+│
+├── deploy/                    Running the command post on the Pi
+│   ├── mosquitto/             Broker configuration
+│   ├── systemd/               Service units for each Pi process
+│   └── provisioning/          Per-device key and identity provisioning (no secrets committed)
+│
+├── analysis/                  Evaluation and tuning
+│   ├── notebooks/             Jupyter + pandas: man-down labeling, delivery and latency analysis
+│   ├── data/                  Field logs and recorded tracks (large raw files are git-ignored)
+│   └── meshtastic-baseline/   Baseline configuration and results for the Meshtastic comparison
+│
+└── tools/                     Development utilities
+    ├── gnss-replay/           Feed recorded GNSS tracks into the pipeline for indoor testing
+    └── fake-tracker/          Simulated trackers that speak the protocol without hardware
+```
+
+## Component ownership
+
+| Component | Path | Stack |
+| --- | --- | --- |
+| Tracker firmware | `firmware/tracker/` | C++ / Arduino, PlatformIO, RadioLib, TinyGPSPlus, MPU-6050, mbedTLS |
+| Gateway firmware | `firmware/gateway/` | C++ / Arduino, PlatformIO, RadioLib |
+| Wire protocol | `protocol/`, `firmware/common/` | Packet layout, serial framing, AES-GCM |
+| Pi ingest | `commandpost/src/fireteam_link/ingest/` | Python 3, pyserial, cryptography, paho-mqtt |
+| Team state and alerts | `commandpost/src/fireteam_link/state/` | Python asyncio, Shapely, pytest |
+| Command outbox | `commandpost/src/fireteam_link/outbox/` | Python, SQLite |
+| Bus, storage, API | `commandpost/src/fireteam_link/{bus,storage,api}/` | Mosquitto MQTT, SQLite, FastAPI, WebSockets |
+| Dashboard | `dashboard/` | React, Vite, Leaflet, Leaflet.draw |
+| Analysis and baseline | `analysis/` | Jupyter, pandas, Meshtastic firmware |
+
+## Evaluation targets
+
+| Metric | Target |
+| --- | --- |
+| Position accuracy | Median error ≤ 5 m |
+| Packet delivery | ≥ 90% at 300 m line of sight |
+| Alert latency | Median < 3 s direct, < 6 s relayed |
+| Man-down | ≥ 90% detected, ≤ 1 false alert after countdown |
+| Relay effectiveness | ≥ 90% of out-of-range tracker packets delivered |
+| Battery life | ≥ 12 hours on a 10,000 mAh power bank |
+| Meshtastic baseline | Delivery and latency reported side by side |
+
+See section 05 of the proposal for the measurement method behind each target.

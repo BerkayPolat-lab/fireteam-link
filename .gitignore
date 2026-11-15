@@ -1,0 +1,40 @@
+# OS and editors
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Secrets and device keys
+.env
+.env.*
+*.key
+*.pem
+deploy/provisioning/keys/
+
+# PlatformIO
+.pio/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Command-post runtime data
+*.db
+*.sqlite
+*.sqlite3
+
+# Node / dashboard
+node_modules/
+dashboard/dist/
+
+# Jupyter and analysis data
+.ipynb_checkpoints/
+analysis/data/raw/
