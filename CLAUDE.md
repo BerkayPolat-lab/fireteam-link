@@ -1,36 +1,47 @@
-# CLAUDE.md
-
-<!-- Fill in each section below. Delete the HTML comments once a section is complete. -->
-
 ## Project summary
 
 Fireteam Link is an off-grid squad situational awareness system: LoRa wearable trackers, a LoRa-to-USB gateway, Raspberry Pi command-post services, and a browser dashboard.
 The source of truth is `docs/Fireteam_Link_Implementation_Proposal.pdf`.
-See `README.md` for the repository layout.
+See `README.md` for the full repository layout.
 
-## Team and ownership
+## Repository layout
 
-<!-- Who owns which component, and who to ask about what. -->
+```
+docs/          Proposal (source of truth), plan.md, decisions/
+protocol/      Wire contract shared by firmware and Pi, plus test vectors
+firmware/
+  common/      Packet layout, AES-GCM, framing shared by both boards
+  tracker/     Heltec Wireless Tracker V1.1 (PlatformIO)
+  gateway/     Heltec WiFi LoRa 32 V4 (PlatformIO)
+commandpost/   Pi services, Python package fireteam_link:
+               ingest, state, outbox, api, storage, bus
+dashboard/     React + Vite + Leaflet operator UI
+deploy/        Mosquitto config, systemd units, key provisioning
+analysis/      Notebooks, field data, Meshtastic baseline
+tools/         gnss-replay, fake-tracker
+.github/       CI workflow (ci.yml), pull request template
+.claude/       Project skills for Claude Code (pull-request)
+```
 
 ## Build, run, and test
 
-### Firmware
+Each component documents its own commands in a `CLAUDE.md` inside its folder:
 
-<!-- PlatformIO environments, board names, upload and monitor commands, how to run firmware tests. -->
+- Firmware: `firmware/CLAUDE.md`
+- Command post: `commandpost/CLAUDE.md`
+- Dashboard: `dashboard/CLAUDE.md`
 
-### Command post
-
-<!-- Python version, environment setup, how to start each service, how to run pytest, lint and format commands. -->
-
-### Dashboard
-
-<!-- Node version, install, dev server, build, lint, and test commands. -->
+CI (`.github/workflows/ci.yml`) builds both firmware projects, runs the command-post checks and tests, and lints, tests, and builds the dashboard on every push to `main` and every pull request.
 
 ### Full system locally
 
 <!-- How to run Mosquitto, the Pi services, the dashboard, and tools/fake-tracker together without hardware. -->
 
 ## Conventions
+
+- A milestone in `docs/plan.md` is done only when its run, build, and test commands are documented in the matching component `CLAUDE.md`, and CI covers it where practical.
+- Every completed task must be developed on a branch other than `main` and merged through a pull request, unless specified otherwise.
+- Every pull request must follow the structure of `.github/pull_request_template.md`; use the `/pull-request` skill to open one.
 
 <!-- Code style, naming, branch and commit conventions, PR review expectations. -->
 

@@ -27,29 +27,40 @@ Wearable 3 ─┘   (W3 relays via W2)                                       │
 ```
 fireteam-link/
 ├── README.md                  This file
-├── CLAUDE.md                  Guidance for Claude Code sessions in this repo
+├── CLAUDE.md                  Guidance for Claude Code sessions; links to each component's CLAUDE.md
+├── .claude/skills/            Project Claude Code skills (pull-request)
+├── .github/
+│   ├── pull_request_template.md   Required structure for every PR
+│   └── workflows/ci.yml       CI: firmware builds, command-post checks, dashboard checks
 ├── docs/
 │   ├── Fireteam_Link_Implementation_Proposal.pdf   Source of truth
+│   ├── plan.md                Phased implementation plan and progress checklist
 │   └── decisions/             Architecture decision records (resolves the proposal's open decisions)
 │
 ├── protocol/                  Shared wire contract between firmware and Pi
 │   └── test-vectors/          Known-good encoded/encrypted frames used by both C++ and Python tests
 │
 ├── firmware/                  PlatformIO projects (C++ / Arduino)
+│   ├── CLAUDE.md              Firmware build, upload, and test commands
 │   ├── common/                Code shared by tracker and gateway: packet layout, AES-GCM, framing
 │   │   ├── include/
 │   │   └── src/
 │   ├── tracker/               Heltec Wireless Tracker V1.1: GNSS, MPU-6050, man-down, SOS, relay
+│   │   ├── platformio.ini
 │   │   ├── include/
 │   │   ├── lib/
 │   │   ├── src/
 │   │   └── test/
 │   └── gateway/               Heltec WiFi LoRa 32 V4: LoRa <-> USB serial bridge
+│       ├── platformio.ini
 │       ├── include/
 │       ├── src/
 │       └── test/
 │
-├── commandpost/               Raspberry Pi services (Python 3)
+├── commandpost/               Raspberry Pi services (Python 3.13, uv)
+│   ├── CLAUDE.md              Command-post build, run, and test commands
+│   ├── pyproject.toml         Dependencies and tool config (Ruff, mypy, pytest)
+│   ├── uv.lock                Locked dependency versions
 │   ├── src/fireteam_link/
 │   │   ├── ingest/            Serial I/O, decrypt and validate, replay and duplicate checks, downlink encoding
 │   │   ├── state/             Team state, trails, alert engine (SOS, man-down, comms loss, geofence)
@@ -63,7 +74,9 @@ fireteam-link/
 │       ├── outbox/
 │       └── api/
 │
-├── dashboard/                 Operator UI (React + Vite + Leaflet + Leaflet.draw)
+├── dashboard/                 Operator UI (React + TypeScript + Vite + Leaflet + Leaflet.draw, Node 24)
+│   ├── CLAUDE.md              Dashboard build, run, and test commands
+│   ├── package.json           Scripts and dependencies (oxlint, Prettier, Vitest)
 │   ├── public/                Static assets, offline basemap tiles
 │   └── src/
 │       ├── api/               REST client and WebSocket sync
