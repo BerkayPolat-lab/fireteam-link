@@ -150,7 +150,7 @@ Phase 1 produces no product code, so its tests check the spec itself through a P
   - **Test**: Markdown lint and a link check pass, and every message type, frame type, and MQTT topic in the spec has at least one vector or schema example.
 - [ ] Publish protocol constants in one machine-readable file that firmware, Python, and the conformance tests read or check against.
   - **Test**: the file validates against its own schema, and every constant named in the spec appears in it with the same value.
-- [ ] Generate shared test vectors in `protocol/test-vectors/` that both C++ and Python tests consume.
+- [ ] Generate shared test vectors in `protocol/test-vectors/` that both C and Python tests consume.
   - **Test**: regenerating the vectors from the reference encoder produces no diff, so the committed vectors and the reference cannot drift apart.
 
 ### Phase 1 isolated tests

@@ -11,8 +11,11 @@
 *.pem
 deploy/provisioning/keys/
 
-# PlatformIO
-.pio/
+# ESP-IDF build output, generated configuration, and downloaded components
+firmware/**/build/
+firmware/**/sdkconfig
+firmware/**/sdkconfig.old
+firmware/**/managed_components/
 
 # Python
 __pycache__/

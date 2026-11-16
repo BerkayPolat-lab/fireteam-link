@@ -1,0 +1,2 @@
+# Reviewed configuration for the tracker. The generated sdkconfig is not committed.
+CONFIG_IDF_TARGET="esp32s3"

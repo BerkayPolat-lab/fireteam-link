@@ -11,8 +11,8 @@ docs/          Proposal (source of truth), plan.md, decisions/
 protocol/      Wire contract shared by firmware and Pi, plus test vectors
 firmware/
   common/      Packet layout, AES-GCM, framing shared by both boards
-  tracker/     Heltec Wireless Tracker V1.1 (PlatformIO)
-  gateway/     Heltec WiFi LoRa 32 V4 (PlatformIO)
+  tracker/     Heltec Wireless Tracker V1.1 (ESP-IDF, C)
+  gateway/     Heltec WiFi LoRa 32 V4 (ESP-IDF, C)
 commandpost/   Pi services, Python package fireteam_link:
                ingest, state, outbox, api, storage, bus
 dashboard/     React + Vite + Leaflet operator UI

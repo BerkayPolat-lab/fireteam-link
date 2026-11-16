@@ -38,24 +38,21 @@ fireteam-link/
 │   └── decisions/             Architecture decision records (resolves the proposal's open decisions)
 │
 ├── protocol/                  Shared wire contract between firmware and Pi
-│   └── test-vectors/          Known-good encoded/encrypted frames used by both C++ and Python tests
+│   └── test-vectors/          Known-good encoded/encrypted frames used by both C and Python tests
 │
-├── firmware/                  PlatformIO projects (C++ / Arduino)
+├── firmware/                  ESP-IDF projects (C, FreeRTOS)
 │   ├── CLAUDE.md              Firmware build, upload, and test commands
 │   ├── common/                Code shared by tracker and gateway: packet layout, AES-GCM, framing
 │   │   ├── include/
 │   │   └── src/
 │   ├── tracker/               Heltec Wireless Tracker V1.1: GNSS, MPU-6050, man-down, SOS, relay
-│   │   ├── platformio.ini
-│   │   ├── include/
-│   │   ├── lib/
-│   │   ├── src/
-│   │   └── test/
+│   │   ├── CMakeLists.txt
+│   │   ├── sdkconfig.defaults
+│   │   └── main/
 │   └── gateway/               Heltec WiFi LoRa 32 V4: LoRa <-> USB serial bridge
-│       ├── platformio.ini
-│       ├── include/
-│       ├── src/
-│       └── test/
+│       ├── CMakeLists.txt
+│       ├── sdkconfig.defaults
+│       └── main/
 │
 ├── commandpost/               Raspberry Pi services (Python 3.13, uv)
 │   ├── CLAUDE.md              Command-post build, run, and test commands
@@ -103,8 +100,8 @@ fireteam-link/
 
 | Component | Path | Stack |
 | --- | --- | --- |
-| Tracker firmware | `firmware/tracker/` | C++ / Arduino, PlatformIO, RadioLib, TinyGPSPlus, MPU-6050, mbedTLS |
-| Gateway firmware | `firmware/gateway/` | C++ / Arduino, PlatformIO, RadioLib |
+| Tracker firmware | `firmware/tracker/` | ESP-IDF in C, FreeRTOS, RadioLib, NMEA parser, `espressif/mpu6050`, LVGL, mbedTLS |
+| Gateway firmware | `firmware/gateway/` | ESP-IDF in C, FreeRTOS, RadioLib |
 | Wire protocol | `protocol/`, `firmware/common/` | Packet layout, serial framing, AES-GCM |
 | Pi ingest | `commandpost/src/fireteam_link/ingest/` | Python 3, pyserial, cryptography, paho-mqtt |
 | Team state and alerts | `commandpost/src/fireteam_link/state/` | Python asyncio, Shapely, pytest |
