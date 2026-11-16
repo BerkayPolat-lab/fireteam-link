@@ -38,8 +38,8 @@ Phase 4  Gateway firmware             Phase 7  Command outbox      │
 
 ## Phase 0: Team setup
 
-- [ ] Complete `CLAUDE.md` with build, run, test, and convention details.
-- [ ] Agree on branch, review, and commit conventions.
+- [x] Complete `CLAUDE.md` with build, run, test, and convention details.
+- [x] Agree on branch, review, and commit conventions.
 - [x] Set up the Python environment and tooling for `commandpost/` (dependency management, lint, format, pytest).
 - [x] Set up the Node environment and tooling for `dashboard/` (Vite, lint, format, tests).
 - [x] Add continuous integration that builds firmware, runs Python tests, and builds the dashboard.
