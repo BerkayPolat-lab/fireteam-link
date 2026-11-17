@@ -1,7 +1,7 @@
 # Firmware
 
 ESP-IDF projects in C for the field hardware.
-`tracker/` targets the Heltec Wireless Tracker V1.1, and `gateway/` targets the Heltec WiFi LoRa 32 V4; both boards are ESP32-S3 (`esp32s3`).
+`tracker/` targets the Heltec Wireless Tracker V2, and `gateway/` targets the Heltec WiFi LoRa 32 V4; both boards are ESP32-S3 (`esp32s3`).
 `common/` holds code shared by both boards.
 Both `main/main.c` files are placeholders until the firmware milestones in `docs/plan.md` replace them.
 

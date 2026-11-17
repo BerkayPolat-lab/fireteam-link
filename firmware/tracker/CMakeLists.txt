@@ -1,4 +1,4 @@
-# ESP-IDF project for the Heltec Wireless Tracker V1.1 (ESP32-S3).
+# ESP-IDF project for the Heltec Wireless Tracker V2 (ESP32-S3).
 # These lines have to stay in this order for the ESP-IDF build system.
 cmake_minimum_required(VERSION 3.16)
 

@@ -44,7 +44,7 @@ These come from [the proposal](Fireteam_Link_Implementation_Proposal.pdf) and ar
 
 | Constraint | Source |
 | --- | --- |
-| Three trackers (Heltec Wireless Tracker V1.1, ESP32-S3 + SX1262) and one gateway (Heltec WiFi LoRa 32 V4) | Section 02, 03 |
+| Three trackers (Heltec Wireless Tracker V2, ESP32-S3 + SX1262 + UC6580 GNSS) and one gateway (Heltec WiFi LoRa 32 V4) | Section 02, 03 |
 | Firmware stack: ESP-IDF in C, FreeRTOS, RadioLib, an NMEA parser, `espressif/mpu6050`, LVGL, and mbedTLS | Section 03, 04 |
 | Encrypted 915 MHz LoRa, AES-GCM via mbedTLS on firmware and `cryptography` on the Pi | Section 03, 04 |
 | Status every 10 s while moving and 60 s while still, with random jitter | Section 03 |
@@ -55,7 +55,7 @@ These come from [the proposal](Fireteam_Link_Implementation_Proposal.pdf) and ar
 | Urgent-event ACK means "the Pi recorded it", command ACK means "the tracker accepted it" | Interface design decisions |
 | Alert latency: median under 3 s direct and under 6 s relayed | Section 05 |
 | Packet delivery at least 90% at 300 m line of sight | Section 05 |
-| Battery life at least 12 h on a 10,000 mAh power bank | Section 05 |
+| Battery life at least 12 h on the team's 3.7 V LiPo pack, an assumption tested first in Phase 2 (see [`plan.md`](plan.md#phase-2-hardware-bring-up)) | Section 05 |
 
 ### Expected code style
 
@@ -348,7 +348,9 @@ Carrying the last known position in the event means an alert can be placed on th
 
 `EVENT_ACK` (3 bytes): `event_id` u16, `event_type` u8 (`0x02` or `0x03`).
 
-`COMMAND` (4 + n bytes): `cmd_id` u16, `attempt` u8, `text_len` u8, then `text_len` bytes of UTF-8, at most 48.
+`COMMAND` (4 + n bytes): `cmd_id` u16, `attempt` u8, `text_len` u8, then `text_len` bytes of printable ASCII (`0x20` to `0x7E`), at most 48.
+One byte is one character, and LVGL's built-in fonts cover the whole range, so the tracker needs no custom font.
+The Pi only ever sends this range; if a byte outside it arrives anyway, the tracker shows `?` in its place rather than trusting it.
 
 `COMMAND_ACK` (3 bytes): `cmd_id` u16, `result` u8 (`0` accepted now, `1` duplicate of an already accepted command).
 
@@ -541,10 +543,13 @@ Binary is chosen because the framing is shared with test vectors and must be exa
 | Preamble | 8 symbols | RadioLib default, enough for continuous receivers |
 | Sync word | `0x12` (private) | Keeps LoRaWAN (`0x34`) traffic out |
 | Header and CRC | Explicit header, PHY CRC on | Variable lengths and early corruption rejection |
-| TX power | 20 dBm on trackers and gateway | Under the SX1262 maximum of 22 dBm and well under the 30 dBm conducted limit |
+| TX power | 20 dBm at the antenna port on trackers and gateway | Well under the 30 dBm conducted limit and the boards' 28 dBm maximum, with large link margin at 300 m (see below) |
 | Receiver mode | Continuous RX between transmissions on all nodes | Commands and relays arrive at any time |
 
-The gateway's V4 front end can transmit above 20 dBm, but the gateway is capped at the trackers' power so that links are symmetric.
+Both the Wireless Tracker V2 and the WiFi LoRa 32 V4 have an RF front-end module after the SX1262 that can deliver up to 28 dBm.
+RadioLib sets the SX1262's own output, so the setting that gives 20 dBm at the antenna port is lower by the front end's gain.
+Phase 2 measures that gain on each board type, records the setting, and identifies any front-end control pins the firmware must drive.
+Both boards are capped at the same 20 dBm so that links are symmetric.
 An asymmetric link would deliver commands that the tracker can never acknowledge, which the outbox would then report as unconfirmed.
 
 ```cpp
@@ -564,7 +569,9 @@ extern "C" esp_err_t radio_init(void) {
   // begin(freq MHz, bw kHz, sf, cr denominator, sync word, power dBm, preamble, tcxo V, use LDO)
   // Pin RadioLib in idf_component.yml and confirm this signature and each board's
   // TCXO voltage during Phase 2 bring-up. Needs a 1000 Hz FreeRTOS tick or RADIOLIB_RELAX_RTOS_TICK.
-  int16_t state = radio.begin(915.0, 500.0, 9, 5, RADIOLIB_SX126X_SYNC_WORD_PRIVATE, 20, 8, 1.8, false);
+  // TX_POWER_SX1262_DBM is the chip setting that gives 20 dBm at the antenna after the front end,
+  // measured per board type in Phase 2.
+  int16_t state = radio.begin(915.0, 500.0, 9, 5, RADIOLIB_SX126X_SYNC_WORD_PRIVATE, TX_POWER_SX1262_DBM, 8, 1.8, false);
   if (state == RADIOLIB_ERR_NONE) state = radio.setCRC(2);
   if (state == RADIOLIB_ERR_NONE) state = radio.explicitHeader();
   if (state != RADIOLIB_ERR_NONE) {
@@ -678,7 +685,8 @@ COMMAND_STAGGER_S = 0.3
 
 ## 8. D5: Cancel input, message presentation, and man-down rearming
 
-The Wireless Tracker V1.1 has an onboard user button and a small color TFT display.
+The Wireless Tracker V2 has an onboard user button and a small color TFT display.
+Pin numbers come from Heltec's V2 pin map and schematic, not from Wireless Tracker V1.1 references, because the V2 changed the LoRa GPIO routing and the header footprint.
 SOS and the buzzer are external parts; Phase 2 documents the exact pins and the TFT's controller.
 Button handling, IMU reads, and display updates follow the code style of the reference example in `firmware/examples/button_triggered_imu_reading/`.
 
@@ -691,11 +699,12 @@ Button handling, IMU reads, and display updates follow the code style of the ref
 | SOS | External, large, recessed or guarded button | Hold 1.5 s | Sends `SOS` and confirms with a long buzzer tone |
 | Cancel / acknowledge | Onboard user button | Short press during countdown | Cancels the man-down countdown and resumes monitoring |
 | Cancel / acknowledge | Onboard user button | Short press otherwise | Shows the last received message |
-| Cancel / acknowledge | Onboard user button | Hold 3 s while man-down is active | Wearer clears the man-down state ("I am OK") |
+| Cancel / acknowledge | Onboard user button | Hold 3 s while man-down or SOS is active | Wearer clears the active alarm ("I am OK"); if both are active, both clear |
 
 - The onboard user button is reachable when the tracker is worn, so cancel needs no external button.
 - The SOS hold time prevents accidental activation by bumping; 1.5 s is short enough for a conscious wearer under stress.
-- SOS cannot be cancelled from the tracker; the operator resolves it on the dashboard.
+- SOS is cleared the same way as man-down: holding the user button for 3 s sends an immediate `STATUS` with `SOS_ACTIVE` cleared, which ends the SOS alert on the dashboard and stops any remaining SOS retries.
+  Operators never clear alerts on the dashboard, so the wearer's hold is the only way an SOS ends.
 - An SOS press during a man-down countdown sends `SOS` and ends the countdown, because the wearer is evidently conscious and needs help.
 - Hold actions fire when the threshold is reached, not on release, so a wearer who keeps holding still gets the SOS.
 
@@ -794,7 +803,7 @@ The display uses the reference example's stack and layout: LVGL through `esp_lvg
 | Screen | Row 1 | Row 2 | Row 3 | Status line |
 | --- | --- | --- | --- | --- |
 | Idle | `Fix 3D  11 sats` | `Batt 4.01 V` | `Link ok  12 s ago` | `Fireteam Link  •  T2` |
-| Message | Message text, wrapped across the three rows (48 bytes fit in about 22 characters per row) | | | `From CP  •  2 min ago` |
+| Message | Message text, wrapped across the three rows (48 characters fit in about 22 characters per row) | | | `From CP  •  2 min ago` |
 | Countdown | `MAN DOWN?` | `Sending in 12 s` | `Press to cancel` | `Hold SOS to call for help` |
 | Alarm active | `MAN DOWN SENT` | `ACK received` or `Waiting for ACK` | `Hold 3 s if OK` | `Attempt 4` |
 
