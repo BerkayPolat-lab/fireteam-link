@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireteam-link.local/protocol/mqtt/fl.rpc.reply.api.v1.schema.json",
+  "title": "Outbox reply to a message submission, matched by correlation data",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "seq",
+        "message",
+        "deliveries"
+      ],
+      "properties": {
+        "schema": {
+          "const": "fl.rpc.reply.api/1"
+        },
+        "outcome": {
+          "enum": [
+            "created",
+            "replayed"
+          ],
+          "description": "replayed: same client_ref and body, original result returned."
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "message": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "message_id",
+            "client_ref",
+            "text",
+            "recipients",
+            "created_at_ms"
+          ],
+          "properties": {
+            "message_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "client_ref": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,64}$"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48,
+              "pattern": "^[\\x20-\\x7E]{1,48}$",
+              "description": "Printable ASCII (0x20 to 0x7E), 1 to 48 characters."
+            },
+            "recipients": {
+              "description": "\"all\" (expanded by the outbox to every enabled tracker) or explicit IDs.",
+              "oneOf": [
+                {
+                  "const": "all"
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 253,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 253,
+                    "description": "Tracker ID (0x01 to 0xFD)."
+                  }
+                }
+              ]
+            },
+            "created_at_ms": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "deliveries": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "delivery_id",
+              "dev_id",
+              "key_ver",
+              "cmd_id",
+              "status",
+              "attempts",
+              "next_attempt_at_ms",
+              "acked_at_ms",
+              "ack_result"
+            ],
+            "properties": {
+              "delivery_id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "dev_id": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 253,
+                "description": "Tracker ID (0x01 to 0xFD)."
+              },
+              "key_ver": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 65535,
+                "description": "Key version (u16)."
+              },
+              "cmd_id": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65535
+              },
+              "status": {
+                "enum": [
+                  "pending",
+                  "sent",
+                  "acknowledged",
+                  "unconfirmed"
+                ]
+              },
+              "attempts": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 8
+              },
+              "next_attempt_at_ms": {
+                "oneOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "acked_at_ms": {
+                "oneOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ack_result": {
+                "enum": [
+                  0,
+                  1,
+                  null
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "client_ref",
+        "detail"
+      ],
+      "properties": {
+        "schema": {
+          "const": "fl.rpc.reply.api/1"
+        },
+        "outcome": {
+          "const": "conflict"
+        },
+        "client_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{16,64}$"
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "reason",
+        "detail"
+      ],
+      "properties": {
+        "schema": {
+          "const": "fl.rpc.reply.api/1"
+        },
+        "outcome": {
+          "const": "rejected"
+        },
+        "reason": {
+          "enum": [
+            "unknown_recipient",
+            "disabled_recipient",
+            "no_enabled_recipients",
+            "cmd_id_exhausted"
+          ]
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireteam-link.local/protocol/mqtt/fl.svc.online.v1.schema.json",
+  "title": "Service presence (retained; the last will publishes online false)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "service",
+    "online"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fl.svc.online/1"
+    },
+    "service": {
+      "enum": [
+        "ingest",
+        "state",
+        "outbox",
+        "api"
+      ]
+    },
+    "online": {
+      "type": "boolean"
+    }
+  }
+}

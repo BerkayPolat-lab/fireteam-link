@@ -1,0 +1,20 @@
+{
+  "schema": "fl.up.command-ack/1",
+  "msg_key": "2:3:4130",
+  "dev_id": 2,
+  "key_ver": 3,
+  "counter": 4130,
+  "type": "COMMAND_ACK",
+  "received_at_ms": 1794787262000,
+  "link": {
+    "rssi_dbm_x10": -874,
+    "snr_db_x4": 29,
+    "hop_count": 0,
+    "last_hop": 2,
+    "trusted": false
+  },
+  "body": {
+    "cmd_id": 9,
+    "result": 2
+  }
+}

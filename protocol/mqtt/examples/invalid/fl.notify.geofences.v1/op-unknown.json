@@ -1,0 +1,6 @@
+{
+  "schema": "fl.notify.geofences/1",
+  "geofence_id": 4,
+  "version": 1,
+  "op": "create"
+}

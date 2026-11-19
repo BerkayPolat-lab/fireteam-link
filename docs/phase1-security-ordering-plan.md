@@ -441,7 +441,7 @@ def take_downlink_counter(db: sqlite3.Connection, dev_id: int) -> int:
 
 - **Alert latency:** the SOS path never waits for flash in normal operation, and AES-GCM on a packet of under 100 bytes takes well under a millisecond on the ESP32-S3's AES hardware and on the Pi, so the 3 s and 6 s budgets are untouched.
 - **Battery life:** about 35 small flash writes a day and hardware AES add no measurable drain against the 12 h target.
-- **Packet delivery and relay effectiveness:** nonces need no extra bytes, so airtime stays at the 72 ms `STATUS` figure the radio plan budgeted, and every retry gets a new counter, which keeps it eligible for relay.
+- **Packet delivery and relay effectiveness:** nonces need no extra bytes, so airtime stays at the 77 ms `STATUS` figure the radio plan budgeted, and every retry gets a new counter, which keeps it eligible for relay.
 
 ## 6. S3: Replay window and duplicate detection
 

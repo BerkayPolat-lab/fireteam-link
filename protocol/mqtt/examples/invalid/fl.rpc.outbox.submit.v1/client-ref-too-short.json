@@ -1,0 +1,9 @@
+{
+  "schema": "fl.rpc.outbox.submit/1",
+  "client_ref": "abc",
+  "text": "Hold at checkpoint B",
+  "recipients": [
+    1,
+    2
+  ]
+}

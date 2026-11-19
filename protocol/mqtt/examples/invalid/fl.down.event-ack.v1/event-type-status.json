@@ -1,0 +1,9 @@
+{
+  "schema": "fl.down.event-ack/1",
+  "request_id": "e-2-3-17-4127",
+  "msg_key": "2:3:4127",
+  "dev_id": 2,
+  "key_ver": 3,
+  "event_id": 17,
+  "event_type": "STATUS"
+}

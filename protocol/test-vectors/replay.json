@@ -1,0 +1,351 @@
+{
+  "description": "Replay window (decision 0009): 64-entry sliding window per device and direction. Apply each step in order to a window starting at initial: expected is new, duplicate, or stale, and new values are accepted. final is the state after all steps.",
+  "generator": "commandpost: uv run python -m fireteam_link.protocol.vectors",
+  "window": 64,
+  "cases": [
+    {
+      "name": "in_order",
+      "note": "Counters 1 to 5 in order.",
+      "initial": {
+        "highest": 0,
+        "seen_hex": "0000000000000000"
+      },
+      "steps": [
+        {
+          "counter": 1,
+          "expected": "new"
+        },
+        {
+          "counter": 2,
+          "expected": "new"
+        },
+        {
+          "counter": 3,
+          "expected": "new"
+        },
+        {
+          "counter": 4,
+          "expected": "new"
+        },
+        {
+          "counter": 5,
+          "expected": "new"
+        }
+      ],
+      "final": {
+        "highest": 5,
+        "seen_hex": "000000000000001f"
+      }
+    },
+    {
+      "name": "counter_zero_is_stale",
+      "note": "Counters start at 1.",
+      "initial": {
+        "highest": 0,
+        "seen_hex": "0000000000000000"
+      },
+      "steps": [
+        {
+          "counter": 0,
+          "expected": "stale"
+        },
+        {
+          "counter": 1,
+          "expected": "new"
+        },
+        {
+          "counter": 0,
+          "expected": "stale"
+        }
+      ],
+      "final": {
+        "highest": 1,
+        "seen_hex": "0000000000000001"
+      }
+    },
+    {
+      "name": "duplicate_copy",
+      "note": "Direct and relayed copies of one transmission.",
+      "initial": {
+        "highest": 0,
+        "seen_hex": "0000000000000000"
+      },
+      "steps": [
+        {
+          "counter": 10,
+          "expected": "new"
+        },
+        {
+          "counter": 10,
+          "expected": "duplicate"
+        },
+        {
+          "counter": 11,
+          "expected": "new"
+        },
+        {
+          "counter": 10,
+          "expected": "duplicate"
+        },
+        {
+          "counter": 11,
+          "expected": "duplicate"
+        }
+      ],
+      "final": {
+        "highest": 11,
+        "seen_hex": "0000000000000003"
+      }
+    },
+    {
+      "name": "reordered_within_window",
+      "note": "A relayed copy of N arrives after N+1 and N+3.",
+      "initial": {
+        "highest": 0,
+        "seen_hex": "0000000000000000"
+      },
+      "steps": [
+        {
+          "counter": 20,
+          "expected": "new"
+        },
+        {
+          "counter": 21,
+          "expected": "new"
+        },
+        {
+          "counter": 23,
+          "expected": "new"
+        },
+        {
+          "counter": 22,
+          "expected": "new"
+        },
+        {
+          "counter": 21,
+          "expected": "duplicate"
+        }
+      ],
+      "final": {
+        "highest": 23,
+        "seen_hex": "000000000000000f"
+      }
+    },
+    {
+      "name": "window_edges",
+      "note": "With highest 100: age 63 is new, age 64 is stale, then duplicate at age 63.",
+      "initial": {
+        "highest": 0,
+        "seen_hex": "0000000000000000"
+      },
+      "steps": [
+        {
+          "counter": 100,
+          "expected": "new"
+        },
+        {
+          "counter": 37,
+          "expected": "new"
+        },
+        {
+          "counter": 36,
+          "expected": "stale"
+        },
+        {
+          "counter": 37,
+          "expected": "duplicate"
+        }
+      ],
+      "final": {
+        "highest": 100,
+        "seen_hex": "8000000000000001"
+      }
+    },
+    {
+      "name": "forward_jump_inside_window",
+      "note": "A jump of 63 keeps the old bits.",
+      "initial": {
+        "highest": 0,
+        "seen_hex": "0000000000000000"
+      },
+      "steps": [
+        {
+          "counter": 1,
+          "expected": "new"
+        },
+        {
+          "counter": 2,
+          "expected": "new"
+        },
+        {
+          "counter": 65,
+          "expected": "new"
+        },
+        {
+          "counter": 2,
+          "expected": "duplicate"
+        },
+        {
+          "counter": 3,
+          "expected": "new"
+        },
+        {
+          "counter": 1,
+          "expected": "stale"
+        }
+      ],
+      "final": {
+        "highest": 65,
+        "seen_hex": "c000000000000001"
+      }
+    },
+    {
+      "name": "forward_jump_exactly_window",
+      "note": "A jump of 64 clears every old bit: the previous highest becomes stale.",
+      "initial": {
+        "highest": 0,
+        "seen_hex": "0000000000000000"
+      },
+      "steps": [
+        {
+          "counter": 1,
+          "expected": "new"
+        },
+        {
+          "counter": 65,
+          "expected": "new"
+        },
+        {
+          "counter": 1,
+          "expected": "stale"
+        },
+        {
+          "counter": 2,
+          "expected": "new"
+        }
+      ],
+      "final": {
+        "highest": 65,
+        "seen_hex": "8000000000000001"
+      }
+    },
+    {
+      "name": "large_forward_jump",
+      "note": "A jump of 100,000 after a long silence; everything older is stale.",
+      "initial": {
+        "highest": 0,
+        "seen_hex": "0000000000000000"
+      },
+      "steps": [
+        {
+          "counter": 5,
+          "expected": "new"
+        },
+        {
+          "counter": 100005,
+          "expected": "new"
+        },
+        {
+          "counter": 5,
+          "expected": "stale"
+        },
+        {
+          "counter": 100004,
+          "expected": "new"
+        },
+        {
+          "counter": 99942,
+          "expected": "new"
+        },
+        {
+          "counter": 99941,
+          "expected": "stale"
+        }
+      ],
+      "final": {
+        "highest": 100005,
+        "seen_hex": "8000000000000003"
+      }
+    },
+    {
+      "name": "top_of_counter_space",
+      "note": "Counters never wrap: after 0xFFFFFFFF a low counter is stale.",
+      "initial": {
+        "highest": 0,
+        "seen_hex": "0000000000000000"
+      },
+      "steps": [
+        {
+          "counter": 4294967231,
+          "expected": "new"
+        },
+        {
+          "counter": 4294967294,
+          "expected": "new"
+        },
+        {
+          "counter": 4294967295,
+          "expected": "new"
+        },
+        {
+          "counter": 4294967295,
+          "expected": "duplicate"
+        },
+        {
+          "counter": 1,
+          "expected": "stale"
+        },
+        {
+          "counter": 4294967293,
+          "expected": "new"
+        }
+      ],
+      "final": {
+        "highest": 4294967295,
+        "seen_hex": "0000000000000007"
+      }
+    },
+    {
+      "name": "restored_after_restart",
+      "note": "State persisted before a restart (highest 4000, bits 0 and 2) still rejects replays.",
+      "initial": {
+        "highest": 4000,
+        "seen_hex": "0000000000000005"
+      },
+      "steps": [
+        {
+          "counter": 4000,
+          "expected": "duplicate"
+        },
+        {
+          "counter": 3998,
+          "expected": "duplicate"
+        },
+        {
+          "counter": 3999,
+          "expected": "new"
+        },
+        {
+          "counter": 3998,
+          "expected": "duplicate"
+        },
+        {
+          "counter": 4001,
+          "expected": "new"
+        },
+        {
+          "counter": 3937,
+          "expected": "stale"
+        },
+        {
+          "counter": 3936,
+          "expected": "stale"
+        }
+      ],
+      "final": {
+        "highest": 4001,
+        "seen_hex": "000000000000000f"
+      }
+    }
+  ]
+}

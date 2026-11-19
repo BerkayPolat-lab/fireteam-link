@@ -1,0 +1,9 @@
+{
+  "schema": "fl.rpc.outbox.submit/1",
+  "client_ref": "q3Zk8vN1xT0bLm4R",
+  "text": "Regroup \u2014 now",
+  "recipients": [
+    1,
+    2
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schema": "fl.down.command/1",
+  "request_id": "d-42-a3",
+  "delivery_id": 42,
+  "attempt": 3,
+  "dev_id": 2,
+  "key_ver": 3,
+  "cmd_id": 9,
+  "text": "Hold at checkpoint B"
+}

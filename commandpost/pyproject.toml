@@ -40,6 +40,22 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "-ra --strict-markers --strict-config --import-mode=importlib"
 filterwarnings = ["error"]
+markers = [
+    "phase1: Phase 1 interface contracts (protocol reference, vectors, schemas, simulations)",
+    "phase2: Phase 2 hardware bring-up",
+    "phase3: Phase 3 tracker firmware",
+    "phase4: Phase 4 gateway firmware",
+    "phase5: Phase 5 Pi ingest",
+    "phase6: Phase 6 team state and alert engine",
+    "phase7: Phase 7 command outbox",
+    "phase8: Phase 8 bus, storage, and API",
+    "phase9: Phase 9 dashboard",
+    "phase10: Phase 10 end-to-end integration and deployment",
+    "phase11: Phase 11 man-down tuning",
+    "phase12: Phase 12 field evaluation",
+    "decision(number): verifies the decision record docs/decisions/<number>-*.md",
+    "req(id): verifies the plan requirement with this ID in docs/test-reports/requirements/",
+]
 
 [tool.coverage.run]
 source = ["fireteam_link"]
@@ -50,11 +66,17 @@ show_missing = true
 
 [dependency-groups]
 dev = [
+    "jsonschema>=4.26.0",
     "mypy>=2.4.1",
+    "openapi-spec-validator>=0.9.0",
+    "pymarkdownlnt>=0.9.42",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
+    "pyyaml>=6.0.3",
     "ruff>=0.17.5",
+    "types-jsonschema>=4.26.0.20261006",
     "types-pyserial>=3.5.0.20261104",
+    "types-pyyaml>=6.0.12.20261113",
     "types-shapely>=2.1.0.20261030",
 ]

@@ -1,0 +1,594 @@
+{
+  "description": "Gateway serial framing (decision 0003). encode: frame_type, seq, and payload must encode to encoded_hex (including the trailing 0x00), and decode back. stream: feeding the chunks to one decoder in order must yield expected_frames and expected_stats.",
+  "generator": "commandpost: uv run python -m fireteam_link.protocol.vectors",
+  "encode": [
+    {
+      "name": "radio_rx_status",
+      "note": "",
+      "frame_type": "RADIO_RX",
+      "seq": 7,
+      "payload_hex": "96fc1d50fbffff80ee360021010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "encoded_hex": "0d010796fc1d50fbffff80ee360421010201021001280802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc492a6c00"
+    },
+    {
+      "name": "radio_rx_sos_relayed",
+      "note": "packets.json sos_relayed_retry as the gateway hears it",
+      "frame_type": "RADIO_RX",
+      "seq": 8,
+      "payload_hex": "96fc1d82fbffff52f33600220102001f1000000903d47c9ee502cabd26f4cddc3473eb13e494ae9b133c1a1e040d1e2751db97944d",
+      "encoded_hex": "0d010896fc1d82fbffff52f33604220102031f1001250903d47c9ee502cabd26f4cddc3473eb13e494ae9b133c1a1e040d1e2751db97944db97400"
+    },
+    {
+      "name": "radio_tx_command",
+      "note": "",
+      "frame_type": "RADIO_TX",
+      "seq": 3,
+      "payload_hex": "2a00250100022d0300000800f916b321ae3b220d9c6d8987a0e0de4bd5b5f2f072ce26a9922c1bb4e3cd3f641ab5616ef529092b",
+      "encoded_hex": "0402032a03250104022d030102082bf916b321ae3b220d9c6d8987a0e0de4bd5b5f2f072ce26a9922c1bb4e3cd3f641ab5616ef529092b7e2c00"
+    },
+    {
+      "name": "radio_tx_event_ack_sos",
+      "note": "packets.json event_ack_sos on its way to the gateway",
+      "frame_type": "RADIO_TX",
+      "seq": 4,
+      "payload_hex": "2b00240100022c0300000800239069d44ea2d1de5fff69757b85d4ea5d4521",
+      "encoded_hex": "0402042b03240104022c0301020816239069d44ea2d1de5fff69757b85d4ea5d4521237e00"
+    },
+    {
+      "name": "tx_result_event_ack_sos",
+      "note": "The gateway's answer to radio_tx_event_ack_sos: sent, 57 ms on air",
+      "frame_type": "TX_RESULT",
+      "seq": 5,
+      "payload_hex": "2b00003900",
+      "encoded_hex": "0403052b010239030b3100"
+    },
+    {
+      "name": "hello",
+      "note": "",
+      "frame_type": "HELLO",
+      "seq": 0,
+      "payload_hex": "d4c3b2a100010001",
+      "encoded_hex": "020405d4c3b2a102010401db0c00"
+    },
+    {
+      "name": "heartbeat",
+      "note": "",
+      "frame_type": "HEARTBEAT",
+      "seq": 9,
+      "payload_hex": "b00400000300000028000000010000000000000002",
+      "encoded_hex": "050509b0040102030101022801010201010101010101040208ab00"
+    },
+    {
+      "name": "log",
+      "note": "",
+      "frame_type": "LOG",
+      "seq": 10,
+      "payload_hex": "492028313233342920726164696f3a20464c31207265616479",
+      "encoded_hex": "1e060a492028313233342920726164696f3a20464c3120726561647978ba00"
+    },
+    {
+      "name": "hello_req",
+      "note": "",
+      "frame_type": "HELLO_REQ",
+      "seq": 0,
+      "payload_hex": "",
+      "encoded_hex": "020703988400"
+    },
+    {
+      "name": "tx_result_ok",
+      "note": "",
+      "frame_type": "TX_RESULT",
+      "seq": 4,
+      "payload_hex": "2a00007100",
+      "encoded_hex": "0403042a010271039f5a00"
+    },
+    {
+      "name": "tx_result_channel_busy",
+      "note": "",
+      "frame_type": "TX_RESULT",
+      "seq": 4,
+      "payload_hex": "2a00017100",
+      "encoded_hex": "0403042a03017103af6d00"
+    },
+    {
+      "name": "tx_result_queue_full",
+      "note": "",
+      "frame_type": "TX_RESULT",
+      "seq": 4,
+      "payload_hex": "2a00027100",
+      "encoded_hex": "0403042a03027103ff3400"
+    },
+    {
+      "name": "tx_result_too_long",
+      "note": "",
+      "frame_type": "TX_RESULT",
+      "seq": 4,
+      "payload_hex": "2a00037100",
+      "encoded_hex": "0403042a03037103cf0300"
+    },
+    {
+      "name": "tx_result_radio_error",
+      "note": "",
+      "frame_type": "TX_RESULT",
+      "seq": 4,
+      "payload_hex": "2a00047100",
+      "encoded_hex": "0403042a030471035f8600"
+    },
+    {
+      "name": "len_0_nonzero",
+      "note": "COBS block boundaries: raw length is payload + 4",
+      "frame_type": "LOG",
+      "seq": 0,
+      "payload_hex": "",
+      "encoded_hex": "020603a9b700"
+    },
+    {
+      "name": "len_1_nonzero",
+      "note": "COBS block boundaries: raw length is payload + 4",
+      "frame_type": "LOG",
+      "seq": 1,
+      "payload_hex": "01",
+      "encoded_hex": "060601012c5d00"
+    },
+    {
+      "name": "len_2_nonzero",
+      "note": "COBS block boundaries: raw length is payload + 4",
+      "frame_type": "LOG",
+      "seq": 2,
+      "payload_hex": "0102",
+      "encoded_hex": "07060201024ade00"
+    },
+    {
+      "name": "len_249_nonzero",
+      "note": "COBS block boundaries: raw length is payload + 4",
+      "frame_type": "LOG",
+      "seq": 249,
+      "payload_hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9",
+      "encoded_hex": "fe06f90102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9758200"
+    },
+    {
+      "name": "len_250_nonzero",
+      "note": "COBS block boundaries: raw length is payload + 4",
+      "frame_type": "LOG",
+      "seq": 250,
+      "payload_hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa",
+      "encoded_hex": "ff06fa0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafa4500"
+    },
+    {
+      "name": "len_251_nonzero",
+      "note": "COBS block boundaries: raw length is payload + 4",
+      "frame_type": "LOG",
+      "seq": 251,
+      "payload_hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafb",
+      "encoded_hex": "ff06fb0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafb6b027700"
+    },
+    {
+      "name": "len_252_nonzero",
+      "note": "COBS block boundaries: raw length is payload + 4",
+      "frame_type": "LOG",
+      "seq": 252,
+      "payload_hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfc",
+      "encoded_hex": "ff06fc0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfc03162900"
+    },
+    {
+      "name": "len_253_nonzero",
+      "note": "COBS block boundaries: raw length is payload + 4",
+      "frame_type": "LOG",
+      "seq": 253,
+      "payload_hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfd",
+      "encoded_hex": "ff06fd0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfc04fd0ec800"
+    },
+    {
+      "name": "len_254_nonzero",
+      "note": "COBS block boundaries: raw length is payload + 4",
+      "frame_type": "LOG",
+      "seq": 254,
+      "payload_hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfe",
+      "encoded_hex": "ff06fe0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfc05fdfe444f00"
+    },
+    {
+      "name": "len_255_nonzero",
+      "note": "COBS block boundaries: raw length is payload + 4",
+      "frame_type": "LOG",
+      "seq": 255,
+      "payload_hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+      "encoded_hex": "ff06ff0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfc06fdfeff698d00"
+    },
+    {
+      "name": "len_255_all_zero",
+      "note": "Every payload byte is the delimiter.",
+      "frame_type": "LOG",
+      "seq": 0,
+      "payload_hex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "encoded_hex": "020601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010103953300"
+    },
+    {
+      "name": "len_255_all_ff",
+      "note": "No zero bytes at all.",
+      "frame_type": "LOG",
+      "seq": 255,
+      "payload_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "encoded_hex": "ff06ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff06ffffff522900"
+    },
+    {
+      "name": "alternating_zero",
+      "note": "A delimiter every other byte.",
+      "frame_type": "LOG",
+      "seq": 0,
+      "payload_hex": "aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa",
+      "encoded_hex": "020602aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa02aa04aac2b600"
+    },
+    {
+      "name": "seq_zero_type_zero_bytes",
+      "note": "type, seq, and CRC bytes are COBS-escaped too.",
+      "frame_type": "HELLO_REQ",
+      "seq": 0,
+      "payload_hex": "",
+      "encoded_hex": "020703988400"
+    }
+  ],
+  "stream": [
+    {
+      "name": "two_frames_one_read",
+      "note": "Back to back frames in a single read.",
+      "chunks_hex": [
+        "020405d4c3b2a102010401db0c000a060161667465724f7600"
+      ],
+      "expected_frames": [
+        {
+          "frame_type": "HELLO",
+          "seq": 0,
+          "payload_hex": "d4c3b2a100010001"
+        },
+        {
+          "frame_type": "LOG",
+          "seq": 1,
+          "payload_hex": "6166746572"
+        }
+      ],
+      "expected_stats": {
+        "frames": 2,
+        "crc_errors": 0,
+        "cobs_errors": 0,
+        "short_frames": 0,
+        "overflows": 0,
+        "unknown_types": 0
+      }
+    },
+    {
+      "name": "split_every_byte",
+      "note": "A frame arriving one byte per read.",
+      "chunks_hex": [
+        "02",
+        "04",
+        "05",
+        "d4",
+        "c3",
+        "b2",
+        "a1",
+        "02",
+        "01",
+        "04",
+        "01",
+        "db",
+        "0c",
+        "00",
+        "0a",
+        "06",
+        "01",
+        "61",
+        "66",
+        "74",
+        "65",
+        "72",
+        "4f",
+        "76",
+        "00"
+      ],
+      "expected_frames": [
+        {
+          "frame_type": "HELLO",
+          "seq": 0,
+          "payload_hex": "d4c3b2a100010001"
+        },
+        {
+          "frame_type": "LOG",
+          "seq": 1,
+          "payload_hex": "6166746572"
+        }
+      ],
+      "expected_stats": {
+        "frames": 2,
+        "crc_errors": 0,
+        "cobs_errors": 0,
+        "short_frames": 0,
+        "overflows": 0,
+        "unknown_types": 0
+      }
+    },
+    {
+      "name": "split_mid_frame",
+      "note": "A frame split across three reads.",
+      "chunks_hex": [
+        "020405",
+        "d4c3b2a1",
+        "02010401db0c000a06",
+        "0161667465724f7600"
+      ],
+      "expected_frames": [
+        {
+          "frame_type": "HELLO",
+          "seq": 0,
+          "payload_hex": "d4c3b2a100010001"
+        },
+        {
+          "frame_type": "LOG",
+          "seq": 1,
+          "payload_hex": "6166746572"
+        }
+      ],
+      "expected_stats": {
+        "frames": 2,
+        "crc_errors": 0,
+        "cobs_errors": 0,
+        "short_frames": 0,
+        "overflows": 0,
+        "unknown_types": 0
+      }
+    },
+    {
+      "name": "max_frame_then_frame",
+      "note": "The largest frame, then a normal one.",
+      "chunks_hex": [
+        "030602010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010103f1ee000a060161667465724f7600"
+      ],
+      "expected_frames": [
+        {
+          "frame_type": "LOG",
+          "seq": 2,
+          "payload_hex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "frame_type": "LOG",
+          "seq": 1,
+          "payload_hex": "6166746572"
+        }
+      ],
+      "expected_stats": {
+        "frames": 2,
+        "crc_errors": 0,
+        "cobs_errors": 0,
+        "short_frames": 0,
+        "overflows": 0,
+        "unknown_types": 0
+      }
+    },
+    {
+      "name": "corrupted_crc_then_valid",
+      "note": "A CRC failure loses only that frame.",
+      "chunks_hex": [
+        "020405d4c3b2a102010401db0d000a060161667465724f7600"
+      ],
+      "expected_frames": [
+        {
+          "frame_type": "LOG",
+          "seq": 1,
+          "payload_hex": "6166746572"
+        }
+      ],
+      "expected_stats": {
+        "frames": 1,
+        "crc_errors": 1,
+        "cobs_errors": 0,
+        "short_frames": 0,
+        "overflows": 0,
+        "unknown_types": 0
+      }
+    },
+    {
+      "name": "corrupted_byte_then_valid",
+      "note": "A changed byte inside a frame.",
+      "chunks_hex": [
+        "0a060171667465724f7600020405d4c3b2a102010401db0c00"
+      ],
+      "expected_frames": [
+        {
+          "frame_type": "HELLO",
+          "seq": 0,
+          "payload_hex": "d4c3b2a100010001"
+        }
+      ],
+      "expected_stats": {
+        "frames": 1,
+        "crc_errors": 1,
+        "cobs_errors": 0,
+        "short_frames": 0,
+        "overflows": 0,
+        "unknown_types": 0
+      }
+    },
+    {
+      "name": "boot_garbage_then_valid",
+      "note": "ROM bootloader text before the first frame, then a frame.",
+      "chunks_hex": [
+        "4553502d524f4d3a657370333273332d32303231303332370d0a7273743a3078312028504f5745524f4e290d0a00020405d4c3b2a102010401db0c00"
+      ],
+      "expected_frames": [
+        {
+          "frame_type": "HELLO",
+          "seq": 0,
+          "payload_hex": "d4c3b2a100010001"
+        }
+      ],
+      "expected_stats": {
+        "frames": 1,
+        "crc_errors": 0,
+        "cobs_errors": 1,
+        "short_frames": 0,
+        "overflows": 0,
+        "unknown_types": 0
+      }
+    },
+    {
+      "name": "garbage_between_frames",
+      "note": "Random bytes between two frames.",
+      "chunks_hex": [
+        "020405d4c3b2a102010401db0c001337ff10000a060161667465724f7600"
+      ],
+      "expected_frames": [
+        {
+          "frame_type": "HELLO",
+          "seq": 0,
+          "payload_hex": "d4c3b2a100010001"
+        },
+        {
+          "frame_type": "LOG",
+          "seq": 1,
+          "payload_hex": "6166746572"
+        }
+      ],
+      "expected_stats": {
+        "frames": 2,
+        "crc_errors": 0,
+        "cobs_errors": 1,
+        "short_frames": 0,
+        "overflows": 0,
+        "unknown_types": 0
+      }
+    },
+    {
+      "name": "oversize_then_valid",
+      "note": "300 bytes without a delimiter are discarded; the next frame survives.",
+      "chunks_hex": [
+        "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495960102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f90919293949596",
+        "00020405d4c3b2a102010401db0c00"
+      ],
+      "expected_frames": [
+        {
+          "frame_type": "HELLO",
+          "seq": 0,
+          "payload_hex": "d4c3b2a100010001"
+        }
+      ],
+      "expected_stats": {
+        "frames": 1,
+        "crc_errors": 0,
+        "cobs_errors": 0,
+        "short_frames": 0,
+        "overflows": 1,
+        "unknown_types": 0
+      }
+    },
+    {
+      "name": "missing_delimiter_then_valid",
+      "note": "Two frames run together (lost delimiter) are dropped as one; the next survives.",
+      "chunks_hex": [
+        "020405d4c3b2a102010401db0c0a060161667465724f7600",
+        "0a060161667465724f7600"
+      ],
+      "expected_frames": [
+        {
+          "frame_type": "LOG",
+          "seq": 1,
+          "payload_hex": "6166746572"
+        }
+      ],
+      "expected_stats": {
+        "frames": 1,
+        "crc_errors": 1,
+        "cobs_errors": 0,
+        "short_frames": 0,
+        "overflows": 0,
+        "unknown_types": 0
+      }
+    },
+    {
+      "name": "empty_frames_ignored",
+      "note": "Repeated delimiters are not frames.",
+      "chunks_hex": [
+        "000000020405d4c3b2a102010401db0c0000"
+      ],
+      "expected_frames": [
+        {
+          "frame_type": "HELLO",
+          "seq": 0,
+          "payload_hex": "d4c3b2a100010001"
+        }
+      ],
+      "expected_stats": {
+        "frames": 1,
+        "crc_errors": 0,
+        "cobs_errors": 0,
+        "short_frames": 0,
+        "overflows": 0,
+        "unknown_types": 0
+      }
+    },
+    {
+      "name": "short_frame",
+      "note": "A frame shorter than type, seq, and CRC.",
+      "chunks_hex": [
+        "03010200020405d4c3b2a102010401db0c00"
+      ],
+      "expected_frames": [
+        {
+          "frame_type": "HELLO",
+          "seq": 0,
+          "payload_hex": "d4c3b2a100010001"
+        }
+      ],
+      "expected_stats": {
+        "frames": 1,
+        "crc_errors": 0,
+        "cobs_errors": 0,
+        "short_frames": 1,
+        "overflows": 0,
+        "unknown_types": 0
+      }
+    },
+    {
+      "name": "invalid_cobs_code",
+      "note": "A COBS code running past the end of the frame.",
+      "chunks_hex": [
+        "090102000a060161667465724f7600"
+      ],
+      "expected_frames": [
+        {
+          "frame_type": "LOG",
+          "seq": 1,
+          "payload_hex": "6166746572"
+        }
+      ],
+      "expected_stats": {
+        "frames": 1,
+        "crc_errors": 0,
+        "cobs_errors": 1,
+        "short_frames": 0,
+        "overflows": 0,
+        "unknown_types": 0
+      }
+    },
+    {
+      "name": "unknown_frame_type",
+      "note": "A valid frame with an undefined type is counted and dropped.",
+      "chunks_hex": [
+        "027f04783ac700020405d4c3b2a102010401db0c00"
+      ],
+      "expected_frames": [
+        {
+          "frame_type": "HELLO",
+          "seq": 0,
+          "payload_hex": "d4c3b2a100010001"
+        }
+      ],
+      "expected_stats": {
+        "frames": 1,
+        "crc_errors": 0,
+        "cobs_errors": 0,
+        "short_frames": 0,
+        "overflows": 0,
+        "unknown_types": 1
+      }
+    }
+  ]
+}

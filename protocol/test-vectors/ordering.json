@@ -1,0 +1,869 @@
+{
+  "description": "Ordering of delayed and out-of-order samples (decision 0012, refined by 0015). Every message is authenticated and fresh. Positions are ordered by fix_time; battery, flags, and motion mode by (key_ver, counter); SOS and man-down alerts clear only on a newer status without the active flag. Each scenario starts with an empty tracker.",
+  "generator": "commandpost: uv run python -m fireteam_link.protocol.vectors",
+  "scenarios": [
+    {
+      "name": "late_relayed_status",
+      "note": "Status 11 (newer fix) arrives directly before relayed status 10 (older fix).",
+      "steps": [
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 1,
+            "counter": 9,
+            "received_at_ms": 0,
+            "flags": [
+              "FIX_VALID"
+            ],
+            "fix_time": 1000,
+            "lat_e7": 405000000,
+            "lon_e7": -740000000,
+            "battery_mv": 4000
+          },
+          "expected": {
+            "position": "new_latest",
+            "marker_moved": true,
+            "trail_point_added": true,
+            "geofences_evaluated": true,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        },
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 1,
+            "counter": 11,
+            "received_at_ms": 20000,
+            "flags": [
+              "FIX_VALID"
+            ],
+            "fix_time": 1020,
+            "lat_e7": 405000200,
+            "lon_e7": -740000000,
+            "battery_mv": 4000
+          },
+          "expected": {
+            "position": "new_latest",
+            "marker_moved": true,
+            "trail_point_added": true,
+            "geofences_evaluated": true,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        },
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 1,
+            "counter": 10,
+            "received_at_ms": 20400,
+            "flags": [
+              "FIX_VALID"
+            ],
+            "fix_time": 1010,
+            "lat_e7": 405000100,
+            "lon_e7": -740000000,
+            "battery_mv": 4000
+          },
+          "expected": {
+            "position": "late_sample",
+            "marker_moved": false,
+            "trail_point_added": true,
+            "geofences_evaluated": false,
+            "last_seen_refreshed": true,
+            "fields_applied": false,
+            "alerts_cleared": []
+          }
+        }
+      ],
+      "final": {
+        "marker": {
+          "fix_time": 1020,
+          "lat_e7": 405000200,
+          "lon_e7": -740000000
+        },
+        "trail_fix_times": [
+          1000,
+          1010,
+          1020
+        ],
+        "last_seen_at_ms": 20400,
+        "battery_mv": 4000,
+        "flags": [
+          "FIX_VALID"
+        ],
+        "active_alerts": []
+      }
+    },
+    {
+      "name": "sos_with_older_fix",
+      "note": "An SOS carrying a last-known fix older than the marker: trail only, marker stays.",
+      "steps": [
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 1,
+            "counter": 9,
+            "received_at_ms": 0,
+            "flags": [
+              "FIX_VALID"
+            ],
+            "fix_time": 1000,
+            "lat_e7": 405000000,
+            "lon_e7": -740000000,
+            "battery_mv": 4000
+          },
+          "expected": {
+            "position": "new_latest",
+            "marker_moved": true,
+            "trail_point_added": true,
+            "geofences_evaluated": true,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        },
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 1,
+            "counter": 10,
+            "received_at_ms": 10000,
+            "flags": [
+              "FIX_VALID"
+            ],
+            "fix_time": 1010,
+            "lat_e7": 405000100,
+            "lon_e7": -740000000,
+            "battery_mv": 4000
+          },
+          "expected": {
+            "position": "new_latest",
+            "marker_moved": true,
+            "trail_point_added": true,
+            "geofences_evaluated": true,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        },
+        {
+          "message": {
+            "type": "SOS",
+            "key_ver": 1,
+            "counter": 11,
+            "received_at_ms": 11000,
+            "flags": [
+              "SOS_ACTIVE"
+            ],
+            "fix_time": 1005,
+            "lat_e7": 405000050,
+            "lon_e7": -740000000,
+            "battery_mv": null
+          },
+          "expected": {
+            "position": "late_sample",
+            "marker_moved": false,
+            "trail_point_added": true,
+            "geofences_evaluated": false,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        }
+      ],
+      "final": {
+        "marker": {
+          "fix_time": 1010,
+          "lat_e7": 405000100,
+          "lon_e7": -740000000
+        },
+        "trail_fix_times": [
+          1000,
+          1005,
+          1010
+        ],
+        "last_seen_at_ms": 11000,
+        "battery_mv": 4000,
+        "flags": [
+          "SOS_ACTIVE"
+        ],
+        "active_alerts": [
+          "sos"
+        ]
+      }
+    },
+    {
+      "name": "equal_sample_times",
+      "note": "The same fix reported again: no new trail point, no marker move.",
+      "steps": [
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 1,
+            "counter": 9,
+            "received_at_ms": 0,
+            "flags": [
+              "FIX_VALID"
+            ],
+            "fix_time": 1000,
+            "lat_e7": 405000000,
+            "lon_e7": -740000000,
+            "battery_mv": 4000
+          },
+          "expected": {
+            "position": "new_latest",
+            "marker_moved": true,
+            "trail_point_added": true,
+            "geofences_evaluated": true,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        },
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 1,
+            "counter": 10,
+            "received_at_ms": 10000,
+            "flags": [
+              "FIX_VALID"
+            ],
+            "fix_time": 1000,
+            "lat_e7": 405000000,
+            "lon_e7": -740000000,
+            "battery_mv": 4000
+          },
+          "expected": {
+            "position": "same_sample",
+            "marker_moved": false,
+            "trail_point_added": false,
+            "geofences_evaluated": false,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        }
+      ],
+      "final": {
+        "marker": {
+          "fix_time": 1000,
+          "lat_e7": 405000000,
+          "lon_e7": -740000000
+        },
+        "trail_fix_times": [
+          1000
+        ],
+        "last_seen_at_ms": 10000,
+        "battery_mv": 4000,
+        "flags": [
+          "FIX_VALID"
+        ],
+        "active_alerts": []
+      }
+    },
+    {
+      "name": "no_fix_update",
+      "note": "A status without a fix keeps the last position and still refreshes last-seen.",
+      "steps": [
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 1,
+            "counter": 9,
+            "received_at_ms": 0,
+            "flags": [
+              "FIX_VALID"
+            ],
+            "fix_time": 1000,
+            "lat_e7": 405000000,
+            "lon_e7": -740000000,
+            "battery_mv": 4000
+          },
+          "expected": {
+            "position": "new_latest",
+            "marker_moved": true,
+            "trail_point_added": true,
+            "geofences_evaluated": true,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        },
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 1,
+            "counter": 10,
+            "received_at_ms": 10000,
+            "flags": [],
+            "fix_time": 0,
+            "lat_e7": 0,
+            "lon_e7": -740000000,
+            "battery_mv": 3900
+          },
+          "expected": {
+            "position": "no_fix",
+            "marker_moved": false,
+            "trail_point_added": false,
+            "geofences_evaluated": false,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        }
+      ],
+      "final": {
+        "marker": {
+          "fix_time": 1000,
+          "lat_e7": 405000000,
+          "lon_e7": -740000000
+        },
+        "trail_fix_times": [
+          1000
+        ],
+        "last_seen_at_ms": 10000,
+        "battery_mv": 3900,
+        "flags": [],
+        "active_alerts": []
+      }
+    },
+    {
+      "name": "first_fix",
+      "note": "The first valid fix sets the marker.",
+      "steps": [
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 1,
+            "counter": 1,
+            "received_at_ms": 0,
+            "flags": [],
+            "fix_time": 0,
+            "lat_e7": 0,
+            "lon_e7": -740000000,
+            "battery_mv": 4000
+          },
+          "expected": {
+            "position": "no_fix",
+            "marker_moved": false,
+            "trail_point_added": false,
+            "geofences_evaluated": false,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        },
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 1,
+            "counter": 2,
+            "received_at_ms": 10000,
+            "flags": [
+              "FIX_VALID"
+            ],
+            "fix_time": 1000,
+            "lat_e7": 405000000,
+            "lon_e7": -740000000,
+            "battery_mv": 4000
+          },
+          "expected": {
+            "position": "new_latest",
+            "marker_moved": true,
+            "trail_point_added": true,
+            "geofences_evaluated": true,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        }
+      ],
+      "final": {
+        "marker": {
+          "fix_time": 1000,
+          "lat_e7": 405000000,
+          "lon_e7": -740000000
+        },
+        "trail_fix_times": [
+          1000
+        ],
+        "last_seen_at_ms": 10000,
+        "battery_mv": 4000,
+        "flags": [
+          "FIX_VALID"
+        ],
+        "active_alerts": []
+      }
+    },
+    {
+      "name": "late_status_keeps_newer_battery",
+      "note": "A late relayed status must not overwrite the battery and flags of a newer one.",
+      "steps": [
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 1,
+            "counter": 11,
+            "received_at_ms": 0,
+            "flags": [
+              "FIX_VALID"
+            ],
+            "fix_time": 1020,
+            "lat_e7": 405000200,
+            "lon_e7": -740000000,
+            "battery_mv": 3800
+          },
+          "expected": {
+            "position": "new_latest",
+            "marker_moved": true,
+            "trail_point_added": true,
+            "geofences_evaluated": true,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        },
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 1,
+            "counter": 10,
+            "received_at_ms": 400,
+            "flags": [
+              "FIX_VALID",
+              "MOVING"
+            ],
+            "fix_time": 1010,
+            "lat_e7": 405000100,
+            "lon_e7": -740000000,
+            "battery_mv": 3950
+          },
+          "expected": {
+            "position": "late_sample",
+            "marker_moved": false,
+            "trail_point_added": true,
+            "geofences_evaluated": false,
+            "last_seen_refreshed": true,
+            "fields_applied": false,
+            "alerts_cleared": []
+          }
+        }
+      ],
+      "final": {
+        "marker": {
+          "fix_time": 1020,
+          "lat_e7": 405000200,
+          "lon_e7": -740000000
+        },
+        "trail_fix_times": [
+          1010,
+          1020
+        ],
+        "last_seen_at_ms": 400,
+        "battery_mv": 3800,
+        "flags": [
+          "FIX_VALID"
+        ],
+        "active_alerts": []
+      }
+    },
+    {
+      "name": "new_key_ver_is_newer",
+      "note": "After re-provisioning, counter 1 under key_ver 2 is newer than any under key_ver 1.",
+      "steps": [
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 1,
+            "counter": 5000,
+            "received_at_ms": 0,
+            "flags": [
+              "FIX_VALID"
+            ],
+            "fix_time": 1000,
+            "lat_e7": 405000000,
+            "lon_e7": -740000000,
+            "battery_mv": 4000
+          },
+          "expected": {
+            "position": "new_latest",
+            "marker_moved": true,
+            "trail_point_added": true,
+            "geofences_evaluated": true,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        },
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 2,
+            "counter": 1,
+            "received_at_ms": 10000,
+            "flags": [
+              "FIX_VALID"
+            ],
+            "fix_time": 1010,
+            "lat_e7": 405000100,
+            "lon_e7": -740000000,
+            "battery_mv": 4100
+          },
+          "expected": {
+            "position": "new_latest",
+            "marker_moved": true,
+            "trail_point_added": true,
+            "geofences_evaluated": true,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        }
+      ],
+      "final": {
+        "marker": {
+          "fix_time": 1010,
+          "lat_e7": 405000100,
+          "lon_e7": -740000000
+        },
+        "trail_fix_times": [
+          1000,
+          1010
+        ],
+        "last_seen_at_ms": 10000,
+        "battery_mv": 4100,
+        "flags": [
+          "FIX_VALID"
+        ],
+        "active_alerts": []
+      }
+    },
+    {
+      "name": "sos_cleared_by_newer_status",
+      "note": "The wearer's 3 s hold sends a status without SOS_ACTIVE: the alert clears.",
+      "steps": [
+        {
+          "message": {
+            "type": "SOS",
+            "key_ver": 1,
+            "counter": 20,
+            "received_at_ms": 0,
+            "flags": [
+              "SOS_ACTIVE"
+            ],
+            "fix_time": 1000,
+            "lat_e7": 405000000,
+            "lon_e7": -740000000,
+            "battery_mv": null
+          },
+          "expected": {
+            "position": "new_latest",
+            "marker_moved": true,
+            "trail_point_added": true,
+            "geofences_evaluated": true,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        },
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 1,
+            "counter": 21,
+            "received_at_ms": 3000,
+            "flags": [
+              "FIX_VALID"
+            ],
+            "fix_time": 1010,
+            "lat_e7": 405000100,
+            "lon_e7": -740000000,
+            "battery_mv": 4000
+          },
+          "expected": {
+            "position": "new_latest",
+            "marker_moved": true,
+            "trail_point_added": true,
+            "geofences_evaluated": true,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": [
+              "sos"
+            ]
+          }
+        }
+      ],
+      "final": {
+        "marker": {
+          "fix_time": 1010,
+          "lat_e7": 405000100,
+          "lon_e7": -740000000
+        },
+        "trail_fix_times": [
+          1000,
+          1010
+        ],
+        "last_seen_at_ms": 3000,
+        "battery_mv": 4000,
+        "flags": [
+          "FIX_VALID"
+        ],
+        "active_alerts": []
+      }
+    },
+    {
+      "name": "older_status_cannot_clear_sos",
+      "note": "A status sent before the SOS but delivered after it does not clear the alert.",
+      "steps": [
+        {
+          "message": {
+            "type": "SOS",
+            "key_ver": 1,
+            "counter": 20,
+            "received_at_ms": 0,
+            "flags": [
+              "SOS_ACTIVE"
+            ],
+            "fix_time": 1000,
+            "lat_e7": 405000000,
+            "lon_e7": -740000000,
+            "battery_mv": null
+          },
+          "expected": {
+            "position": "new_latest",
+            "marker_moved": true,
+            "trail_point_added": true,
+            "geofences_evaluated": true,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        },
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 1,
+            "counter": 19,
+            "received_at_ms": 400,
+            "flags": [
+              "FIX_VALID"
+            ],
+            "fix_time": 995,
+            "lat_e7": 404999900,
+            "lon_e7": -740000000,
+            "battery_mv": 4000
+          },
+          "expected": {
+            "position": "late_sample",
+            "marker_moved": false,
+            "trail_point_added": true,
+            "geofences_evaluated": false,
+            "last_seen_refreshed": true,
+            "fields_applied": false,
+            "alerts_cleared": []
+          }
+        }
+      ],
+      "final": {
+        "marker": {
+          "fix_time": 1000,
+          "lat_e7": 405000000,
+          "lon_e7": -740000000
+        },
+        "trail_fix_times": [
+          995,
+          1000
+        ],
+        "last_seen_at_ms": 400,
+        "battery_mv": null,
+        "flags": [
+          "SOS_ACTIVE"
+        ],
+        "active_alerts": [
+          "sos"
+        ]
+      }
+    },
+    {
+      "name": "status_still_active_keeps_alert",
+      "note": "A newer status that still shows SOS_ACTIVE keeps the alert.",
+      "steps": [
+        {
+          "message": {
+            "type": "SOS",
+            "key_ver": 1,
+            "counter": 20,
+            "received_at_ms": 0,
+            "flags": [
+              "SOS_ACTIVE"
+            ],
+            "fix_time": 1000,
+            "lat_e7": 405000000,
+            "lon_e7": -740000000,
+            "battery_mv": null
+          },
+          "expected": {
+            "position": "new_latest",
+            "marker_moved": true,
+            "trail_point_added": true,
+            "geofences_evaluated": true,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        },
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 1,
+            "counter": 21,
+            "received_at_ms": 3000,
+            "flags": [
+              "FIX_VALID",
+              "SOS_ACTIVE"
+            ],
+            "fix_time": 1010,
+            "lat_e7": 405000100,
+            "lon_e7": -740000000,
+            "battery_mv": 4000
+          },
+          "expected": {
+            "position": "new_latest",
+            "marker_moved": true,
+            "trail_point_added": true,
+            "geofences_evaluated": true,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        }
+      ],
+      "final": {
+        "marker": {
+          "fix_time": 1010,
+          "lat_e7": 405000100,
+          "lon_e7": -740000000
+        },
+        "trail_fix_times": [
+          1000,
+          1010
+        ],
+        "last_seen_at_ms": 3000,
+        "battery_mv": 4000,
+        "flags": [
+          "FIX_VALID",
+          "SOS_ACTIVE"
+        ],
+        "active_alerts": [
+          "sos"
+        ]
+      }
+    },
+    {
+      "name": "man_down_cleared_by_newer_status",
+      "note": "Man-down clears the same way; an SOS raised meanwhile stays active.",
+      "steps": [
+        {
+          "message": {
+            "type": "MAN_DOWN",
+            "key_ver": 1,
+            "counter": 30,
+            "received_at_ms": 0,
+            "flags": [
+              "MAN_DOWN_ACTIVE"
+            ],
+            "fix_time": 1000,
+            "lat_e7": 405000000,
+            "lon_e7": -740000000,
+            "battery_mv": null
+          },
+          "expected": {
+            "position": "new_latest",
+            "marker_moved": true,
+            "trail_point_added": true,
+            "geofences_evaluated": true,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        },
+        {
+          "message": {
+            "type": "SOS",
+            "key_ver": 1,
+            "counter": 31,
+            "received_at_ms": 1000,
+            "flags": [
+              "SOS_ACTIVE"
+            ],
+            "fix_time": 1000,
+            "lat_e7": 405000000,
+            "lon_e7": -740000000,
+            "battery_mv": null
+          },
+          "expected": {
+            "position": "same_sample",
+            "marker_moved": false,
+            "trail_point_added": false,
+            "geofences_evaluated": false,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": []
+          }
+        },
+        {
+          "message": {
+            "type": "STATUS",
+            "key_ver": 1,
+            "counter": 32,
+            "received_at_ms": 5000,
+            "flags": [
+              "FIX_VALID",
+              "SOS_ACTIVE"
+            ],
+            "fix_time": 1010,
+            "lat_e7": 405000100,
+            "lon_e7": -740000000,
+            "battery_mv": 4000
+          },
+          "expected": {
+            "position": "new_latest",
+            "marker_moved": true,
+            "trail_point_added": true,
+            "geofences_evaluated": true,
+            "last_seen_refreshed": true,
+            "fields_applied": true,
+            "alerts_cleared": [
+              "man_down"
+            ]
+          }
+        }
+      ],
+      "final": {
+        "marker": {
+          "fix_time": 1010,
+          "lat_e7": 405000100,
+          "lon_e7": -740000000
+        },
+        "trail_fix_times": [
+          1000,
+          1010
+        ],
+        "last_seen_at_ms": 5000,
+        "battery_mv": 4000,
+        "flags": [
+          "FIX_VALID",
+          "SOS_ACTIVE"
+        ],
+        "active_alerts": [
+          "sos"
+        ]
+      }
+    }
+  ]
+}

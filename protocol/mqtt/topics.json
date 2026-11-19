@@ -1,0 +1,177 @@
+{
+  "$comment": "Machine-readable copy of the P1 topic table. {dev} is the decimal tracker ID. {service} is the publishing service's own name; subscribers match it with +. Mosquitto users are fl-<service>. expiry_s null means no message expiry.",
+  "prefix": "fl/v1",
+  "mqtt_version": 5,
+  "topics": [
+    {
+      "topic": "fl/v1/up/status/{dev}",
+      "publishers": [
+        "ingest"
+      ],
+      "subscribers": [
+        "state"
+      ],
+      "qos": 1,
+      "retained": false,
+      "expiry_s": null,
+      "schema": "fl.up.status/1",
+      "schema_file": "fl.up.status.v1.schema.json",
+      "purpose": "Authenticated STATUS"
+    },
+    {
+      "topic": "fl/v1/up/urgent/{dev}",
+      "publishers": [
+        "ingest"
+      ],
+      "subscribers": [
+        "state"
+      ],
+      "qos": 1,
+      "retained": false,
+      "expiry_s": null,
+      "schema": "fl.up.urgent/1",
+      "schema_file": "fl.up.urgent.v1.schema.json",
+      "purpose": "Every authenticated copy of SOS and MAN_DOWN"
+    },
+    {
+      "topic": "fl/v1/up/command-ack/{dev}",
+      "publishers": [
+        "ingest"
+      ],
+      "subscribers": [
+        "outbox"
+      ],
+      "qos": 1,
+      "retained": false,
+      "expiry_s": null,
+      "schema": "fl.up.command-ack/1",
+      "schema_file": "fl.up.command-ack.v1.schema.json",
+      "purpose": "Authenticated COMMAND_ACK"
+    },
+    {
+      "topic": "fl/v1/down/event-ack/{dev}",
+      "publishers": [
+        "state"
+      ],
+      "subscribers": [
+        "ingest"
+      ],
+      "qos": 1,
+      "retained": false,
+      "expiry_s": 10,
+      "schema": "fl.down.event-ack/1",
+      "schema_file": "fl.down.event-ack.v1.schema.json",
+      "purpose": "Request to send EVENT_ACK for a recorded event"
+    },
+    {
+      "topic": "fl/v1/down/command/{dev}",
+      "publishers": [
+        "outbox"
+      ],
+      "subscribers": [
+        "ingest"
+      ],
+      "qos": 1,
+      "retained": false,
+      "expiry_s": 10,
+      "schema": "fl.down.command/1",
+      "schema_file": "fl.down.command.v1.schema.json",
+      "purpose": "Request to send one attempt of a COMMAND"
+    },
+    {
+      "topic": "fl/v1/down/result/{dev}",
+      "publishers": [
+        "ingest"
+      ],
+      "subscribers": [
+        "outbox"
+      ],
+      "qos": 1,
+      "retained": false,
+      "expiry_s": null,
+      "schema": "fl.down.result/1",
+      "schema_file": "fl.down.result.v1.schema.json",
+      "purpose": "Outcome of a downlink attempt (TX_RESULT)"
+    },
+    {
+      "topic": "fl/v1/rpc/outbox/submit",
+      "publishers": [
+        "api"
+      ],
+      "subscribers": [
+        "outbox"
+      ],
+      "qos": 1,
+      "retained": false,
+      "expiry_s": 5,
+      "schema": "fl.rpc.outbox.submit/1",
+      "schema_file": "fl.rpc.outbox.submit.v1.schema.json",
+      "purpose": "Submit an operator message (MQTT v5 request)"
+    },
+    {
+      "topic": "fl/v1/rpc/reply/api",
+      "publishers": [
+        "outbox"
+      ],
+      "subscribers": [
+        "api"
+      ],
+      "qos": 1,
+      "retained": false,
+      "expiry_s": 5,
+      "schema": "fl.rpc.reply.api/1",
+      "schema_file": "fl.rpc.reply.api.v1.schema.json",
+      "purpose": "Reply, matched by correlation data"
+    },
+    {
+      "topic": "fl/v1/notify/geofences",
+      "publishers": [
+        "api"
+      ],
+      "subscribers": [
+        "state"
+      ],
+      "qos": 1,
+      "retained": false,
+      "expiry_s": null,
+      "schema": "fl.notify.geofences/1",
+      "schema_file": "fl.notify.geofences.v1.schema.json",
+      "purpose": "A geofence was created, edited, or deleted"
+    },
+    {
+      "topic": "fl/v1/notify/commit",
+      "publishers": [
+        "ingest",
+        "state",
+        "outbox"
+      ],
+      "subscribers": [
+        "api"
+      ],
+      "qos": 0,
+      "retained": false,
+      "expiry_s": null,
+      "schema": "fl.notify.commit/1",
+      "schema_file": "fl.notify.commit.v1.schema.json",
+      "purpose": "Hint that new change rows exist"
+    },
+    {
+      "topic": "fl/v1/svc/{service}/online",
+      "publishers": [
+        "ingest",
+        "state",
+        "outbox",
+        "api"
+      ],
+      "subscribers": [
+        "api"
+      ],
+      "qos": 1,
+      "retained": true,
+      "expiry_s": null,
+      "schema": "fl.svc.online/1",
+      "schema_file": "fl.svc.online.v1.schema.json",
+      "purpose": "Presence, with a retained last will of false"
+    }
+  ]
+}

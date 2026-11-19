@@ -1,0 +1,6 @@
+{
+  "schema": "fl.rpc.reply.api/1",
+  "outcome": "conflict",
+  "client_ref": "q3Zk8vN1xT0bLm4R",
+  "detail": "client_ref was already used with a different body"
+}

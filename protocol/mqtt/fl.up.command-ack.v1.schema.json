@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireteam-link.local/protocol/mqtt/fl.up.command-ack.v1.schema.json",
+  "title": "Authenticated COMMAND_ACK",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "msg_key",
+    "dev_id",
+    "key_ver",
+    "counter",
+    "type",
+    "received_at_ms",
+    "link",
+    "body"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fl.up.command-ack/1"
+    },
+    "msg_key": {
+      "type": "string",
+      "pattern": "^([1-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-3]):(0|[1-9][0-9]{0,4}):([1-9][0-9]{0,9})$",
+      "description": "Transmission identity \"{dev}:{key_ver}:{counter}\", the idempotency key."
+    },
+    "dev_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 253,
+      "description": "Tracker ID (0x01 to 0xFD)."
+    },
+    "key_ver": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535,
+      "description": "Key version (u16)."
+    },
+    "counter": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295,
+      "description": "Uplink counter."
+    },
+    "type": {
+      "enum": [
+        "COMMAND_ACK"
+      ]
+    },
+    "received_at_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Pi receive time (RTC-backed clock)."
+    },
+    "link": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rssi_dbm_x10",
+        "snr_db_x4",
+        "hop_count",
+        "last_hop",
+        "trusted"
+      ],
+      "description": "Gateway link data and unauthenticated hop fields; diagnostics only (S4).",
+      "properties": {
+        "rssi_dbm_x10": {
+          "type": "integer",
+          "minimum": -32768,
+          "maximum": 32767
+        },
+        "snr_db_x4": {
+          "type": "integer",
+          "minimum": -128,
+          "maximum": 127
+        },
+        "hop_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "last_hop": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "trusted": {
+          "const": false
+        }
+      }
+    },
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cmd_id",
+        "result"
+      ],
+      "properties": {
+        "cmd_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "result": {
+          "enum": [
+            0,
+            1
+          ],
+          "description": "0 accepted, 1 duplicate."
+        }
+      }
+    }
+  }
+}

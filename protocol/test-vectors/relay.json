@@ -1,0 +1,422 @@
+{
+  "description": "Relay eligibility (decisions 0005, 0010) for relay tracker 3 on network 1. Rules in order: header valid for the network; not its own, not addressed to it, not broadcast; hop_count below hop_limit and hop_limit at most 2; not in the seen cache (32 entries, 30 s); a token in the (src, dst) bucket of 6 refilling at 1 per second. Each scenario starts from an empty relay and applies steps in order.",
+  "generator": "commandpost: uv run python -m fireteam_link.protocol.vectors",
+  "relay_id": 3,
+  "net_id": 1,
+  "scenarios": [
+    {
+      "name": "relays_other_tracker_uplink",
+      "note": "Tracker 1's status, heard by relay 3.",
+      "steps": [
+        {
+          "now_ms": 0,
+          "packet_hex": "210101000a000000080122fa8aa8c2cdad90ed234ca8487c62c0f7fff6e4b0fe534ed5fcdcb4915044a5411067",
+          "expected": "relay"
+        }
+      ]
+    },
+    {
+      "name": "relays_downlink_for_other",
+      "note": "An EVENT_ACK for tracker 1.",
+      "steps": [
+        {
+          "now_ms": 0,
+          "packet_hex": "240100010a00000008004ac7efe8d101abea82194f87ccc7440067b07b",
+          "expected": "relay"
+        }
+      ]
+    },
+    {
+      "name": "own_packet",
+      "note": "Its own transmission echoed back.",
+      "steps": [
+        {
+          "now_ms": 0,
+          "packet_hex": "210103000a00000008037005cb526152726af14aa73af5cbf7e8f8dccb5ee1c855701eaaec69ed7384b7604a13",
+          "expected": "not_relayable"
+        }
+      ]
+    },
+    {
+      "name": "addressed_to_self",
+      "note": "A downlink for the relay itself.",
+      "steps": [
+        {
+          "now_ms": 0,
+          "packet_hex": "240100030a0000000800378e7be4a07b09c0bee79ea6355b77c316c679",
+          "expected": "not_relayable"
+        }
+      ]
+    },
+    {
+      "name": "wrong_network",
+      "note": "net_id 2 is another team.",
+      "steps": [
+        {
+          "now_ms": 0,
+          "packet_hex": "210201000a0000000801c943b8354a5174b20a6f7721db61c4d5b72757fabd93724c75d30f5a5dfb54d2793075",
+          "expected": "header_invalid"
+        }
+      ]
+    },
+    {
+      "name": "malformed",
+      "note": "A truncated packet.",
+      "steps": [
+        {
+          "now_ms": 0,
+          "packet_hex": "210101000a000000080122fa8aa8c2cdad90ed234ca8487c62c0f7fff6e4",
+          "expected": "header_invalid"
+        }
+      ]
+    },
+    {
+      "name": "hop_limit_reached",
+      "note": "hop_count 2 equals hop_limit 2.",
+      "steps": [
+        {
+          "now_ms": 0,
+          "packet_hex": "210101000a0000000a0122fa8aa8c2cdad90ed234ca8487c62c0f7fff6e4b0fe534ed5fcdcb4915044a5411067",
+          "expected": "hop_limit"
+        }
+      ]
+    },
+    {
+      "name": "one_hop_already",
+      "note": "hop_count 1 is below the limit.",
+      "steps": [
+        {
+          "now_ms": 0,
+          "packet_hex": "210101000a000000090122fa8aa8c2cdad90ed234ca8487c62c0f7fff6e4b0fe534ed5fcdcb4915044a5411067",
+          "expected": "relay"
+        }
+      ]
+    },
+    {
+      "name": "seen_cache_hit",
+      "note": "The same transmission heard twice.",
+      "steps": [
+        {
+          "now_ms": 0,
+          "packet_hex": "210101000a000000080122fa8aa8c2cdad90ed234ca8487c62c0f7fff6e4b0fe534ed5fcdcb4915044a5411067",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 500,
+          "packet_hex": "210101000a000000080122fa8aa8c2cdad90ed234ca8487c62c0f7fff6e4b0fe534ed5fcdcb4915044a5411067",
+          "expected": "seen"
+        }
+      ]
+    },
+    {
+      "name": "new_counter_is_new_transmission",
+      "note": "A retry with a new counter is relayed again.",
+      "steps": [
+        {
+          "now_ms": 0,
+          "packet_hex": "210101000a000000080122fa8aa8c2cdad90ed234ca8487c62c0f7fff6e4b0fe534ed5fcdcb4915044a5411067",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 2000,
+          "packet_hex": "210101000b0000000801e9d4ee76ee7e13a4e50fdffbb876762026a911bce2fd4ce5d491d9c328a54f5f78b98d",
+          "expected": "relay"
+        }
+      ]
+    },
+    {
+      "name": "seen_cache_ttl",
+      "note": "After 30 s the entry expires and a replayed copy is relayed again.",
+      "steps": [
+        {
+          "now_ms": 0,
+          "packet_hex": "210101000a000000080122fa8aa8c2cdad90ed234ca8487c62c0f7fff6e4b0fe534ed5fcdcb4915044a5411067",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 29999,
+          "packet_hex": "210101000a000000080122fa8aa8c2cdad90ed234ca8487c62c0f7fff6e4b0fe534ed5fcdcb4915044a5411067",
+          "expected": "seen"
+        },
+        {
+          "now_ms": 30000,
+          "packet_hex": "210101000a000000080122fa8aa8c2cdad90ed234ca8487c62c0f7fff6e4b0fe534ed5fcdcb4915044a5411067",
+          "expected": "relay"
+        }
+      ]
+    },
+    {
+      "name": "seen_cache_capacity",
+      "note": "33 distinct transmissions evict the oldest, which is then relayed again.",
+      "steps": [
+        {
+          "now_ms": 0,
+          "packet_hex": "2101010064000000080161ee78ea536c37c6815ebf158e7565b815ae8fd25dcd77a073a42f87359ec217bd8f8a",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 2000,
+          "packet_hex": "2101010065000000080109732aa7afaef7c9786846eb73e14034e2919be56c65f7fb09cf7c2fc532a11ca76976",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 4000,
+          "packet_hex": "210101006600000008011e9d02c14e0842fcf32d07c1e6b489e06483c1097697bbcdc29d5eecab2cfae05a7e2b",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 6000,
+          "packet_hex": "21010100670000000801673b37323f0afb690438a42144b179eb00041bf8dd604a6d5f9f533c2abec7122ef3f1",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 8000,
+          "packet_hex": "2101010068000000080123d854264d07107a53bca303c4530f908eb3a9fdda7fdaba2335a7b6b3929d4ce55d25",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 10000,
+          "packet_hex": "210101006900000008010d666048fc3b4113ab9d9794351462b646f01e1fc1ddfa1a3c1d515d5a765728a61fc3",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 12000,
+          "packet_hex": "210101006a00000008010f294a58b0c0d455fa72698466f1e31e5607f5716cdc34c22a0ca56ea19e703a909f7f",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 14000,
+          "packet_hex": "210101006b0000000801de232634a6a9f6eeb7826b324b2fec48041fc3e14b39855677c4f8a436c4eb1f0902b7",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 16000,
+          "packet_hex": "210101006c0000000801660365f7e1c034786bfb14494be1adf80ce5e8ebe6c2b02c01bfac2194e94e894cd3a6",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 18000,
+          "packet_hex": "210101006d000000080125c0e2921fcc6fa093d01ed4b365d4957f15ab4aa4e281df167aad4fcdf3a597f8e0d3",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 20000,
+          "packet_hex": "210101006e0000000801151d1a1993284880a29959379b9aa1266c4871a1cdc7971628bf404b2b2066cc46f635",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 22000,
+          "packet_hex": "210101006f0000000801402495552aacc736c25693136213ab3f3a4b2c1d7c0e9e6e8c78139ef15db99c590a84",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 24000,
+          "packet_hex": "21010100700000000801dbd78c2af0bddfdc6f394d90a0140a7888ea6c7ac846cbc7883c84ab3db9e2d528442f",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 26000,
+          "packet_hex": "21010100710000000801abec3f95a5fc48d0ba691f614c4ecc4d776ed5743372c01931a8c5f730fbfad003c29b",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 28000,
+          "packet_hex": "2101010072000000080146b4eea0b10eed4b0f2efe4589f838ad4c9fcafbf623cf7b3e8fe6a728dcb46a6b8151",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 30000,
+          "packet_hex": "210101007300000008012943c0868aadc05db179c07fae1498505fb4bc85b7cf91275313e4be7305f057035715",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 32000,
+          "packet_hex": "21010100740000000801a12f50460796029e30dd74ecb090bd31289ca31913b8faa525fd6b0424ca1143e346dc",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 34000,
+          "packet_hex": "2101010075000000080199c72eed632aaa8230527e3af6f0c5e62284fb23225ec1e045a1cba35bf32afc387f29",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 36000,
+          "packet_hex": "210101007600000008010da80b8dc98a7267274bbd7a58c3f6baeec8bcea53df90cb28f3b73b0aeaa2b8c678b5",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 38000,
+          "packet_hex": "21010100770000000801e43b734e4e1b344f380e65973cbb4534d7797311e8965f297c0ecebe5cbce769985215",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 40000,
+          "packet_hex": "21010100780000000801b491bcd7f577672c338cf8b16bece2a96baddbbcb9f8596d9ef77749c844512e9c5eb6",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 42000,
+          "packet_hex": "210101007900000008014fdfddbe524be97497dcc11829dca0e3f06a52a73aa4d92a42cf3fac0c1136c8ccfe11",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 44000,
+          "packet_hex": "210101007a0000000801f29fc072f29cb5ba10582dd415cb3ed4b9772592bf88cec9dd18b728ba16102991d831",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 46000,
+          "packet_hex": "210101007b000000080160c0f58770036f00958972922482a29776f8b303e2fe394d9591047167c99e57b3bbc2",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 48000,
+          "packet_hex": "210101007c000000080135dd9cdae48684370f1873b12369978785836d3ff2f1deda5f93f3e96c4de9906a3a8f",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 50000,
+          "packet_hex": "210101007d0000000801cdb89e7b2b1f17a99bb5600ccf590d3034c25cdb2762f50e9e0f1a91b6f71796227f61",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 52000,
+          "packet_hex": "210101007e000000080123d64389c27493e34879a49aa8fa7f83e87f5caae2be10650bb07cf765e1371e094b0b",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 54000,
+          "packet_hex": "210101007f000000080196bb27474674f791eed989f4cc6ed223def35e599ffbfea977aef421c3387b6ae34a72",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 56000,
+          "packet_hex": "21010100800000000801f12a81d0ee19b05e032949f8b9bc32b23c05f7691de552530ab278f94ae8f2590f968d",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 58000,
+          "packet_hex": "21010100810000000801ff95124f13a675b402dc7eac738d4f028149e012bdcdc646ca5d4ce4794b5ce3b3a10b",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 60000,
+          "packet_hex": "21010100820000000801c40a3bd7f05e55ecd40385d28864f9ec6ee5db0422289004b2929916c6912dd471a9a2",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 62000,
+          "packet_hex": "210101008300000008011e398bb5baf1e1662df1b13d6ee060469910631f4ae6fa5d16b3a77aeb2318f32577e0",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 64000,
+          "packet_hex": "21010100840000000801ff1c1ae427d1fd0a537be70a1b766e709507e49158bcb830934d3949e2a8f03a10a119",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 64001,
+          "packet_hex": "2101010064000000080161ee78ea536c37c6815ebf158e7565b815ae8fd25dcd77a073a42f87359ec217bd8f8a",
+          "expected": "relay"
+        }
+      ]
+    },
+    {
+      "name": "rate_limit",
+      "note": "Seven packets at once: the bucket of 6 refuses the seventh, then refills at 1/s.",
+      "steps": [
+        {
+          "now_ms": 0,
+          "packet_hex": "21010100c8000000080199567563c467482ba30b54bc61529aaa5fdbbb5ca702a9bcb62a54edd1941f4679351c",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 0,
+          "packet_hex": "21010100c90000000801c5cfb9e8fa8cdaff75c82aa95daaa7e9308e9b363beed111835832c00c4e7fa6c9e4fa",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 0,
+          "packet_hex": "21010100ca000000080156e13b7ec98bf417279408c6ebba812905f186543722ce3874ef20b96cca66b627c6ca",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 0,
+          "packet_hex": "21010100cb0000000801bd348527862a93abb1c2c120966a1d37b31966667c5de3a7ae5d8871ca2d0b53d2754d",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 0,
+          "packet_hex": "21010100cc00000008018831b378086d66d4089bf86a3ae7cd67915e5acc5230b7c55d368e8a95a103bc2badde",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 0,
+          "packet_hex": "21010100cd0000000801d3e148594da68c5695c747bce4f3306f08ec5e38ea26cd16c800cf31c0697e94361fca",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 0,
+          "packet_hex": "21010100ce00000008018e3477704607d7f86f19660647fa4a3e320e75875af5c5f2351c24d2be72fecd7071db",
+          "expected": "rate_limited"
+        },
+        {
+          "now_ms": 999,
+          "packet_hex": "210101002c0100000801ce7d90fc3c565375705f745952ea5d4294df3b6ae16225158254a66c15963a532f8daa",
+          "expected": "rate_limited"
+        },
+        {
+          "now_ms": 1000,
+          "packet_hex": "210101002d0100000801f700bc0ea8994de07fcee94bf0c35fa7cc746d0ed2a0a6dbe1405e77c4e80ea42950a7",
+          "expected": "relay"
+        }
+      ]
+    },
+    {
+      "name": "rate_limit_per_pair",
+      "note": "The bucket is per (src, dst): another sender is unaffected.",
+      "steps": [
+        {
+          "now_ms": 0,
+          "packet_hex": "21010100900100000801df80f8ed88b0bb582ba3d1c9103df1ac5bdd3c7e4b55047f4a374176fc31c322eba1f4",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 0,
+          "packet_hex": "2101010091010000080145a4a98a532e6a54281329db6e3833cb5bdeba638c99a037803b6730e4174566c9e54a",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 0,
+          "packet_hex": "2101010092010000080165e3edd5fa3d45ce0617b30ab067f4f8a3db499c3fd9e5f1be1bb94a81b8dea216904b",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 0,
+          "packet_hex": "21010100930100000801e4e1ff9c209e61951fe0732ca701cd513abc01f449ecdf5fbaea65d0bef942ae38549d",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 0,
+          "packet_hex": "21010100940100000801ba92d0a551802d8497cf4375e228148951e59c063a986ac2c23d360353e6fbeda3a623",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 0,
+          "packet_hex": "2101010095010000080142a5a53c3701d3b1cbb82204b517965e9336cdccd1bfe4608f62f2d2555edd16ac03a9",
+          "expected": "relay"
+        },
+        {
+          "now_ms": 0,
+          "packet_hex": "21010100960100000801f6903b05f5b6aee4512cfeeb8073c15223b84a7eef16751bc806adba3e98f4d19168aa",
+          "expected": "rate_limited"
+        },
+        {
+          "now_ms": 0,
+          "packet_hex": "210102009001000008021452386f099d7da4198f1e0e6d6065d960510fd2d46023021cf90079f6d85e44faa3cb",
+          "expected": "relay"
+        }
+      ]
+    }
+  ]
+}
