@@ -150,7 +150,7 @@ Phase 1 produces no product code, so its tests check the spec itself through a P
   - **Test**: Markdown lint and a link check pass, and every message type, frame type, and MQTT topic in the spec has at least one vector or schema example.
 - [ ] Publish protocol constants in one machine-readable file that firmware, Python, and the conformance tests read or check against.
   - **Test**: the file validates against its own schema, and every constant named in the spec appears in it with the same value.
-- [ ] Generate shared test vectors in `protocol/test-vectors/` that both C++ and Python tests consume.
+- [ ] Generate shared test vectors in `protocol/test-vectors/` that both C and Python tests consume.
   - **Test**: regenerating the vectors from the reference encoder produces no diff, so the committed vectors and the reference cannot drift apart.
 
 ### Phase 1 isolated tests
@@ -167,15 +167,25 @@ Phase 1 produces no product code, so its tests check the spec itself through a P
 
 ## Phase 2: Hardware bring-up
 
+The trackers run from the JLJLUP 3.7 V LiPo pack the team already has ([Amazon listing](https://www.amazon.com/dp/B0FR8XSXX6?th=1)), instead of the 10,000 mAh power bank the proposal first assumed.
+That the pack works with the Wireless Tracker V2 is an assumption, so this phase tests it before any tracker firmware is built on it.
+If a battery milestone fails, the proposal's battery hardware and the battery-life metric are updated in a PR, and the battery may be removed from the system entirely.
+
 - [ ] Tracker reads GNSS NMEA and reports fix validity, position, and speed.
   - **Test**: host tests feed recorded NMEA sentences to the parser, covering a valid fix, no fix, a checksum failure, a truncated sentence, and unknown sentence types.
     Bench: outdoors, the tracker reports a fix within the time recorded in the decision and a position within 10 m of a phone reference, and indoors it reports no fix instead of a stale position.
 - [ ] Tracker reads acceleration and rotation from the MPU-6050.
   - **Test**: host tests check raw-to-unit conversion at the chosen ranges.
     Bench: at rest the acceleration magnitude reads 1 g within 0.1 g and rotation reads near zero, turning the board 90° on each axis changes the expected axis with the expected sign, and a disconnected sensor reports an error instead of hanging.
+- [ ] The team's LiPo pack connects to the tracker, charges from USB, and powers the tracker without USB.
+  - **Test**: bench: before the first connection, a multimeter confirms the pack's plug fits the tracker's battery connector, or a short adapter is made, and that the polarity matches the board's markings.
+    The pack then charges to full from the tracker's USB port, and the tracker boots and transmits a LoRa packet on battery alone.
 - [ ] Tracker reads battery level.
   - **Test**: host tests check the voltage-to-percentage mapping at its edges.
-    Bench: readings match a multimeter within 0.05 V at three supply voltages.
+    Bench: readings match a multimeter within 0.05 V at three supply voltages and on the LiPo pack.
+- [ ] A tracker runs at least 12 hours on one full charge of the LiPo pack at normal update rates.
+  - **Test**: bench: the bring-up firmware applies the expected field load (GNSS on, continuous LoRa receive for relaying, a packet every 10 s, and the display waking as in the radio and firmware plan) from full charge until the tracker stops, using the last logged packet as the result, on two trackers.
+    The average current under the same load is measured too, so the runtime can be re-estimated whenever later firmware changes the load.
 - [ ] Tracker reads SOS and cancel inputs and drives the buzzer.
   - **Test**: host tests feed synthetic edge sequences (bounce, long press, both buttons together) to the debounce logic.
     Bench: 20 presses of each input register exactly 20 events, and each buzzer pattern is audible and distinct.
@@ -194,8 +204,9 @@ Phase 1 produces no product code, so its tests check the spec itself through a P
 
 ### Phase 2 gate
 
-- [ ] Full-phase test: one tracker runs all peripherals at once for 30 minutes (GNSS, IMU at its target rate, battery, buttons, buzzer, and a LoRa packet every 10 s to the gateway, which forwards to the Pi) with no resets, no watchdog triggers, no bus errors, and stable free heap.
+- [ ] Full-phase test: one tracker, powered from the LiPo pack, runs all peripherals at once for 30 minutes (GNSS, IMU at its target rate, battery, buttons, buzzer, and a LoRa packet every 10 s to the gateway, which forwards to the Pi) with no resets, no watchdog triggers, no bus errors, and stable free heap.
 - [ ] Define the bench smoke test: a scripted 5 minute version of the full-phase test that later gates reuse whenever firmware changes.
+- [ ] Battery assumption: both battery milestones pass, or the proposal and the battery-life metric are updated before Phase 3 starts.
 - [ ] Regression: the Phase 1 suite passes and CI is green.
 - [ ] Decision conformance: the radio configuration dump matches the LoRa decision, the framer passes every Phase 1 framing vector, and firmware pins match the wiring document.
 - [ ] Gate report written to `docs/test-reports/phase-2.md`.
@@ -219,7 +230,7 @@ All host tests in this phase replace the radio, clock, GNSS, IMU, buttons, and s
   - **Test**: host tests replay synthetic and recorded IMU traces: impact alone, impact with orientation change but movement afterward, and the full sequence.
     Boundary cases check stillness just under and just over 30 s and the countdown just under and just over 15 s.
 - [ ] Cancel during the countdown resumes monitoring, and expiry sends a man-down event that retries until acknowledged.
-  - **Test**: host tests implement every row of the Phase 1 state transition table, including cancel at the start and end of the countdown, rearming after cancel, and SOS pressed during a countdown.
+  - **Test**: host tests implement every row of the Phase 1 state transition table, including cancel at the start and end of the countdown, rearming after cancel, SOS pressed during a countdown, and the 3 s hold clearing an active SOS or man-down alarm.
 - [ ] Tracker accepts each addressed command once, acknowledges repeat attempts, and presents the message to the wearer.
   - **Test**: host tests check that a repeated command is acknowledged every time but presented once, that a command for another tracker is not presented, and that a forged or replayed command is ignored.
 - [ ] Relay rebroadcasts eligible traffic once in both directions using a seen cache and a hop limit of two, preserving origin and destination.
@@ -375,7 +386,7 @@ Outbox tests use a fake clock, a bus double that captures downlink requests, and
 - [ ] FastAPI serves a team snapshot.
   - **Test**: after a seeded scenario, the snapshot matches the state service and validates against the OpenAPI document.
 - [ ] FastAPI accepts geofence changes and message submissions and hands commands to the outbox.
-  - **Test**: valid requests succeed and reach the state service or outbox, invalid requests return validation errors, and requests without operator access are refused as decided.
+  - **Test**: valid requests succeed and reach the state service or outbox, invalid requests (including message text outside printable ASCII) return validation errors, and requests without operator access are refused as decided.
 - [ ] WebSockets push state changes only after the corresponding commit.
   - **Test**: no update is sent before its commit, a failed transaction sends nothing, sequence numbers strictly increase, and a client that applies the snapshot and then every update ends with a state equal to a fresh snapshot.
 - [ ] Trail retention policy is enforced.
@@ -410,6 +421,7 @@ Dashboard unit and component tests use a mock HTTP server and a fake WebSocket b
   - **Test**: browser tests draw, edit, and delete a fence, and an invalid shape is refused with a visible message.
 - [ ] Operator can compose a message, select recipients, and see per-recipient delivery status.
   - **Test**: component tests walk each recipient through pending, sent, acknowledged, and unconfirmed.
+    They also check that typographic look-alikes are converted to ASCII, that any other non-ASCII character blocks sending, and that the counter stops at 48 characters.
 - [ ] Unsaved edits and message drafts stay local until submitted, then the UI shows server-confirmed state.
   - **Test**: a draft is never shown as server state, a confirmed change replaces the draft, and a server rejection keeps the draft and shows the error.
 - [ ] Dashboard is usable on the leader's expected device and screen size.
@@ -497,7 +509,7 @@ Before any field session, its procedure, sample size, and pass criterion are wri
   - **Test**: results are scored against a written label sheet kept during the session.
 - [ ] Relay effectiveness: ≥ 90% of packets delivered from a tracker beyond direct range.
   - **Test**: delivery is computed from tracker logs and hop metadata, and a check confirms the tracker really was beyond direct range.
-- [ ] Battery life: ≥ 12 hours on a 10,000 mAh power bank at normal update rates.
+- [ ] Battery life: ≥ 12 hours on the team's 3.7 V LiPo pack at normal update rates, first tested on the bench in [Phase 2](#phase-2-hardware-bring-up).
   - **Test**: a tracker runs from full charge until it stops, with the last logged packet time as the result.
 - [ ] Meshtastic baseline: delivery and latency measured on the same boards and route.
   - **Test**: the same analysis script and route are used for both systems.

@@ -80,28 +80,22 @@ jobs:
   firmware:
     name: Firmware (${{ matrix.project }})
     runs-on: ubuntu-latest
+    # Official ESP-IDF image: the toolchain and IDF_PATH come preinstalled.
+    container: espressif/idf:v5.5
     strategy:
       fail-fast: false
       matrix:
         project: [tracker, gateway]
+    defaults:
+      run:
+        shell: bash
+        working-directory: firmware
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: astral-sh/setup-uv@18d369b23da25a81e9458561248e1aafff6a70fa # v10.3.1
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.platformio
-          key: platformio-${{ runner.os }}-${{ matrix.project }}-${{ hashFiles(format('firmware/{0}/platformio.ini', matrix.project)) }}
-
-      # Install packages in a separate step: on an empty ~/.platformio, a `pio run`
-      # that also installs the toolchain fails without an error message.
-      - name: Install platform and toolchain
-        run: uvx --from "platformio==${PLATFORMIO_VERSION}" pio pkg install -d firmware/${{ matrix.project }}
-        env:
-          PLATFORMIO_VERSION: "6.2.0"
-
+      # Steps run through `docker exec`, which skips the image's entrypoint, so the
+      # ESP-IDF environment has to be exported in the same shell as idf.py.
       - name: Build
-        run: uvx --from "platformio==${PLATFORMIO_VERSION}" pio run -d firmware/${{ matrix.project }}
-        env:
-          PLATFORMIO_VERSION: "6.2.0"
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py -C ${{ matrix.project }} build

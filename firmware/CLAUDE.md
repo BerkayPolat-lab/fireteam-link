@@ -1,24 +1,36 @@
 # Firmware
 
-PlatformIO projects for the field hardware.
-`tracker/` targets the Heltec Wireless Tracker V1.1 (`heltec_wireless_tracker`), and `gateway/` targets the Heltec WiFi LoRa 32 V4 (`heltec_wifi_lora_32_V4`).
+ESP-IDF projects in C for the field hardware.
+`tracker/` targets the Heltec Wireless Tracker V2, and `gateway/` targets the Heltec WiFi LoRa 32 V4; both boards are ESP32-S3 (`esp32s3`).
 `common/` holds code shared by both boards.
-Both `src/main.cpp` files are placeholders until the firmware milestones in `docs/plan.md` replace them.
+Both `main/main.c` files are placeholders until the firmware milestones in `docs/plan.md` replace them.
+
+## Stack
+
+- ESP-IDF v5.5, written in C, built with `idf.py` (CMake and Ninja).
+- FreeRTOS tasks for concurrency; interrupt handlers only set flags, and the work runs in tasks.
+- ESP Component Manager for third-party components, declared in `main/idf_component.yml`.
+- Logging with `ESP_LOGx` and a per-file `TAG`.
 
 ## Build, run, and test
 
-PlatformIO Core 6.2.0, run through uv so no global install is needed.
-Run every command from `firmware/`, replacing `<project>` with `tracker` or `gateway`.
-CI builds both projects in the `firmware` job of `.github/workflows/ci.yml`.
+Install ESP-IDF v5.5 once by following the [ESP-IDF Get Started guide](https://docs.espressif.com/projects/esp-idf/en/v5.5/esp32s3/get-started/index.html), for example into `~/esp/esp-idf`.
+Load the environment in every new shell with `. ~/esp/esp-idf/export.sh`.
+Run every command from `firmware/`, replacing `<project>` with `tracker` or `gateway`, and `<port>` with the board's serial port (for example `/dev/cu.usbmodem1101`).
+CI builds both projects in the `firmware` job of `.github/workflows/ci.yml`, inside the `espressif/idf:v5.5` container.
 
 | Task | Command |
 | --- | --- |
-| Install platform and toolchain (first time) | `uvx --from platformio==6.2.0 pio pkg install -d <project>` |
-| Build | `uvx --from platformio==6.2.0 pio run -d <project>` |
-| Upload to a connected board | `uvx --from platformio==6.2.0 pio run -d <project> -t upload` |
-| Serial monitor | `uvx --from platformio==6.2.0 pio device monitor -d <project>` |
-| Unit tests | `uvx --from platformio==6.2.0 pio test -d <project>` (no tests yet) |
+| Build | `idf.py -C <project> build` |
+| Flash to a connected board | `idf.py -C <project> -p <port> flash` |
+| Serial monitor (exit with `Ctrl+]`) | `idf.py -C <project> -p <port> monitor` |
+| Flash, then monitor | `idf.py -C <project> -p <port> flash monitor` |
+| Change configuration | `idf.py -C <project> menuconfig`, then copy the reviewed options into `sdkconfig.defaults` |
+| Remove build output | `idf.py -C <project> fullclean` |
+| Unit tests | None yet; host-built tests for `common/` are planned in `docs/phase1-radio-firmware-plan.md` |
 
-- Run `pio pkg install` before the first build: it downloads the ESP32 toolchain into `~/.platformio` (a few minutes), and a `pio run` that has to install the toolchain itself fails without an error message.
-- The platform is pinned to `platformio/espressif32@8.0.0` in each `platformio.ini`.
-- Pin library versions in `platformio.ini` (`lib_deps`) so builds stay reproducible.
+- The target comes from `CONFIG_IDF_TARGET="esp32s3"` in each project's `sdkconfig.defaults`, so `idf.py set-target` is not needed.
+- `sdkconfig.defaults` is the reviewed source of configuration.
+  The generated `sdkconfig`, `build/`, and `managed_components/` are git-ignored.
+- Pin component versions in `main/idf_component.yml` and commit the `dependencies.lock` file the build generates, so builds stay reproducible.
+- `common/` will become an ESP-IDF component that the projects reference by a local path in `idf_component.yml`.

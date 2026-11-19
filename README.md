@@ -2,7 +2,7 @@
 
 Off-grid squad situational awareness over encrypted 915 MHz LoRa.
 
-Three wearable trackers report each teammate's position and status to a Raspberry Pi 4B command post.
+Three wearable trackers report each teammate's position and status to a Raspberry Pi 5 command post.
 The trackers detect man-down events automatically, send SOS alerts, and relay packets for teammates who are out of direct radio range.
 The leader watches a live map in a local browser and sends short messages back to the field, with per-tracker delivery confirmation.
 
@@ -13,7 +13,7 @@ If code and proposal disagree, raise it with the team and record the outcome in 
 
 ```
 Wearable 1 ─┐
-Wearable 2 ─┼── LoRa 915 MHz ──> Gateway (Heltec V4) ── USB serial ──> Raspberry Pi 4B
+Wearable 2 ─┼── LoRa 915 MHz ──> Gateway (Heltec V4) ── USB serial ──> Raspberry Pi 5
 Wearable 3 ─┘   (W3 relays via W2)                                       │
                                                                          ├─ Ingest (crypto + serial)
                                                                          ├─ Team state + alert engine
@@ -38,24 +38,21 @@ fireteam-link/
 │   └── decisions/             Architecture decision records (resolves the proposal's open decisions)
 │
 ├── protocol/                  Shared wire contract between firmware and Pi
-│   └── test-vectors/          Known-good encoded/encrypted frames used by both C++ and Python tests
+│   └── test-vectors/          Known-good encoded/encrypted frames used by both C and Python tests
 │
-├── firmware/                  PlatformIO projects (C++ / Arduino)
+├── firmware/                  ESP-IDF projects (C, FreeRTOS)
 │   ├── CLAUDE.md              Firmware build, upload, and test commands
 │   ├── common/                Code shared by tracker and gateway: packet layout, AES-GCM, framing
 │   │   ├── include/
 │   │   └── src/
-│   ├── tracker/               Heltec Wireless Tracker V1.1: GNSS, MPU-6050, man-down, SOS, relay
-│   │   ├── platformio.ini
-│   │   ├── include/
-│   │   ├── lib/
-│   │   ├── src/
-│   │   └── test/
+│   ├── tracker/               Heltec Wireless Tracker V2: GNSS, MPU-6050, man-down, SOS, relay
+│   │   ├── CMakeLists.txt
+│   │   ├── sdkconfig.defaults
+│   │   └── main/
 │   └── gateway/               Heltec WiFi LoRa 32 V4: LoRa <-> USB serial bridge
-│       ├── platformio.ini
-│       ├── include/
-│       ├── src/
-│       └── test/
+│       ├── CMakeLists.txt
+│       ├── sdkconfig.defaults
+│       └── main/
 │
 ├── commandpost/               Raspberry Pi services (Python 3.13, uv)
 │   ├── CLAUDE.md              Command-post build, run, and test commands
@@ -103,8 +100,8 @@ fireteam-link/
 
 | Component | Path | Stack |
 | --- | --- | --- |
-| Tracker firmware | `firmware/tracker/` | C++ / Arduino, PlatformIO, RadioLib, TinyGPSPlus, MPU-6050, mbedTLS |
-| Gateway firmware | `firmware/gateway/` | C++ / Arduino, PlatformIO, RadioLib |
+| Tracker firmware | `firmware/tracker/` | ESP-IDF in C, FreeRTOS, RadioLib, NMEA parser, `espressif/mpu6050`, LVGL, mbedTLS |
+| Gateway firmware | `firmware/gateway/` | ESP-IDF in C, FreeRTOS, RadioLib |
 | Wire protocol | `protocol/`, `firmware/common/` | Packet layout, serial framing, AES-GCM |
 | Pi ingest | `commandpost/src/fireteam_link/ingest/` | Python 3, pyserial, cryptography, paho-mqtt |
 | Team state and alerts | `commandpost/src/fireteam_link/state/` | Python asyncio, Shapely, pytest |
@@ -122,7 +119,7 @@ fireteam-link/
 | Alert latency | Median < 3 s direct, < 6 s relayed |
 | Man-down | ≥ 90% detected, ≤ 1 false alert after countdown |
 | Relay effectiveness | ≥ 90% of out-of-range tracker packets delivered |
-| Battery life | ≥ 12 hours on a 10,000 mAh power bank |
+| Battery life | ≥ 12 hours on the team's 3.7 V LiPo pack (an assumption tested first in Phase 2, see `docs/plan.md`) |
 | Meshtastic baseline | Delivery and latency reported side by side |
 
 See section 05 of the proposal for the measurement method behind each target.
