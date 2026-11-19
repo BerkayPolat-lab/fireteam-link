@@ -161,7 +161,7 @@ Phase 1 produces no product code, so its tests check the spec itself through a P
 ### Phase 1 gate
 
 - [x] Full-phase test: a written trace follows one SOS from a tracker through a relay, the gateway, ingest, state, MQTT, the API, WebSocket, and the dashboard, then the acknowledgment back to the tracker, citing the spec section and vector for every step, with no gaps.
-- [ ] Regression: CI is green.
+- [x] Regression: CI is green.
 - [x] Decision conformance: every open decision in the proposal maps to an accepted decision record, each record has a **Verified by** section, and any departure from the proposal is stated with a reason.
 - [x] Gate report written to `docs/test-reports/phase-1.md`.
 

@@ -8,22 +8,21 @@ Rerunning the command on the same commit reproduces every result below; only the
 
 | Item | Value |
 | --- | --- |
-| Commit | `d8965f2b290f` with uncommitted changes |
+| Commit | `2220228196fb` |
 | Branch | `feat/phase1-interface-contracts` |
-| Generated (UTC) | 2026-11-19 21:01 |
+| Generated (UTC) | 2026-11-19 21:07 |
 | Host | Darwin 25.5.0 (arm64) |
 | Python (command post) | Python 3.13.12 |
 | uv | uv 0.13.8 (Homebrew 2026-11-12 aarch64-apple-darwin) |
 | Node | v24.22.3 |
 | ESP-IDF | v5.5 |
-| Command | `tools/test-report/run.sh 1` |
+| Command | `tools/test-report/run.sh 1 --strict` |
 
 ## Summary
 
 | Result | Requirements and gate items |
 | --- | --- |
-| Pass | 22 |
-| Incomplete | 1 |
+| Pass | 23 |
 
 The requirement tests ran 1078 test cases.
 Pass means every linked test and check passed.
@@ -59,7 +58,7 @@ Gap means the plan expects evidence that does not exist.
 | ID | Item | Result |
 | --- | --- | --- |
 | [P1-G1](#p1-g1) | Full-phase test: a written trace follows one SOS from a tracker through a relay, the gateway, ingest, state, MQTT, the API, WebSocket, and the dashboard, then the acknowledgment back to the tracker, citing the spec section and vector for every step, with no gaps. | Pass |
-| [P1-G2](#p1-g2) | Regression: CI is green. | Incomplete |
+| [P1-G2](#p1-g2) | Regression: CI is green. | Pass |
 | [P1-G3](#p1-g3) | Decision conformance: every open decision in the proposal maps to an accepted decision record, each record has a **Verified by** section, and any departure from the proposal is stated with a reason. | Pass |
 | [P1-G4](#p1-g4) | Gate report written to `docs/test-reports/phase-1.md`. | Pass |
 
@@ -585,7 +584,7 @@ Evidence:
 
 ### P1-G2
 
-- **Result:** Incomplete
+- **Result:** Pass
 
 Plan item:
 
@@ -604,7 +603,7 @@ Evidence:
 - Check `tracker-i2c`: Pass.
 - Check `dashboard`: Pass.
 - Check `basemap`: Pass.
-- Check `ci`: Not run (not run: the working tree has uncommitted changes, so CI cannot have tested it).
+- Check `ci`: Pass.
 
 ### P1-G3
 
@@ -682,7 +681,7 @@ Every decision record must be verified by at least one passing test that carries
 | `tracker-i2c` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && tools/ci/check_tracker_...` | `.` | Pass | None |
 | `dashboard` | `npm run --silent lint && npm run --silent format:check && npm run --silent typecheck &&...` | `dashboard` | Pass | None |
 | `basemap` | `npm run --silent check:basemap` | `dashboard` | Pass | None |
-| `ci` | `tools/test-report/ci_status.sh` | `.` | Not run | not run: the working tree has uncommitted changes, so CI cannot have tested it |
+| `ci` | `tools/test-report/ci_status.sh` | `.` | Pass | None |
 
 ## Measurements
 
