@@ -85,7 +85,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [tracker, gateway]
+        project: [tracker, gateway, examples/tracker_usb_bench]
     defaults:
       run:
         shell: bash

@@ -34,3 +34,16 @@ CI builds both projects in the `firmware` job of `.github/workflows/ci.yml`, ins
   The generated `sdkconfig`, `build/`, and `managed_components/` are git-ignored.
 - Pin component versions in `main/idf_component.yml` and commit the `dependencies.lock` file the build generates, so builds stay reproducible.
 - `common/` will become an ESP-IDF component that the projects reference by a local path in `idf_component.yml`.
+
+## Heltec Wireless Tracker V2 USB bench test
+
+From `firmware/` with ESP-IDF v5.5 active, build the RAM diagnostic and run it on the tracker's USB serial port. The host uses the esptool 4.x and pyserial packages in the ESP-IDF environment.
+
+```sh
+idf.py -C examples/tracker_usb_bench build
+python ../deploy/bench/check_tracker.py /dev/cu.usbmodem1101 examples/tracker_usb_bench/build/tracker_usb_bench.bin
+```
+
+Substitute the actual port shown by `python -m serial.tools.list_ports -v`. The script temporarily runs the diagnostic in RAM. The diagnostic resets the onboard SX1262 and reads its status over SPI once. A USB query retrieves the recorded result. A successful response starts with `tracker-bench ESP_OK` and includes the raw status byte. The script then reboots the tracker into its installed firmware. To recover after physical disconnection, reconnect USB or tap RST.
+
+On the Mac bench, the Rev 2.0 board returned `tracker-bench ESP_OK status=0x2a`. Bits 6–4 were 2 (RC standby). This exercises two-way USB and the onboard SPI command path. An over-the-air link test requires a second radio. [Heltec board schematic](https://resource.heltec.cn/download/Wireless_Tracker_V2/Schematic/HTIT-Tracker-FEM_V2.2.pdf) · [Espressif RAM loader](https://docs.espressif.com/projects/esptool/en/release-v4/esp32s3/esptool/advanced-commands.html)
