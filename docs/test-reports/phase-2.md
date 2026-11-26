@@ -1,0 +1,16 @@
+# Phase 2 hardware bring-up — partial bench results
+
+## November 25, 2026
+
+The Heltec Wireless Tracker Rev 2.0 was powered by the Mac over USB. ESP-IDF v5.5 built the RAM diagnostic for its ESP32-S3. The separate Waveshare expansion board was disconnected.
+
+| Check | Observation | What it establishes |
+| --- | --- | --- |
+| USB and SX1262 SPI | Mac received `tracker-bench ESP_OK status=0x2a` | The tracker answered a USB query and the onboard radio reported RC standby after reset. |
+| GNSS UART | `gnss-bench bytes=12456 active=0 void=12` in a 12-second sample | The onboard UC6580 emitted 12 checksum-valid RMC sentences reporting no fix. |
+| Isolated RMC status tests | 8/8 cases passed on the Mac and the Pi 3 B+ | The decoder handles active and void status, corrupt or truncated data, other sentence types, malformed and unknown status fields, and empty input. |
+| Pi bench staging | The Mac and Pi binaries had the same SHA-256 digest, `de52b2e79f7c3734f676dbcf21a7732611c2ff3f21b3a6197d71c6113c4d12f5` | The Pi has the tested image and its Python 3.9 runner starts. The Mac hosted the physical USB test. |
+
+Reproduce the measurements with the [firmware bench commands](../../firmware/CLAUDE.md#gnss-bench-sample) and [Pi setup](../../deploy/bench/README.md#remote-checks).
+
+The GNSS milestone still requires position and speed decoding, an outdoor fix timed and compared with a phone within 10 m, and checking the transition from a valid fix to a lost fix. The single-board tests provide no packet-delivery measurements. The across-room test in the [assignment plan](../plan.md#phase-2-hardware-bring-up) requires a second working radio. The planned gateway is a Heltec WiFi LoRa 32 V4. For a bench substitute, the Waveshare module needs a confirmed matching frequency variant, a compatible host such as a Pico with headers, and working peer firmware.

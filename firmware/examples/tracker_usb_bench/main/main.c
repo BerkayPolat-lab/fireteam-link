@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 
 #include "driver/gpio.h"
 #include "driver/spi_master.h"
@@ -7,6 +8,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "gnss_bench.h"
 
 // Heltec Wireless Tracker V2 onboard SX1262 (separate from the Pico expansion).
 enum { RADIO_CS = 8, RADIO_CLK = 9, RADIO_MOSI = 10, RADIO_MISO = 11,
@@ -55,8 +57,13 @@ void app_main(void) {
                         esp_err_to_name(result), status);
   for (;;) {
     uint8_t request;
-    if (usb_serial_jtag_read_bytes(&request, 1, portMAX_DELAY) == 1 && request == '?') {
+    if (usb_serial_jtag_read_bytes(&request, 1, portMAX_DELAY) != 1) continue;
+    if (request == '?') {
       usb_serial_jtag_write_bytes(reply, length, pdMS_TO_TICKS(1000));
+    } else if (request == 'G') {
+      char sample[96];
+      gnss_bench_sample(sample, sizeof(sample));
+      usb_serial_jtag_write_bytes(sample, strlen(sample), pdMS_TO_TICKS(1000));
     }
   }
 }

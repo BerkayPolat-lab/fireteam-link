@@ -21,6 +21,13 @@ Waveshare Pico-LoRa-SX1262
 
 For a tracker connected directly to a Mac, use the [tracker USB bench test](../../firmware/CLAUDE.md#heltec-wireless-tracker-v2-usb-bench-test). A Pi that sees the tracker can run the same `check_tracker.py` using its bench virtual environment, the ESP32-S3 binary built on the Mac, and the Pi's own USB serial path.
 
+On the prepared Pi 3 B+, the tested binary and runner are in `~/fireteam-link/bench/tracker-gnss/`. When the Heltec appears in `sh inventory.sh`, use its actual serial device path in the following command.
+
+```sh
+cd ~/fireteam-link/bench/tracker-gnss
+../.venv/bin/python check_tracker.py --gnss /dev/serial/by-id/HELTEC_PATH tracker_usb_bench.bin
+```
+
 On the prepared Pi, change to `~/fireteam-link/bench`. Run `sh inventory.sh` to list USB devices, serial endpoints, permissions, and available stable paths. Compare it with `before-usb.txt`, captured before hookup. A Pico in BOOTSEL mode appears in the USB list even without a serial endpoint. If a board fails to appear, check the cable supports data. To see recent attach and disconnect events, run `journalctl -k -b -n 60 --no-pager`.
 
 Use the specific device path from the inventory in place of the example below. Choose each port separately when both boards are attached.
