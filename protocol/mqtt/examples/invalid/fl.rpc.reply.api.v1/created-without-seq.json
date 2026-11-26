@@ -1,0 +1,26 @@
+{
+  "schema": "fl.rpc.reply.api/1",
+  "outcome": "created",
+  "message": {
+    "message_id": 7,
+    "client_ref": "q3Zk8vN1xT0bLm4R",
+    "text": "Hold at checkpoint B",
+    "recipients": [
+      2
+    ],
+    "created_at_ms": 1794787261000
+  },
+  "deliveries": [
+    {
+      "delivery_id": 42,
+      "dev_id": 2,
+      "key_ver": 3,
+      "cmd_id": 9,
+      "status": "pending",
+      "attempts": 0,
+      "next_attempt_at_ms": 1794787261000,
+      "acked_at_ms": null,
+      "ack_result": null
+    }
+  ]
+}

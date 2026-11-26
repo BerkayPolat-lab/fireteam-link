@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireteam-link.local/protocol/mqtt/fl.down.result.v1.schema.json",
+  "title": "Outcome of one downlink command attempt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "request_id",
+    "delivery_id",
+    "attempt",
+    "dev_id",
+    "key_ver",
+    "cmd_id",
+    "outcome",
+    "counter",
+    "tx_status",
+    "airtime_ms",
+    "completed_at_ms"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fl.down.result/1"
+    },
+    "request_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,64}$"
+    },
+    "delivery_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8
+    },
+    "dev_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 253,
+      "description": "Tracker ID (0x01 to 0xFD)."
+    },
+    "key_ver": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535,
+      "description": "Key version (u16)."
+    },
+    "cmd_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+    },
+    "outcome": {
+      "enum": [
+        "sent",
+        "failed",
+        "refused"
+      ],
+      "description": "refused: no committed pending or sent delivery matched (P1)."
+    },
+    "counter": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295,
+          "description": "Uplink counter."
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Downlink counter."
+    },
+    "tx_status": {
+      "enum": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        null
+      ],
+      "description": "Raw TX_RESULT status, null when no TX_RESULT was received."
+    },
+    "airtime_ms": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "completed_at_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "sent"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "counter": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295,
+            "description": "Uplink counter."
+          },
+          "tx_status": {
+            "const": 0
+          },
+          "airtime_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "failed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "tx_status": {
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              null
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "refused"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "counter": {
+            "type": "null"
+          },
+          "tx_status": {
+            "type": "null"
+          },
+          "airtime_ms": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

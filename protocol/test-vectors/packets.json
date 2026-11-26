@@ -1,0 +1,1489 @@
+{
+  "description": "LoRa packet vectors (decisions 0002, 0007, 0008, 0010). Keys are test-only. positive: encode header and body with the key; the result must equal packet_hex, and decoding packet_hex must give the header and body back. negative: the receiver must reject packet_hex with expected_reason (receiver 0 is the Pi, whose keystore enables trackers 2 and 3; otherwise the tracker with that ID and key_hex). relay_metadata: tag check only. cross_key: tag check only.",
+  "generator": "commandpost: uv run python -m fireteam_link.protocol.vectors",
+  "positive": [
+    {
+      "name": "status_moving_valid_fix",
+      "note": "Typical moving status with a valid fix (the example in the radio plan).",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK",
+      "nonce_hex": "010102000000000000100000",
+      "header": {
+        "version": 1,
+        "type": "STATUS",
+        "net_id": 1,
+        "src": 2,
+        "dst": 0,
+        "counter": 4096,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 2
+      },
+      "body": {
+        "fix_time": 1794787200,
+        "lat_e7": 405000000,
+        "lon_e7": -740000000,
+        "speed_cms": 140,
+        "hdop_x10": 9,
+        "sats": 11,
+        "battery_mv": 4012,
+        "flags": [
+          "FIX_VALID",
+          "MOVING",
+          "RELAY_ENABLED"
+        ]
+      },
+      "plaintext_hex": "8047fa6a40cf2318007fe4d38c00090bac0f43",
+      "packet_len": 45,
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49"
+    },
+    {
+      "name": "status_min_no_fix",
+      "note": "Minimum field values: no fix, nothing set, battery unavailable, counter 1.",
+      "key_hex": "8b8a94ab66d62d9039d85f71f3d0a72f",
+      "direction": "UPLINK",
+      "nonce_hex": "010101000000000001000000",
+      "header": {
+        "version": 1,
+        "type": "STATUS",
+        "net_id": 1,
+        "src": 1,
+        "dst": 0,
+        "counter": 1,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 1
+      },
+      "body": {
+        "fix_time": 0,
+        "lat_e7": 0,
+        "lon_e7": 0,
+        "speed_cms": 0,
+        "hdop_x10": 0,
+        "sats": 0,
+        "battery_mv": 0,
+        "flags": []
+      },
+      "plaintext_hex": "00000000000000000000000000000000000000",
+      "packet_len": 45,
+      "packet_hex": "210101000100000008015a95d494fcbe91742b456c9707db35db9f82f4ed0578186c25e43f8a5c72af99de57d3"
+    },
+    {
+      "name": "status_max_fields",
+      "note": "Maximum field values and every flag set, counter at its last value.",
+      "key_hex": "55eb528575e5dd7170ca34ba9ac98e8c",
+      "direction": "UPLINK",
+      "nonce_hex": "0101fd0000000000ffffffff",
+      "header": {
+        "version": 1,
+        "type": "STATUS",
+        "net_id": 1,
+        "src": 253,
+        "dst": 0,
+        "counter": 4294967295,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 253
+      },
+      "body": {
+        "fix_time": 4294967295,
+        "lat_e7": 900000000,
+        "lon_e7": 1800000000,
+        "speed_cms": 65535,
+        "hdop_x10": 255,
+        "sats": 255,
+        "battery_mv": 65535,
+        "flags": [
+          "FIX_VALID",
+          "MOVING",
+          "SOS_ACTIVE",
+          "MAN_DOWN_COUNTDOWN",
+          "MAN_DOWN_ACTIVE",
+          "LOW_BATTERY",
+          "RELAY_ENABLED",
+          "IMU_FAULT"
+        ]
+      },
+      "plaintext_hex": "ffffffff00e9a43500d2496bffffffffffffff",
+      "packet_len": 45,
+      "packet_hex": "2101fd00ffffffff08fd312ed55b62251acc4bdf663bb18880d85b71e8c0bd4d4ee17094a6b50bae71fbf2204a"
+    },
+    {
+      "name": "status_negative_coordinates_low_battery",
+      "note": "Southern and western coordinates at their limits, low battery, still.",
+      "key_hex": "68abc939b9a47170d8b2c623e1e85ded",
+      "direction": "UPLINK",
+      "nonce_hex": "010103000000000070110100",
+      "header": {
+        "version": 1,
+        "type": "STATUS",
+        "net_id": 1,
+        "src": 3,
+        "dst": 0,
+        "counter": 70000,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 3
+      },
+      "body": {
+        "fix_time": 1794790000,
+        "lat_e7": -900000000,
+        "lon_e7": -1800000000,
+        "speed_cms": 0,
+        "hdop_x10": 15,
+        "sats": 6,
+        "battery_mv": 3350,
+        "flags": [
+          "FIX_VALID",
+          "LOW_BATTERY"
+        ]
+      },
+      "plaintext_hex": "7052fa6a00175bca002eb69400000f06160d21",
+      "packet_len": 45,
+      "packet_hex": "21010300701101000803eab365c407964c37b76ab5d739027759e8d9ffc74c51cbe987180439fe49beaaf8cfcd"
+    },
+    {
+      "name": "status_imu_fault_unknown_hdop",
+      "note": "IMU fault reported and HDOP unknown (0xFF).",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK",
+      "nonce_hex": "010102000000000001100000",
+      "header": {
+        "version": 1,
+        "type": "STATUS",
+        "net_id": 1,
+        "src": 2,
+        "dst": 0,
+        "counter": 4097,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 2
+      },
+      "body": {
+        "fix_time": 1794787210,
+        "lat_e7": 405000100,
+        "lon_e7": -740000100,
+        "speed_cms": 0,
+        "hdop_x10": 255,
+        "sats": 4,
+        "battery_mv": 3900,
+        "flags": [
+          "FIX_VALID",
+          "IMU_FAULT"
+        ]
+      },
+      "plaintext_hex": "8a47fa6aa4cf23189c7ee4d30000ff043c0f81",
+      "packet_len": 45,
+      "packet_hex": "21010200011000000802fa4407a48368185f2f18821d05ec1be2d3ce4894af9f40529f5b89f15bddcc10655f25"
+    },
+    {
+      "name": "status_relayed_once",
+      "note": "The typical status as relayed by tracker 3: hop_count 1, last_hop 3.",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK",
+      "nonce_hex": "010102000000000000100000",
+      "header": {
+        "version": 1,
+        "type": "STATUS",
+        "net_id": 1,
+        "src": 2,
+        "dst": 0,
+        "counter": 4096,
+        "hop_count": 1,
+        "hop_limit": 2,
+        "last_hop": 3
+      },
+      "body": {
+        "fix_time": 1794787200,
+        "lat_e7": 405000000,
+        "lon_e7": -740000000,
+        "speed_cms": 140,
+        "hdop_x10": 9,
+        "sats": 11,
+        "battery_mv": 4012,
+        "flags": [
+          "FIX_VALID",
+          "MOVING",
+          "RELAY_ENABLED"
+        ]
+      },
+      "plaintext_hex": "8047fa6a40cf2318007fe4d38c00090bac0f43",
+      "packet_len": 45,
+      "packet_hex": "21010200001000000903c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49"
+    },
+    {
+      "name": "sos_typical",
+      "note": "First SOS attempt carrying the last valid fix.",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK",
+      "nonce_hex": "01010200000000001e100000",
+      "header": {
+        "version": 1,
+        "type": "SOS",
+        "net_id": 1,
+        "src": 2,
+        "dst": 0,
+        "counter": 4126,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 2
+      },
+      "body": {
+        "event_id": 17,
+        "attempt": 1,
+        "fix_time": 1794787195,
+        "lat_e7": 405000123,
+        "lon_e7": -740000456,
+        "flags": [
+          "FIX_VALID",
+          "SOS_ACTIVE"
+        ]
+      },
+      "plaintext_hex": "1100017b47fa6abbcf2318387de4d305",
+      "packet_len": 42,
+      "packet_hex": "220102001e10000008020762df842c9723241023508863a1a191fbdaf27d68cfb4c499cb566dfd244c4f"
+    },
+    {
+      "name": "sos_relayed_retry",
+      "note": "Second attempt of the same SOS event with a new counter, as relayed by tracker 3; the packet behind the plan's fl/v1/up/urgent example.",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK",
+      "nonce_hex": "01010200000000001f100000",
+      "header": {
+        "version": 1,
+        "type": "SOS",
+        "net_id": 1,
+        "src": 2,
+        "dst": 0,
+        "counter": 4127,
+        "hop_count": 1,
+        "hop_limit": 2,
+        "last_hop": 3
+      },
+      "body": {
+        "event_id": 17,
+        "attempt": 2,
+        "fix_time": 1794787195,
+        "lat_e7": 405000123,
+        "lon_e7": -740000456,
+        "flags": [
+          "FIX_VALID",
+          "SOS_ACTIVE"
+        ]
+      },
+      "plaintext_hex": "1100027b47fa6abbcf2318387de4d305",
+      "packet_len": 42,
+      "packet_hex": "220102001f1000000903d47c9ee502cabd26f4cddc3473eb13e494ae9b133c1a1e040d1e2751db97944d"
+    },
+    {
+      "name": "sos_min_never_fixed",
+      "note": "Minimum values: event 1, attempt 1, never fixed.",
+      "key_hex": "8b8a94ab66d62d9039d85f71f3d0a72f",
+      "direction": "UPLINK",
+      "nonce_hex": "010101000000000001000000",
+      "header": {
+        "version": 1,
+        "type": "SOS",
+        "net_id": 1,
+        "src": 1,
+        "dst": 0,
+        "counter": 1,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 1
+      },
+      "body": {
+        "event_id": 1,
+        "attempt": 1,
+        "fix_time": 0,
+        "lat_e7": 0,
+        "lon_e7": 0,
+        "flags": [
+          "SOS_ACTIVE"
+        ]
+      },
+      "plaintext_hex": "01000100000000000000000000000004",
+      "packet_len": 42,
+      "packet_hex": "220101000100000008015b95d594fcbe91742b456c9707db35dfde6a38f48ff1ce3f1d48922b1d9b655c"
+    },
+    {
+      "name": "sos_max_retry_older_fix",
+      "note": "Maximum values: event 65535, attempt 255, an older fix while the current fix is lost.",
+      "key_hex": "55eb528575e5dd7170ca34ba9ac98e8c",
+      "direction": "UPLINK",
+      "nonce_hex": "0101fd0000000000feffffff",
+      "header": {
+        "version": 1,
+        "type": "SOS",
+        "net_id": 1,
+        "src": 253,
+        "dst": 0,
+        "counter": 4294967294,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 253
+      },
+      "body": {
+        "event_id": 65535,
+        "attempt": 255,
+        "fix_time": 1794780000,
+        "lat_e7": 900000000,
+        "lon_e7": 1800000000,
+        "flags": [
+          "SOS_ACTIVE"
+        ]
+      },
+      "plaintext_hex": "ffffff602bfa6a00e9a43500d2496b04",
+      "packet_len": 42,
+      "packet_hex": "2201fd00feffffff08fd7eae579e62737884a6fd805b61e7dd52b8dec19b15c99570843d3b4e4da89c53"
+    },
+    {
+      "name": "man_down_typical",
+      "note": "Man-down alarm after the countdown expired.",
+      "key_hex": "68abc939b9a47170d8b2c623e1e85ded",
+      "direction": "UPLINK",
+      "nonce_hex": "010103000000000028230000",
+      "header": {
+        "version": 1,
+        "type": "MAN_DOWN",
+        "net_id": 1,
+        "src": 3,
+        "dst": 0,
+        "counter": 9000,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 3
+      },
+      "body": {
+        "event_id": 5,
+        "attempt": 1,
+        "fix_time": 1794787300,
+        "lat_e7": 405001000,
+        "lon_e7": -740002000,
+        "flags": [
+          "FIX_VALID",
+          "MAN_DOWN_ACTIVE"
+        ]
+      },
+      "plaintext_hex": "050001e447fa6a28d323183077e4d311",
+      "packet_len": 42,
+      "packet_hex": "230103002823000008036b4f4c7cd90934cdbb5dc55c6a6d649ff5ce54b825fec188b04fd020f1a6d7a2"
+    },
+    {
+      "name": "man_down_min",
+      "note": "Minimum values.",
+      "key_hex": "8b8a94ab66d62d9039d85f71f3d0a72f",
+      "direction": "UPLINK",
+      "nonce_hex": "010101000000000002000000",
+      "header": {
+        "version": 1,
+        "type": "MAN_DOWN",
+        "net_id": 1,
+        "src": 1,
+        "dst": 0,
+        "counter": 2,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 1
+      },
+      "body": {
+        "event_id": 1,
+        "attempt": 1,
+        "fix_time": 0,
+        "lat_e7": 0,
+        "lon_e7": 0,
+        "flags": [
+          "MAN_DOWN_ACTIVE"
+        ]
+      },
+      "plaintext_hex": "01000100000000000000000000000010",
+      "packet_len": 42,
+      "packet_hex": "23010100020000000801414334391923dfd763225a787a807fca2a9d948c8f94abcc5ce510271c3e5cfc"
+    },
+    {
+      "name": "man_down_max",
+      "note": "Maximum values.",
+      "key_hex": "55eb528575e5dd7170ca34ba9ac98e8c",
+      "direction": "UPLINK",
+      "nonce_hex": "0101fd0000000000ffffffff",
+      "header": {
+        "version": 1,
+        "type": "MAN_DOWN",
+        "net_id": 1,
+        "src": 253,
+        "dst": 0,
+        "counter": 4294967295,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 253
+      },
+      "body": {
+        "event_id": 65535,
+        "attempt": 255,
+        "fix_time": 4294967295,
+        "lat_e7": -900000000,
+        "lon_e7": -1800000000,
+        "flags": [
+          "FIX_VALID",
+          "MOVING",
+          "SOS_ACTIVE",
+          "MAN_DOWN_COUNTDOWN",
+          "MAN_DOWN_ACTIVE",
+          "LOW_BATTERY",
+          "RELAY_ENABLED",
+          "IMU_FAULT"
+        ]
+      },
+      "plaintext_hex": "ffffffffffffff00175bca002eb694ff",
+      "packet_len": 42,
+      "packet_hex": "2301fd00ffffffff08fd312ed55b9d3341f95c56e55060c1ebd83b223796fa1e0a47f700d9830d0f7b67"
+    },
+    {
+      "name": "event_ack_sos",
+      "note": "Acknowledgment of SOS event 17.",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "DOWNLINK",
+      "nonce_hex": "02010002000000002c030000",
+      "header": {
+        "version": 1,
+        "type": "EVENT_ACK",
+        "net_id": 1,
+        "src": 0,
+        "dst": 2,
+        "counter": 812,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 0
+      },
+      "body": {
+        "event_id": 17,
+        "event_type": "SOS"
+      },
+      "plaintext_hex": "110002",
+      "packet_len": 29,
+      "packet_hex": "240100022c0300000800239069d44ea2d1de5fff69757b85d4ea5d4521"
+    },
+    {
+      "name": "event_ack_sos_relayed",
+      "note": "event_ack_sos as relayed by tracker 3 to tracker 2: hop_count 1, last_hop 3.",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "DOWNLINK",
+      "nonce_hex": "02010002000000002c030000",
+      "header": {
+        "version": 1,
+        "type": "EVENT_ACK",
+        "net_id": 1,
+        "src": 0,
+        "dst": 2,
+        "counter": 812,
+        "hop_count": 1,
+        "hop_limit": 2,
+        "last_hop": 3
+      },
+      "body": {
+        "event_id": 17,
+        "event_type": "SOS"
+      },
+      "plaintext_hex": "110002",
+      "packet_len": 29,
+      "packet_hex": "240100022c0300000903239069d44ea2d1de5fff69757b85d4ea5d4521"
+    },
+    {
+      "name": "event_ack_man_down_min",
+      "note": "Acknowledgment of man-down event 1 with downlink counter 1.",
+      "key_hex": "8b8a94ab66d62d9039d85f71f3d0a72f",
+      "direction": "DOWNLINK",
+      "nonce_hex": "020100010000000001000000",
+      "header": {
+        "version": 1,
+        "type": "EVENT_ACK",
+        "net_id": 1,
+        "src": 0,
+        "dst": 1,
+        "counter": 1,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 0
+      },
+      "body": {
+        "event_id": 1,
+        "event_type": "MAN_DOWN"
+      },
+      "plaintext_hex": "010003",
+      "packet_len": 29,
+      "packet_hex": "24010001010000000800ec60c02ef65451784389902b2528a5921cab39"
+    },
+    {
+      "name": "event_ack_max",
+      "note": "Highest event ID and downlink counter.",
+      "key_hex": "55eb528575e5dd7170ca34ba9ac98e8c",
+      "direction": "DOWNLINK",
+      "nonce_hex": "020100fd00000000ffffffff",
+      "header": {
+        "version": 1,
+        "type": "EVENT_ACK",
+        "net_id": 1,
+        "src": 0,
+        "dst": 253,
+        "counter": 4294967295,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 0
+      },
+      "body": {
+        "event_id": 65535,
+        "event_type": "SOS"
+      },
+      "plaintext_hex": "ffff02",
+      "packet_len": 29,
+      "packet_hex": "240100fdffffffff0800f42a5642bb160be9a4643f33cb14321b8759f5"
+    },
+    {
+      "name": "command_typical",
+      "note": "Third attempt of a typical operator message.",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "DOWNLINK",
+      "nonce_hex": "02010002000000002d030000",
+      "header": {
+        "version": 1,
+        "type": "COMMAND",
+        "net_id": 1,
+        "src": 0,
+        "dst": 2,
+        "counter": 813,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 0
+      },
+      "body": {
+        "cmd_id": 9,
+        "attempt": 3,
+        "text_len": 20,
+        "text": "Hold at checkpoint B"
+      },
+      "plaintext_hex": "09000314486f6c6420617420636865636b706f696e742042",
+      "packet_len": 50,
+      "packet_hex": "250100022d0300000800f916b321ae3b220d9c6d8987a0e0de4bd5b5f2f072ce26a9922c1bb4e3cd3f641ab5616ef529092b"
+    },
+    {
+      "name": "command_min_empty_text",
+      "note": "Smallest COMMAND on the wire (30 bytes); the API never sends empty text.",
+      "key_hex": "8b8a94ab66d62d9039d85f71f3d0a72f",
+      "direction": "DOWNLINK",
+      "nonce_hex": "020100010000000001000000",
+      "header": {
+        "version": 1,
+        "type": "COMMAND",
+        "net_id": 1,
+        "src": 0,
+        "dst": 1,
+        "counter": 1,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 0
+      },
+      "body": {
+        "cmd_id": 1,
+        "attempt": 1,
+        "text_len": 0,
+        "text": ""
+      },
+      "plaintext_hex": "01000100",
+      "packet_len": 30,
+      "packet_hex": "25010001010000000800ec60c2543c776245a2afe660524ea50a96c98e2a"
+    },
+    {
+      "name": "command_max_48_chars",
+      "note": "48 printable ASCII characters, including both ends of the range: the 78-byte maximum.",
+      "key_hex": "55eb528575e5dd7170ca34ba9ac98e8c",
+      "direction": "DOWNLINK",
+      "nonce_hex": "020100fd00000000ffffffff",
+      "header": {
+        "version": 1,
+        "type": "COMMAND",
+        "net_id": 1,
+        "src": 0,
+        "dst": 253,
+        "counter": 4294967295,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 0
+      },
+      "body": {
+        "cmd_id": 65535,
+        "attempt": 8,
+        "text_len": 48,
+        "text": " !\"#$%&'()*+,-./01234567~}|{zyxwvutsrqponmlkjihg"
+      },
+      "plaintext_hex": "ffff0830202122232425262728292a2b2c2d2e2f30313233343536377e7d7c7b7a797877767574737271706f6e6d6c6b6a696867",
+      "packet_len": 78,
+      "packet_hex": "250100fdffffffff0800f42a5cc1de841b1e2238cfd28b1f1b94e15abcd948292f6e6d904f915723fc8ef0b5d483eb4e78d57cee2e8c5cda5a5a0f2687d39e3fcd0ea6a4f72c996ffeb0fbe829ea"
+    },
+    {
+      "name": "command_ack_min",
+      "note": "Command 1 accepted, uplink counter 1.",
+      "key_hex": "8b8a94ab66d62d9039d85f71f3d0a72f",
+      "direction": "UPLINK",
+      "nonce_hex": "010101000000000001000000",
+      "header": {
+        "version": 1,
+        "type": "COMMAND_ACK",
+        "net_id": 1,
+        "src": 1,
+        "dst": 0,
+        "counter": 1,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 1
+      },
+      "body": {
+        "cmd_id": 1,
+        "result": "ACCEPTED"
+      },
+      "plaintext_hex": "010000",
+      "packet_len": 29,
+      "packet_hex": "260101000100000008015b95d450bb5f1e90498376ef9e60cae11295f4"
+    },
+    {
+      "name": "command_ack_typical_accepted",
+      "note": "Command 9 accepted and shown now.",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK",
+      "nonce_hex": "010102000000000022100000",
+      "header": {
+        "version": 1,
+        "type": "COMMAND_ACK",
+        "net_id": 1,
+        "src": 2,
+        "dst": 0,
+        "counter": 4130,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 2
+      },
+      "body": {
+        "cmd_id": 9,
+        "result": "ACCEPTED"
+      },
+      "plaintext_hex": "090000",
+      "packet_len": 29,
+      "packet_hex": "260102002210000008025bfa873c26190403efa81c69821097f3dab389"
+    },
+    {
+      "name": "command_ack_duplicate",
+      "note": "A repeat of command 9, acknowledged again without showing it.",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK",
+      "nonce_hex": "010102000000000023100000",
+      "header": {
+        "version": 1,
+        "type": "COMMAND_ACK",
+        "net_id": 1,
+        "src": 2,
+        "dst": 0,
+        "counter": 4131,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 2
+      },
+      "body": {
+        "cmd_id": 9,
+        "result": "DUPLICATE"
+      },
+      "plaintext_hex": "090001",
+      "packet_len": 29,
+      "packet_hex": "26010200231000000802219b8f5b530c1255a7bbd8079a75ad2a447c39"
+    },
+    {
+      "name": "command_ack_max",
+      "note": "Highest command ID.",
+      "key_hex": "55eb528575e5dd7170ca34ba9ac98e8c",
+      "direction": "UPLINK",
+      "nonce_hex": "0101fd0000000000ffffffff",
+      "header": {
+        "version": 1,
+        "type": "COMMAND_ACK",
+        "net_id": 1,
+        "src": 253,
+        "dst": 0,
+        "counter": 4294967295,
+        "hop_count": 0,
+        "hop_limit": 2,
+        "last_hop": 253
+      },
+      "body": {
+        "cmd_id": 65535,
+        "result": "ACCEPTED"
+      },
+      "plaintext_hex": "ffff00",
+      "packet_len": 29,
+      "packet_hex": "2601fd00ffffffff08fd312e2a6cbc41a1f899d55b9f0d400558ce8ae4"
+    }
+  ],
+  "negative": [
+    {
+      "name": "too_short",
+      "note": "Shorter than the header and tag.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248",
+      "expected_reason": "truncated"
+    },
+    {
+      "name": "status_truncated_body",
+      "note": "STATUS missing its last byte.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc",
+      "expected_reason": "truncated"
+    },
+    {
+      "name": "status_trailing_byte",
+      "note": "STATUS with one extra byte.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc4900",
+      "expected_reason": "trailing_bytes"
+    },
+    {
+      "name": "command_trailing_bytes",
+      "note": "COMMAND longer than the 78-byte maximum.",
+      "receiver": 2,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "250100022d0300000800f916b321ae3b220d9c6d8987a0e0de4bd5b5f2f072ce26a9922c1bb4e3cd3f641ab5616ef529092b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "expected_reason": "trailing_bytes"
+    },
+    {
+      "name": "unknown_type_0x07",
+      "note": "Type 7 is not defined.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "27010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected_reason": "unknown_type"
+    },
+    {
+      "name": "unknown_type_0x00",
+      "note": "Type 0 is not defined.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "20010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected_reason": "unknown_type"
+    },
+    {
+      "name": "unsupported_version_2",
+      "note": "Protocol version 2.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "41010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected_reason": "unsupported_version"
+    },
+    {
+      "name": "unsupported_version_0",
+      "note": "Protocol version 0.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "01010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected_reason": "unsupported_version"
+    },
+    {
+      "name": "hop_reserved_bits",
+      "note": "Hop bits 4 to 7 must be zero.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "21010200001000001802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected_reason": "reserved_bits"
+    },
+    {
+      "name": "hop_count_over_limit",
+      "note": "hop_count 3 with hop_limit 2.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "21010200001000000b02c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected_reason": "hop_fields"
+    },
+    {
+      "name": "hop_limit_3",
+      "note": "hop_limit 3 is above the protocol limit.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "21010200001000000c02c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected_reason": "hop_fields"
+    },
+    {
+      "name": "wrong_network",
+      "note": "net_id 2 on network 1.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "21020200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected_reason": "wrong_network"
+    },
+    {
+      "name": "uplink_to_tracker",
+      "note": "STATUS addressed to a tracker instead of the command post.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "210102050010000008020f68b0361fc94c8f5df5b0caac5ee114af65d46c35995f957f544cc57b724ee181b9fb",
+      "expected_reason": "sender_or_direction"
+    },
+    {
+      "name": "uplink_broadcast",
+      "note": "dst 0xFF is never valid: there is no shared key.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "210102ff001000000802d82ca840c58ff0416a18606a16e3b5bf6ca82be4c61f9dd1a813490d1f86d6cdcb4dd7",
+      "expected_reason": "sender_or_direction"
+    },
+    {
+      "name": "downlink_type_at_pi",
+      "note": "A COMMAND arriving at the Pi is not an uplink type.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "250100022d0300000800f916b321ae3b220d9c6d8987a0e0de4bd5b5f2f072ce26a9922c1bb4e3cd3f641ab5616ef529092b",
+      "expected_reason": "sender_or_direction"
+    },
+    {
+      "name": "unknown_src",
+      "note": "STATUS from tracker 9, which is not in the keystore (unknown or disabled).",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "210109000100000008097a7ac21d56d71566827b413f6873040b92795896e95876850be903750c7279e94f1e72",
+      "expected_reason": "sender_or_direction"
+    },
+    {
+      "name": "aad_changed_net_id",
+      "note": "net_id changed in flight (checked without a network filter).",
+      "receiver": 0,
+      "expected_net_id": null,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "21070200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected_reason": "auth_failed"
+    },
+    {
+      "name": "aad_changed_src",
+      "note": "src changed to another provisioned tracker.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "21010300001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected_reason": "auth_failed"
+    },
+    {
+      "name": "aad_changed_counter",
+      "note": "Counter byte 0 changed.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "21010200011000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected_reason": "auth_failed"
+    },
+    {
+      "name": "aad_changed_counter_high",
+      "note": "Counter byte 3 changed.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "21010200001000800802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected_reason": "auth_failed"
+    },
+    {
+      "name": "aad_changed_type",
+      "note": "STATUS relabelled as MAN_DOWN fails the length check for its new type.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "23010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected_reason": "trailing_bytes"
+    },
+    {
+      "name": "body_changed",
+      "note": "One ciphertext bit flipped.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "21010200001000000802c9637e1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected_reason": "auth_failed"
+    },
+    {
+      "name": "tag_changed",
+      "note": "One tag bit flipped.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc48",
+      "expected_reason": "auth_failed"
+    },
+    {
+      "name": "wrong_key",
+      "note": "Sealed with tracker 3's key but claiming to be from tracker 2.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "2101020000100000080287e5ff68da6e924bfbde52b7ad0d56789f255339fc62be793fa4887a07bc1ee4dab288",
+      "expected_reason": "auth_failed"
+    },
+    {
+      "name": "uplink_sealed_with_downlink_nonce",
+      "note": "STATUS sealed with the downlink direction byte.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "21010200001000000802663e00f76fda9cac514e3958e33aa4adceaceb7a4736cd7dcfa8dbd488c2a80e606438",
+      "expected_reason": "auth_failed"
+    },
+    {
+      "name": "downlink_sealed_with_uplink_nonce",
+      "note": "COMMAND sealed with the uplink direction byte, opened by tracker 2.",
+      "receiver": 2,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "250100022d03000008002eb416d2174b3e24dbae9fd50795547bc70003fe73ffde4442e58685cb3af170d709ea9bca919ff5",
+      "expected_reason": "auth_failed"
+    },
+    {
+      "name": "status_fix_flag_without_time",
+      "note": "Authenticated STATUS with FIX_VALID set and fix_time 0.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "210102000010000008024924857449179f4b84eab7238a1241f85104204cf0fce196e01c99e6ed1efa1dd1d62d",
+      "expected_reason": "body_invalid"
+    },
+    {
+      "name": "status_latitude_out_of_range",
+      "note": "Authenticated STATUS with a latitude beyond 90 degrees.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "21010200001000000802c9637f1e48fe3b7e84eab7238a1248f0f10b20339f7451de680bf2358fac433b269e4c",
+      "expected_reason": "body_invalid"
+    },
+    {
+      "name": "sos_event_id_zero",
+      "note": "Event IDs start at 1.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "220102001f1000000802c57c9d9e4530d79d3beec40c0e0fc0e5a762f5dd663854d2b5eb0ec8ae613b27",
+      "expected_reason": "body_invalid"
+    },
+    {
+      "name": "command_ack_unknown_result",
+      "note": "COMMAND_ACK result 2 is not defined.",
+      "receiver": 0,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "260102002210000008025bfa856d323809b5412f0cecc5865c9978efea",
+      "expected_reason": "body_invalid"
+    },
+    {
+      "name": "command_text_len_mismatch",
+      "note": "text_len 21 for 20 bytes of text.",
+      "receiver": 2,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "250100022d0300000800f916b320ae3b220d9c6d8987a0e0de4bd5b5f2f072ce26a961deb23a52cebce888c85b8b5f46386d",
+      "expected_reason": "body_invalid"
+    },
+    {
+      "name": "event_ack_wrong_event_type",
+      "note": "EVENT_ACK event_type must be SOS or MAN_DOWN.",
+      "receiver": 2,
+      "expected_net_id": 1,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "240100022c030000080023906a4cd0935ab3a63bf1b29fd87a35ae3773",
+      "expected_reason": "body_invalid"
+    }
+  ],
+  "relay_metadata": [
+    {
+      "name": "relayed_copy_authenticates",
+      "change": "hop_count 0 -> 1, last_hop 2 -> 3, as tracker 3 relays it",
+      "packet_hex": "21010200001000000903c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "accepted",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "forged_hop_fields_authenticate",
+      "change": "hop byte and last_hop rewritten (hop_count 2, last_hop 0x99)",
+      "packet_hex": "21010200001000000a99c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "accepted",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_ver_type_fails",
+      "change": "ver_type XOR 0x40",
+      "packet_hex": "61010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_net_id_fails",
+      "change": "net_id XOR 0x01",
+      "packet_hex": "21000200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_src_fails",
+      "change": "src XOR 0x01",
+      "packet_hex": "21010300001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_dst_fails",
+      "change": "dst XOR 0x01",
+      "packet_hex": "21010201001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_counter_byte_0_fails",
+      "change": "counter_byte_0 XOR 0x01",
+      "packet_hex": "21010200011000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_counter_byte_1_fails",
+      "change": "counter_byte_1 XOR 0x01",
+      "packet_hex": "21010200001100000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_counter_byte_2_fails",
+      "change": "counter_byte_2 XOR 0x01",
+      "packet_hex": "21010200001001000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_counter_byte_3_fails",
+      "change": "counter_byte_3 XOR 0x01",
+      "packet_hex": "21010200001000010802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_10_fails",
+      "change": "byte 10 XOR 0x01",
+      "packet_hex": "21010200001000000802c8637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_11_fails",
+      "change": "byte 11 XOR 0x01",
+      "packet_hex": "21010200001000000802c9627f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_12_fails",
+      "change": "byte 12 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637e1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_13_fails",
+      "change": "byte 13 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1f09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_14_fails",
+      "change": "byte 14 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e08d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_15_fails",
+      "change": "byte 15 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d9bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_16_fails",
+      "change": "byte 16 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bd53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_17_fails",
+      "change": "byte 17 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc52849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_18_fails",
+      "change": "byte 18 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53859553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_19_fails",
+      "change": "byte 19 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849453f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_20_fails",
+      "change": "byte 20 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849552f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_21_fails",
+      "change": "byte 21 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f1061248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_22_fails",
+      "change": "byte 22 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0071248f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_23_fails",
+      "change": "byte 23 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061348f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_24_fails",
+      "change": "byte 24 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061249f3fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_25_fails",
+      "change": "byte 25 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f2fd0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_26_fails",
+      "change": "byte 26 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fc0b626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_27_fails",
+      "change": "byte 27 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0a626dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_body_byte_28_fails",
+      "change": "byte 28 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b636dc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_tag_byte_29_fails",
+      "change": "byte 29 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626cc709e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_tag_byte_30_fails",
+      "change": "byte 30 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc609e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_tag_byte_31_fails",
+      "change": "byte 31 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc708e185384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_tag_byte_32_fails",
+      "change": "byte 32 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e085384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_tag_byte_33_fails",
+      "change": "byte 33 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e184384a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_tag_byte_34_fails",
+      "change": "byte 34 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185394a8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_tag_byte_35_fails",
+      "change": "byte 35 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384b8019e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_tag_byte_36_fails",
+      "change": "byte 36 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8119e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_tag_byte_37_fails",
+      "change": "byte 37 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8018e475ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_tag_byte_38_fails",
+      "change": "byte 38 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e575ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_tag_byte_39_fails",
+      "change": "byte 39 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e474ca1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_tag_byte_40_fails",
+      "change": "byte 40 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475cb1e6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_tag_byte_41_fails",
+      "change": "byte 41 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1f6dbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_tag_byte_42_fails",
+      "change": "byte 42 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6cbc49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_tag_byte_43_fails",
+      "change": "byte 43 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbd49",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    },
+    {
+      "name": "changed_tag_byte_44_fails",
+      "change": "byte 44 XOR 0x01",
+      "packet_hex": "21010200001000000802c9637f1e09d8bc53849553f0061248f3fd0b626dc709e185384a8019e475ca1e6dbc48",
+      "expected": "auth_failed",
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "direction": "UPLINK"
+    }
+  ],
+  "cross_key": [
+    {
+      "sealed_by": 1,
+      "opened_with": 1,
+      "key_hex": "8b8a94ab66d62d9039d85f71f3d0a72f",
+      "packet_hex": "2101010064000000080161ee78ea536c37c6815ebf158e7565b815ae8fd25dcd77a073a42f87359ec217bd8f8a",
+      "expected": "accepted"
+    },
+    {
+      "sealed_by": 1,
+      "opened_with": 2,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "2101010064000000080161ee78ea536c37c6815ebf158e7565b815ae8fd25dcd77a073a42f87359ec217bd8f8a",
+      "expected": "auth_failed"
+    },
+    {
+      "sealed_by": 1,
+      "opened_with": 3,
+      "key_hex": "68abc939b9a47170d8b2c623e1e85ded",
+      "packet_hex": "2101010064000000080161ee78ea536c37c6815ebf158e7565b815ae8fd25dcd77a073a42f87359ec217bd8f8a",
+      "expected": "auth_failed"
+    },
+    {
+      "sealed_by": 1,
+      "opened_with": 253,
+      "key_hex": "55eb528575e5dd7170ca34ba9ac98e8c",
+      "packet_hex": "2101010064000000080161ee78ea536c37c6815ebf158e7565b815ae8fd25dcd77a073a42f87359ec217bd8f8a",
+      "expected": "auth_failed"
+    },
+    {
+      "sealed_by": 2,
+      "opened_with": 1,
+      "key_hex": "8b8a94ab66d62d9039d85f71f3d0a72f",
+      "packet_hex": "21010200640000000802d666fee5a8123fd5faca9af94c2ebce6cff8a8797cb25c5eca1f7283b3edae94e52364",
+      "expected": "auth_failed"
+    },
+    {
+      "sealed_by": 2,
+      "opened_with": 2,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "21010200640000000802d666fee5a8123fd5faca9af94c2ebce6cff8a8797cb25c5eca1f7283b3edae94e52364",
+      "expected": "accepted"
+    },
+    {
+      "sealed_by": 2,
+      "opened_with": 3,
+      "key_hex": "68abc939b9a47170d8b2c623e1e85ded",
+      "packet_hex": "21010200640000000802d666fee5a8123fd5faca9af94c2ebce6cff8a8797cb25c5eca1f7283b3edae94e52364",
+      "expected": "auth_failed"
+    },
+    {
+      "sealed_by": 2,
+      "opened_with": 253,
+      "key_hex": "55eb528575e5dd7170ca34ba9ac98e8c",
+      "packet_hex": "21010200640000000802d666fee5a8123fd5faca9af94c2ebce6cff8a8797cb25c5eca1f7283b3edae94e52364",
+      "expected": "auth_failed"
+    },
+    {
+      "sealed_by": 3,
+      "opened_with": 1,
+      "key_hex": "8b8a94ab66d62d9039d85f71f3d0a72f",
+      "packet_hex": "210103006400000008032c22f696a84a760e3e12743c6d60bfb1bbf5c5444158c8918e747422dc1e7d5a47524d",
+      "expected": "auth_failed"
+    },
+    {
+      "sealed_by": 3,
+      "opened_with": 2,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "210103006400000008032c22f696a84a760e3e12743c6d60bfb1bbf5c5444158c8918e747422dc1e7d5a47524d",
+      "expected": "auth_failed"
+    },
+    {
+      "sealed_by": 3,
+      "opened_with": 3,
+      "key_hex": "68abc939b9a47170d8b2c623e1e85ded",
+      "packet_hex": "210103006400000008032c22f696a84a760e3e12743c6d60bfb1bbf5c5444158c8918e747422dc1e7d5a47524d",
+      "expected": "accepted"
+    },
+    {
+      "sealed_by": 3,
+      "opened_with": 253,
+      "key_hex": "55eb528575e5dd7170ca34ba9ac98e8c",
+      "packet_hex": "210103006400000008032c22f696a84a760e3e12743c6d60bfb1bbf5c5444158c8918e747422dc1e7d5a47524d",
+      "expected": "auth_failed"
+    },
+    {
+      "sealed_by": 253,
+      "opened_with": 1,
+      "key_hex": "8b8a94ab66d62d9039d85f71f3d0a72f",
+      "packet_hex": "2101fd006400000008fd539d5b39ec8948a52e34fb4bc619d38aaa8d36e6848dba806c2133b52aa0a7688eab43",
+      "expected": "auth_failed"
+    },
+    {
+      "sealed_by": 253,
+      "opened_with": 2,
+      "key_hex": "e56d0048d7af0ac1e813842714843964",
+      "packet_hex": "2101fd006400000008fd539d5b39ec8948a52e34fb4bc619d38aaa8d36e6848dba806c2133b52aa0a7688eab43",
+      "expected": "auth_failed"
+    },
+    {
+      "sealed_by": 253,
+      "opened_with": 3,
+      "key_hex": "68abc939b9a47170d8b2c623e1e85ded",
+      "packet_hex": "2101fd006400000008fd539d5b39ec8948a52e34fb4bc619d38aaa8d36e6848dba806c2133b52aa0a7688eab43",
+      "expected": "auth_failed"
+    },
+    {
+      "sealed_by": 253,
+      "opened_with": 253,
+      "key_hex": "55eb528575e5dd7170ca34ba9ac98e8c",
+      "packet_hex": "2101fd006400000008fd539d5b39ec8948a52e34fb4bc619d38aaa8d36e6848dba806c2133b52aa0a7688eab43",
+      "expected": "accepted"
+    }
+  ]
+}

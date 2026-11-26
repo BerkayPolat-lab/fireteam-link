@@ -1,0 +1,1407 @@
+{
+  "$comment": "Synchronization cases for WS /api/v1/live (decision 0016, plan P3); prose in sync-cases.md. Each step has either a message (valid against live.schema.json: received by the client for client cases, by the server for server cases) or an event (snapshot, silence, close, connect_failed for clients; commit, send for servers), and the expected result. Client expect: action (loaded, applied, ignored, ok, resync, reconnect, login, replaced), seq (last applied seq afterwards), optional delay_ms and sends. Server expect: action (replay, queued, sent, resync), queued, optional reason and sends. A server subscribe message starts a new connection.",
+  "required_covers": [
+    "snapshot_then_updates",
+    "missed_update",
+    "duplicate_update",
+    "stalled_stream",
+    "reconnect",
+    "expired_after_seq",
+    "server_lag",
+    "delete_op"
+  ],
+  "cases": [
+    {
+      "id": "SC-01",
+      "title": "Snapshot then updates",
+      "covers": [
+        "snapshot_then_updates"
+      ],
+      "side": "client",
+      "initial": {
+        "synced": false,
+        "seq": 0,
+        "entities": {}
+      },
+      "steps": [
+        {
+          "event": {
+            "kind": "snapshot",
+            "seq": 100,
+            "entities": {
+              "tracker": {
+                "2": {
+                  "dev_id": 2,
+                  "battery_v": 4.012,
+                  "moving": true,
+                  "comms_lost": false
+                }
+              }
+            }
+          },
+          "expect": {
+            "action": "loaded",
+            "sends": {
+              "type": "subscribe",
+              "after_seq": 100
+            },
+            "seq": 100
+          }
+        },
+        {
+          "message": {
+            "type": "change",
+            "seq": 101,
+            "committed_at_ms": 1794787260101,
+            "entity": "tracker",
+            "key": "2",
+            "op": "upsert",
+            "data": {
+              "dev_id": 2,
+              "battery_v": 4.0,
+              "moving": true,
+              "comms_lost": false
+            }
+          },
+          "expect": {
+            "action": "applied",
+            "seq": 101
+          }
+        },
+        {
+          "message": {
+            "type": "change",
+            "seq": 102,
+            "committed_at_ms": 1794787260102,
+            "entity": "alert",
+            "key": "7",
+            "op": "upsert",
+            "data": {
+              "alert_id": 7,
+              "kind": "sos",
+              "dev_id": 2,
+              "cleared_at_ms": null
+            }
+          },
+          "expect": {
+            "action": "applied",
+            "seq": 102
+          }
+        },
+        {
+          "message": {
+            "type": "heartbeat",
+            "seq": 102,
+            "server_time_ms": 1794787270000
+          },
+          "expect": {
+            "action": "ok",
+            "seq": 102
+          }
+        }
+      ],
+      "final": {
+        "seq": 102,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 4.0,
+              "moving": true,
+              "comms_lost": false
+            }
+          },
+          "alert": {
+            "7": {
+              "alert_id": 7,
+              "kind": "sos",
+              "dev_id": 2,
+              "cleared_at_ms": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SC-02",
+      "title": "A missed update (gap)",
+      "covers": [
+        "missed_update"
+      ],
+      "side": "client",
+      "initial": {
+        "synced": true,
+        "seq": 100,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 4.012,
+              "moving": true,
+              "comms_lost": false
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "message": {
+            "type": "change",
+            "seq": 101,
+            "committed_at_ms": 1794787260101,
+            "entity": "tracker",
+            "key": "2",
+            "op": "upsert",
+            "data": {
+              "dev_id": 2,
+              "battery_v": 4.0,
+              "moving": true,
+              "comms_lost": false
+            }
+          },
+          "expect": {
+            "action": "applied",
+            "seq": 101
+          }
+        },
+        {
+          "message": {
+            "type": "change",
+            "seq": 103,
+            "committed_at_ms": 1794787260103,
+            "entity": "alert",
+            "key": "7",
+            "op": "upsert",
+            "data": {
+              "alert_id": 7,
+              "kind": "sos",
+              "dev_id": 2,
+              "cleared_at_ms": null
+            }
+          },
+          "expect": {
+            "action": "resync",
+            "seq": 101
+          }
+        },
+        {
+          "message": {
+            "type": "change",
+            "seq": 102,
+            "committed_at_ms": 1794787260102,
+            "entity": "tracker",
+            "key": "2",
+            "op": "upsert",
+            "data": {
+              "dev_id": 2,
+              "battery_v": 3.98,
+              "moving": false,
+              "comms_lost": false
+            }
+          },
+          "expect": {
+            "action": "ignored",
+            "seq": 101
+          }
+        },
+        {
+          "event": {
+            "kind": "snapshot",
+            "seq": 103,
+            "entities": {
+              "tracker": {
+                "2": {
+                  "dev_id": 2,
+                  "battery_v": 3.98,
+                  "moving": false,
+                  "comms_lost": false
+                }
+              },
+              "alert": {
+                "7": {
+                  "alert_id": 7,
+                  "kind": "sos",
+                  "dev_id": 2,
+                  "cleared_at_ms": null
+                }
+              }
+            }
+          },
+          "expect": {
+            "action": "loaded",
+            "sends": {
+              "type": "subscribe",
+              "after_seq": 103
+            },
+            "seq": 103
+          }
+        },
+        {
+          "message": {
+            "type": "change",
+            "seq": 104,
+            "committed_at_ms": 1794787260104,
+            "entity": "tracker",
+            "key": "2",
+            "op": "upsert",
+            "data": {
+              "dev_id": 2,
+              "battery_v": 4.0,
+              "moving": true,
+              "comms_lost": false
+            }
+          },
+          "expect": {
+            "action": "applied",
+            "seq": 104
+          }
+        }
+      ],
+      "final": {
+        "seq": 104,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 4.0,
+              "moving": true,
+              "comms_lost": false
+            }
+          },
+          "alert": {
+            "7": {
+              "alert_id": 7,
+              "kind": "sos",
+              "dev_id": 2,
+              "cleared_at_ms": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SC-03",
+      "title": "A duplicate update",
+      "covers": [
+        "duplicate_update"
+      ],
+      "side": "client",
+      "initial": {
+        "synced": true,
+        "seq": 100,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 4.012,
+              "moving": true,
+              "comms_lost": false
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "message": {
+            "type": "change",
+            "seq": 101,
+            "committed_at_ms": 1794787260101,
+            "entity": "tracker",
+            "key": "2",
+            "op": "upsert",
+            "data": {
+              "dev_id": 2,
+              "battery_v": 4.0,
+              "moving": true,
+              "comms_lost": false
+            }
+          },
+          "expect": {
+            "action": "applied",
+            "seq": 101
+          }
+        },
+        {
+          "message": {
+            "type": "change",
+            "seq": 101,
+            "committed_at_ms": 1794787260101,
+            "entity": "tracker",
+            "key": "2",
+            "op": "upsert",
+            "data": {
+              "dev_id": 2,
+              "battery_v": 4.0,
+              "moving": true,
+              "comms_lost": false
+            }
+          },
+          "expect": {
+            "action": "ignored",
+            "seq": 101
+          }
+        },
+        {
+          "message": {
+            "type": "change",
+            "seq": 100,
+            "committed_at_ms": 1794787260100,
+            "entity": "tracker",
+            "key": "2",
+            "op": "upsert",
+            "data": {
+              "dev_id": 2,
+              "battery_v": 4.012,
+              "moving": true,
+              "comms_lost": false
+            }
+          },
+          "expect": {
+            "action": "ignored",
+            "seq": 101
+          }
+        },
+        {
+          "message": {
+            "type": "change",
+            "seq": 102,
+            "committed_at_ms": 1794787260102,
+            "entity": "tracker",
+            "key": "2",
+            "op": "upsert",
+            "data": {
+              "dev_id": 2,
+              "battery_v": 3.98,
+              "moving": false,
+              "comms_lost": false
+            }
+          },
+          "expect": {
+            "action": "applied",
+            "seq": 102
+          }
+        }
+      ],
+      "final": {
+        "seq": 102,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 3.98,
+              "moving": false,
+              "comms_lost": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SC-04",
+      "title": "A stalled stream (heartbeat ahead twice in a row)",
+      "covers": [
+        "stalled_stream"
+      ],
+      "side": "client",
+      "initial": {
+        "synced": true,
+        "seq": 100,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 4.012,
+              "moving": true,
+              "comms_lost": false
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "message": {
+            "type": "heartbeat",
+            "seq": 100,
+            "server_time_ms": 1794787270000
+          },
+          "expect": {
+            "action": "ok",
+            "seq": 100
+          }
+        },
+        {
+          "message": {
+            "type": "heartbeat",
+            "seq": 101,
+            "server_time_ms": 1794787270000
+          },
+          "expect": {
+            "action": "ok",
+            "seq": 100
+          }
+        },
+        {
+          "message": {
+            "type": "heartbeat",
+            "seq": 101,
+            "server_time_ms": 1794787270000
+          },
+          "expect": {
+            "action": "resync",
+            "seq": 100
+          }
+        },
+        {
+          "event": {
+            "kind": "snapshot",
+            "seq": 101,
+            "entities": {
+              "tracker": {
+                "2": {
+                  "dev_id": 2,
+                  "battery_v": 4.0,
+                  "moving": true,
+                  "comms_lost": false
+                }
+              }
+            }
+          },
+          "expect": {
+            "action": "loaded",
+            "sends": {
+              "type": "subscribe",
+              "after_seq": 101
+            },
+            "seq": 101
+          }
+        },
+        {
+          "message": {
+            "type": "heartbeat",
+            "seq": 101,
+            "server_time_ms": 1794787270000
+          },
+          "expect": {
+            "action": "ok",
+            "seq": 101
+          }
+        }
+      ],
+      "final": {
+        "seq": 101,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 4.0,
+              "moving": true,
+              "comms_lost": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SC-05",
+      "title": "A heartbeat ahead once, then the stream catches up",
+      "covers": [
+        "stalled_stream"
+      ],
+      "side": "client",
+      "initial": {
+        "synced": true,
+        "seq": 100,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 4.012,
+              "moving": true,
+              "comms_lost": false
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "message": {
+            "type": "heartbeat",
+            "seq": 101,
+            "server_time_ms": 1794787270000
+          },
+          "expect": {
+            "action": "ok",
+            "seq": 100
+          }
+        },
+        {
+          "message": {
+            "type": "change",
+            "seq": 101,
+            "committed_at_ms": 1794787260101,
+            "entity": "tracker",
+            "key": "2",
+            "op": "upsert",
+            "data": {
+              "dev_id": 2,
+              "battery_v": 4.0,
+              "moving": true,
+              "comms_lost": false
+            }
+          },
+          "expect": {
+            "action": "applied",
+            "seq": 101
+          }
+        },
+        {
+          "message": {
+            "type": "heartbeat",
+            "seq": 101,
+            "server_time_ms": 1794787270000
+          },
+          "expect": {
+            "action": "ok",
+            "seq": 101
+          }
+        },
+        {
+          "message": {
+            "type": "heartbeat",
+            "seq": 102,
+            "server_time_ms": 1794787270000
+          },
+          "expect": {
+            "action": "ok",
+            "seq": 101
+          }
+        }
+      ],
+      "final": {
+        "seq": 101,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 4.0,
+              "moving": true,
+              "comms_lost": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SC-06",
+      "title": "Reconnecting after 25 s of silence",
+      "covers": [
+        "reconnect"
+      ],
+      "side": "client",
+      "initial": {
+        "synced": true,
+        "seq": 100,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 4.012,
+              "moving": true,
+              "comms_lost": false
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "event": {
+            "kind": "silence",
+            "ms": 24999
+          },
+          "expect": {
+            "action": "ok",
+            "seq": 100
+          }
+        },
+        {
+          "message": {
+            "type": "heartbeat",
+            "seq": 100,
+            "server_time_ms": 1794787270000
+          },
+          "expect": {
+            "action": "ok",
+            "seq": 100
+          }
+        },
+        {
+          "event": {
+            "kind": "silence",
+            "ms": 25000
+          },
+          "expect": {
+            "action": "reconnect",
+            "delay_ms": 500,
+            "seq": 100
+          }
+        },
+        {
+          "message": {
+            "type": "change",
+            "seq": 101,
+            "committed_at_ms": 1794787260101,
+            "entity": "tracker",
+            "key": "2",
+            "op": "upsert",
+            "data": {
+              "dev_id": 2,
+              "battery_v": 4.0,
+              "moving": true,
+              "comms_lost": false
+            }
+          },
+          "expect": {
+            "action": "ignored",
+            "seq": 100
+          }
+        },
+        {
+          "event": {
+            "kind": "snapshot",
+            "seq": 104,
+            "entities": {
+              "tracker": {
+                "2": {
+                  "dev_id": 2,
+                  "battery_v": 3.98,
+                  "moving": false,
+                  "comms_lost": false
+                }
+              }
+            }
+          },
+          "expect": {
+            "action": "loaded",
+            "sends": {
+              "type": "subscribe",
+              "after_seq": 104
+            },
+            "seq": 104
+          }
+        },
+        {
+          "message": {
+            "type": "change",
+            "seq": 105,
+            "committed_at_ms": 1794787260105,
+            "entity": "tracker",
+            "key": "2",
+            "op": "upsert",
+            "data": {
+              "dev_id": 2,
+              "battery_v": 4.0,
+              "moving": true,
+              "comms_lost": false
+            }
+          },
+          "expect": {
+            "action": "applied",
+            "seq": 105
+          }
+        }
+      ],
+      "final": {
+        "seq": 105,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 4.0,
+              "moving": true,
+              "comms_lost": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SC-07",
+      "title": "Reconnect backoff doubles from 0.5 s up to 5 s",
+      "covers": [
+        "reconnect"
+      ],
+      "side": "client",
+      "initial": {
+        "synced": true,
+        "seq": 100,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 4.012,
+              "moving": true,
+              "comms_lost": false
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "event": {
+            "kind": "close",
+            "code": 1006
+          },
+          "expect": {
+            "action": "reconnect",
+            "delay_ms": 500,
+            "seq": 100
+          }
+        },
+        {
+          "event": {
+            "kind": "connect_failed"
+          },
+          "expect": {
+            "action": "reconnect",
+            "delay_ms": 1000,
+            "seq": 100
+          }
+        },
+        {
+          "event": {
+            "kind": "connect_failed"
+          },
+          "expect": {
+            "action": "reconnect",
+            "delay_ms": 2000,
+            "seq": 100
+          }
+        },
+        {
+          "event": {
+            "kind": "connect_failed"
+          },
+          "expect": {
+            "action": "reconnect",
+            "delay_ms": 4000,
+            "seq": 100
+          }
+        },
+        {
+          "event": {
+            "kind": "connect_failed"
+          },
+          "expect": {
+            "action": "reconnect",
+            "delay_ms": 5000,
+            "seq": 100
+          }
+        },
+        {
+          "event": {
+            "kind": "connect_failed"
+          },
+          "expect": {
+            "action": "reconnect",
+            "delay_ms": 5000,
+            "seq": 100
+          }
+        },
+        {
+          "event": {
+            "kind": "snapshot",
+            "seq": 100,
+            "entities": {
+              "tracker": {
+                "2": {
+                  "dev_id": 2,
+                  "battery_v": 4.012,
+                  "moving": true,
+                  "comms_lost": false
+                }
+              }
+            }
+          },
+          "expect": {
+            "action": "loaded",
+            "sends": {
+              "type": "subscribe",
+              "after_seq": 100
+            },
+            "seq": 100
+          }
+        },
+        {
+          "event": {
+            "kind": "close",
+            "code": 1006
+          },
+          "expect": {
+            "action": "reconnect",
+            "delay_ms": 5000,
+            "seq": 100
+          }
+        },
+        {
+          "event": {
+            "kind": "snapshot",
+            "seq": 100,
+            "entities": {
+              "tracker": {
+                "2": {
+                  "dev_id": 2,
+                  "battery_v": 4.012,
+                  "moving": true,
+                  "comms_lost": false
+                }
+              }
+            }
+          },
+          "expect": {
+            "action": "loaded",
+            "sends": {
+              "type": "subscribe",
+              "after_seq": 100
+            },
+            "seq": 100
+          }
+        },
+        {
+          "message": {
+            "type": "heartbeat",
+            "seq": 100,
+            "server_time_ms": 1794787270000
+          },
+          "expect": {
+            "action": "ok",
+            "seq": 100
+          }
+        },
+        {
+          "event": {
+            "kind": "close",
+            "code": 1001
+          },
+          "expect": {
+            "action": "reconnect",
+            "delay_ms": 500,
+            "seq": 100
+          }
+        }
+      ],
+      "final": {
+        "seq": 100,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 4.012,
+              "moving": true,
+              "comms_lost": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SC-08",
+      "title": "Expired after_seq (server side)",
+      "covers": [
+        "expired_after_seq"
+      ],
+      "side": "server",
+      "initial": {
+        "oldest_retained_seq": 5000,
+        "newest_seq": 5200
+      },
+      "steps": [
+        {
+          "message": {
+            "type": "subscribe",
+            "after_seq": 4000
+          },
+          "expect": {
+            "action": "resync",
+            "reason": "after_seq_expired",
+            "sends": {
+              "type": "resync",
+              "reason": "after_seq_expired"
+            },
+            "queued": 0
+          }
+        },
+        {
+          "message": {
+            "type": "subscribe",
+            "after_seq": 4998
+          },
+          "expect": {
+            "action": "resync",
+            "reason": "after_seq_expired",
+            "sends": {
+              "type": "resync",
+              "reason": "after_seq_expired"
+            },
+            "queued": 0
+          }
+        },
+        {
+          "message": {
+            "type": "subscribe",
+            "after_seq": 4999
+          },
+          "expect": {
+            "action": "replay",
+            "queued": 201
+          }
+        },
+        {
+          "message": {
+            "type": "subscribe",
+            "after_seq": 5200
+          },
+          "expect": {
+            "action": "replay",
+            "queued": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "SC-09",
+      "title": "Expired after_seq (client side)",
+      "covers": [
+        "expired_after_seq"
+      ],
+      "side": "client",
+      "initial": {
+        "synced": true,
+        "seq": 4000,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 4.012,
+              "moving": true,
+              "comms_lost": false
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "message": {
+            "type": "resync",
+            "reason": "after_seq_expired"
+          },
+          "expect": {
+            "action": "resync",
+            "seq": 4000
+          }
+        },
+        {
+          "event": {
+            "kind": "close",
+            "code": 1000
+          },
+          "expect": {
+            "action": "ignored",
+            "seq": 4000
+          }
+        },
+        {
+          "event": {
+            "kind": "snapshot",
+            "seq": 5200,
+            "entities": {
+              "tracker": {
+                "2": {
+                  "dev_id": 2,
+                  "battery_v": 3.98,
+                  "moving": false,
+                  "comms_lost": false
+                }
+              }
+            }
+          },
+          "expect": {
+            "action": "loaded",
+            "sends": {
+              "type": "subscribe",
+              "after_seq": 5200
+            },
+            "seq": 5200
+          }
+        },
+        {
+          "message": {
+            "type": "change",
+            "seq": 5201,
+            "committed_at_ms": 1794787265201,
+            "entity": "tracker",
+            "key": "2",
+            "op": "upsert",
+            "data": {
+              "dev_id": 2,
+              "battery_v": 4.0,
+              "moving": true,
+              "comms_lost": false
+            }
+          },
+          "expect": {
+            "action": "applied",
+            "seq": 5201
+          }
+        }
+      ],
+      "final": {
+        "seq": 5201,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 4.0,
+              "moving": true,
+              "comms_lost": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SC-10",
+      "title": "Server-side lag over 500 changes",
+      "covers": [
+        "server_lag"
+      ],
+      "side": "server",
+      "initial": {
+        "oldest_retained_seq": 1,
+        "newest_seq": 1000
+      },
+      "steps": [
+        {
+          "message": {
+            "type": "subscribe",
+            "after_seq": 1000
+          },
+          "expect": {
+            "action": "replay",
+            "queued": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "commit",
+            "count": 300
+          },
+          "expect": {
+            "action": "queued",
+            "queued": 300
+          }
+        },
+        {
+          "event": {
+            "kind": "send",
+            "count": 100
+          },
+          "expect": {
+            "action": "sent",
+            "queued": 200
+          }
+        },
+        {
+          "event": {
+            "kind": "commit",
+            "count": 300
+          },
+          "expect": {
+            "action": "queued",
+            "queued": 500
+          }
+        },
+        {
+          "event": {
+            "kind": "commit",
+            "count": 1
+          },
+          "expect": {
+            "action": "resync",
+            "reason": "lagging",
+            "sends": {
+              "type": "resync",
+              "reason": "lagging"
+            },
+            "queued": 0
+          }
+        },
+        {
+          "message": {
+            "type": "subscribe",
+            "after_seq": 1101
+          },
+          "expect": {
+            "action": "replay",
+            "queued": 500
+          }
+        },
+        {
+          "message": {
+            "type": "subscribe",
+            "after_seq": 1100
+          },
+          "expect": {
+            "action": "resync",
+            "reason": "lagging",
+            "sends": {
+              "type": "resync",
+              "reason": "lagging"
+            },
+            "queued": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "SC-11",
+      "title": "A delete change",
+      "covers": [
+        "delete_op"
+      ],
+      "side": "client",
+      "initial": {
+        "synced": true,
+        "seq": 200,
+        "entities": {
+          "geofence": {
+            "4": {
+              "geofence_id": 4,
+              "name": "Rally point",
+              "version": 2
+            }
+          },
+          "alert": {
+            "7": {
+              "alert_id": 7,
+              "kind": "sos",
+              "dev_id": 2,
+              "cleared_at_ms": null
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "message": {
+            "type": "change",
+            "seq": 201,
+            "committed_at_ms": 1794787260201,
+            "entity": "geofence",
+            "key": "4",
+            "op": "delete",
+            "data": {
+              "geofence_id": 4
+            }
+          },
+          "expect": {
+            "action": "applied",
+            "seq": 201
+          }
+        },
+        {
+          "message": {
+            "type": "change",
+            "seq": 202,
+            "committed_at_ms": 1794787260202,
+            "entity": "geofence",
+            "key": "4",
+            "op": "delete",
+            "data": {
+              "geofence_id": 4
+            }
+          },
+          "expect": {
+            "action": "applied",
+            "seq": 202
+          }
+        },
+        {
+          "message": {
+            "type": "change",
+            "seq": 202,
+            "committed_at_ms": 1794787260202,
+            "entity": "geofence",
+            "key": "4",
+            "op": "upsert",
+            "data": {
+              "geofence_id": 4,
+              "name": "Rally point",
+              "version": 2
+            }
+          },
+          "expect": {
+            "action": "ignored",
+            "seq": 202
+          }
+        }
+      ],
+      "final": {
+        "seq": 202,
+        "entities": {
+          "geofence": {},
+          "alert": {
+            "7": {
+              "alert_id": 7,
+              "kind": "sos",
+              "dev_id": 2,
+              "cleared_at_ms": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SC-12",
+      "title": "Replaced by a newer connection (close code 4409)",
+      "covers": [
+        "close_codes"
+      ],
+      "side": "client",
+      "initial": {
+        "synced": true,
+        "seq": 100,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 4.012,
+              "moving": true,
+              "comms_lost": false
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "event": {
+            "kind": "close",
+            "code": 4409
+          },
+          "expect": {
+            "action": "replaced",
+            "seq": 100
+          }
+        },
+        {
+          "event": {
+            "kind": "silence",
+            "ms": 60000
+          },
+          "expect": {
+            "action": "ok",
+            "seq": 100
+          }
+        }
+      ],
+      "final": {
+        "seq": 100,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 4.012,
+              "moving": true,
+              "comms_lost": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SC-13",
+      "title": "Session missing or expired (close code 4401)",
+      "covers": [
+        "close_codes"
+      ],
+      "side": "client",
+      "initial": {
+        "synced": true,
+        "seq": 100,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 4.012,
+              "moving": true,
+              "comms_lost": false
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "event": {
+            "kind": "close",
+            "code": 4401
+          },
+          "expect": {
+            "action": "login",
+            "seq": 100
+          }
+        }
+      ],
+      "final": {
+        "seq": 100,
+        "entities": {
+          "tracker": {
+            "2": {
+              "dev_id": 2,
+              "battery_v": 4.012,
+              "moving": true,
+              "comms_lost": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SC-14",
+      "title": "after_seq ahead of the server after a mission archive",
+      "covers": [
+        "expired_after_seq"
+      ],
+      "side": "server",
+      "initial": {
+        "oldest_retained_seq": 1,
+        "newest_seq": 50
+      },
+      "steps": [
+        {
+          "message": {
+            "type": "subscribe",
+            "after_seq": 18234
+          },
+          "expect": {
+            "action": "resync",
+            "reason": "after_seq_ahead",
+            "sends": {
+              "type": "resync",
+              "reason": "after_seq_ahead"
+            },
+            "queued": 0
+          }
+        },
+        {
+          "message": {
+            "type": "subscribe",
+            "after_seq": 50
+          },
+          "expect": {
+            "action": "replay",
+            "queued": 0
+          }
+        }
+      ]
+    }
+  ]
+}

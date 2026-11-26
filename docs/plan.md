@@ -97,60 +97,60 @@ Phase 1 produces no product code, so its tests check the spec itself through a P
 
 ### Radio and firmware
 
-- [ ] Define the packet layout for every message type (status, SOS, man-down, acknowledgment, command, and relay metadata).
+- [x] Define the packet layout for every message type (status, SOS, man-down, acknowledgment, command, and relay metadata).
   - **Test**: the reference encoder and decoder round-trip every message type with minimum, maximum, and typical field values.
     Every encoded packet fits the LoRa payload limit at the chosen settings.
     Negative vectors (truncated packet, unknown type, unsupported version, trailing bytes) are rejected with a named reason.
-- [ ] Define the serial framing between the gateway and the Pi.
+- [x] Define the serial framing between the gateway and the Pi.
   - **Test**: the reference framer round-trips frames of every length up to the maximum, including payloads that contain the delimiter or escape bytes.
     The reference deframer recovers from a corrupted checksum, garbage between frames, an oversize frame, and a frame split across many reads, and loses no valid frame that follows.
-- [ ] Choose LoRa settings (spreading factor, bandwidth, coding rate, power) within 915 MHz regulatory limits.
+- [x] Choose LoRa settings (spreading factor, bandwidth, coding rate, power) within 915 MHz regulatory limits.
   - **Test**: a script computes the airtime of every message type at the chosen settings and fails if any exceeds the regulatory dwell limit recorded in the decision.
     It also shows the channel load of three trackers plus relay traffic at normal cadence stays within the budget recorded in the decision.
-- [ ] Choose retry, backoff, and jitter values for status reports, urgent events, and commands.
+- [x] Choose retry, backoff, and jitter values for status reports, urgent events, and commands.
   - **Test**: a channel simulation with three trackers, one relay, and simultaneous SOS events shows the chosen values meet the latency targets (median SOS-to-dashboard under 3 s direct and under 6 s relayed) and that retries stop within the decided limit.
-- [ ] Decide the cancel input, how trackers present received messages, and man-down rearming behavior.
+- [x] Decide the cancel input, how trackers present received messages, and man-down rearming behavior.
   - **Test**: the decision includes a state transition table for SOS, man-down countdown, cancel, and rearming, and review confirms every row is reachable and every state has an exit.
     Phase 3 turns each row into a firmware test case.
 
 ### Security and ordering
 
-- [ ] Define per-device key provisioning and identity.
+- [x] Define per-device key provisioning and identity.
   - **Test**: vectors use distinct keys per device, and a packet sealed with one device's key fails to open with another's.
     A CI secret scan fails if key material matching the provisioning file patterns is committed.
-- [ ] Record that flash and NVS encryption stay off on every board until Phase 12, and specify the field build that enables them on the trackers.
+- [x] Record that flash and NVS encryption stay off on every board until Phase 12, and specify the field build that enables them on the trackers.
   - **Test**: a CI check fails if any development build configuration enables flash or NVS encryption, so no eFuse is burned before Phase 12.
     Review confirms the field build covers the key partition, re-provisioning, and how encrypted boards are reflashed.
-- [ ] Define nonce and counter handling, including persistence across restarts.
+- [x] Define nonce and counter handling, including persistence across restarts.
   - **Test**: nonce construction vectors cover both directions and counter edges.
     A reference simulation of counter reservation with a power cut at every step never reuses a nonce.
-- [ ] Define the replay window and duplicate detection rules.
+- [x] Define the replay window and duplicate detection rules.
   - **Test**: window vectors list counter sequences with the expected result (new, duplicate, or stale), covering the window edges, large forward jumps, and wrap.
-- [ ] Decide how relay metadata is protected while letting relays forward traffic.
+- [x] Decide how relay metadata is protected while letting relays forward traffic.
   - **Test**: a vector proves that changing hop fields still authenticates, and vectors prove that changing any end-to-end field fails authentication.
-- [ ] Define the logical message ID scheme for urgent events and command deliveries.
+- [x] Define the logical message ID scheme for urgent events and command deliveries.
   - **Test**: vectors cover retry recognition, ID wrap, block reservation across restarts, and the recency rule.
-- [ ] Decide how delayed or out-of-order position samples are ordered.
+- [x] Decide how delayed or out-of-order position samples are ordered.
   - **Test**: an ordering table lists each case (late relayed status, urgent event carrying an older fix, equal sample times, no-fix update) with the expected position and trail result, as vectors Phase 6 consumes.
 
 ### Pi and browser
 
-- [ ] Define MQTT topics, payload formats, and delivery settings (QoS, retained messages).
+- [x] Define MQTT topics, payload formats, and delivery settings (QoS, retained messages).
   - **Test**: every payload has a JSON Schema, every example payload in the spec validates against it, and malformed examples fail.
-- [ ] Design the SQLite schema for team status, trails, alerts, geofences, and command state.
+- [x] Design the SQLite schema for team status, trails, alerts, geofences, and command state.
   - **Test**: the schema applies cleanly to an empty database, sample rows for every table insert, and rows that break a constraint (duplicate urgent event, delivery for an unknown tracker) are rejected.
-- [ ] Define HTTP routes and the snapshot plus WebSocket synchronization model.
+- [x] Define HTTP routes and the snapshot plus WebSocket synchronization model.
   - **Test**: the OpenAPI document and the WebSocket message schemas validate, and written cases cover snapshot then updates, a missed update, a duplicate update, and reconnecting, each with the expected client result.
-- [ ] Choose local networking, operator access control, offline basemap source, and trail retention.
+- [x] Choose local networking, operator access control, offline basemap source, and trail retention.
   - **Test**: a sample of the chosen basemap tiles loads in a browser with networking disabled, and a storage estimate shows the retention policy fits the Pi's storage over the expected mission length.
 
 ### Shared artifacts
 
-- [ ] Publish the protocol spec in `protocol/`.
+- [x] Publish the protocol spec in `protocol/`.
   - **Test**: Markdown lint and a link check pass, and every message type, frame type, and MQTT topic in the spec has at least one vector or schema example.
-- [ ] Publish protocol constants in one machine-readable file that firmware, Python, and the conformance tests read or check against.
+- [x] Publish protocol constants in one machine-readable file that firmware, Python, and the conformance tests read or check against.
   - **Test**: the file validates against its own schema, and every constant named in the spec appears in it with the same value.
-- [ ] Generate shared test vectors in `protocol/test-vectors/` that both C and Python tests consume.
+- [x] Generate shared test vectors in `protocol/test-vectors/` that both C and Python tests consume.
   - **Test**: regenerating the vectors from the reference encoder produces no diff, so the committed vectors and the reference cannot drift apart.
 
 ### Phase 1 isolated tests
@@ -160,10 +160,10 @@ Phase 1 produces no product code, so its tests check the spec itself through a P
 
 ### Phase 1 gate
 
-- [ ] Full-phase test: a written trace follows one SOS from a tracker through a relay, the gateway, ingest, state, MQTT, the API, WebSocket, and the dashboard, then the acknowledgment back to the tracker, citing the spec section and vector for every step, with no gaps.
-- [ ] Regression: CI is green.
-- [ ] Decision conformance: every open decision in the proposal maps to an accepted decision record, each record has a **Verified by** section, and any departure from the proposal is stated with a reason.
-- [ ] Gate report written to `docs/test-reports/phase-1.md`.
+- [x] Full-phase test: a written trace follows one SOS from a tracker through a relay, the gateway, ingest, state, MQTT, the API, WebSocket, and the dashboard, then the acknowledgment back to the tracker, citing the spec section and vector for every step, with no gaps.
+- [x] Regression: CI is green.
+- [x] Decision conformance: every open decision in the proposal maps to an accepted decision record, each record has a **Verified by** section, and any departure from the proposal is stated with a reason.
+- [x] Gate report written to `docs/test-reports/phase-1.md`.
 
 ## Phase 2: Hardware bring-up
 

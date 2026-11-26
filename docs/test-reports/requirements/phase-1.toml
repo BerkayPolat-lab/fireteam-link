@@ -1,0 +1,362 @@
+# Phase 1 requirements for the test report (tools/test-report/).
+#
+# Each requirement is one milestone of docs/plan.md Phase 1. `plan` quotes the milestone and
+# `expect` quotes its Test line. Tests are linked by the pytest marker req("<id>"), checks by
+# their id. Edit this file when the plan changes; the report is regenerated from it.
+
+phase = 1
+title = "Interface contracts"
+plan = "docs/plan.md#phase-1-interface-contracts"
+report = "docs/test-reports/phase-1.md"
+pytest_dir = "commandpost"
+pytest_args = ["-m", "phase1"]
+
+# ---------------------------------------------------------------------------------------------
+# Checks: commands run from `cwd` (relative to the repository root). Exit code 0 passes, 77 means
+# "not run here" (for example, nothing to compare against), anything else fails. A check whose
+# `requires` are missing is reported as not run. `show_output` copies stdout into the report.
+
+[[check]]
+id = "ruff"
+name = "Command post lint"
+cwd = "commandpost"
+command = "uv run ruff check . ../tools"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "ruff-format"
+name = "Command post format"
+cwd = "commandpost"
+command = "uv run ruff format --check . ../tools"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "mypy"
+name = "Command post type check (strict)"
+cwd = "commandpost"
+command = "uv run mypy"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "pytest-all"
+name = "Command post full test suite"
+cwd = "commandpost"
+command = "uv run pytest -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "vectors"
+name = "Test vectors match the reference"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.protocol.vectors --check"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "airtime"
+name = "Airtime and channel load at FL1"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.protocol.airtime"
+requires = ["cmd:uv"]
+show_output = true
+
+[[check]]
+id = "channel-sim"
+name = "Channel simulation (500 seeded trials per loss rate)"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.protocol.channel_sim"
+requires = ["cmd:uv"]
+show_output = true
+
+[[check]]
+id = "secret-scan"
+name = "Secret scan"
+cwd = "."
+command = "python3 tools/ci/secret_scan.py"
+requires = ["cmd:python3"]
+
+[[check]]
+id = "encryption-off"
+name = "Flash and NVS encryption off in every development configuration"
+cwd = "."
+command = "python3 tools/ci/check_flash_encryption_off.py"
+requires = ["cmd:python3"]
+
+[[check]]
+id = "firmware-tracker"
+name = "Tracker firmware build"
+cwd = "firmware"
+command = ". \"${IDF_PATH:-$HOME/esp/esp-idf}/export.sh\" >/dev/null 2>&1 && idf.py -C tracker build >/dev/null && echo 'tracker built'"
+requires = ["file:${IDF_PATH:-$HOME/esp/esp-idf}/export.sh"]
+
+[[check]]
+id = "firmware-gateway"
+name = "Gateway firmware build"
+cwd = "firmware"
+command = ". \"${IDF_PATH:-$HOME/esp/esp-idf}/export.sh\" >/dev/null 2>&1 && idf.py -C gateway build >/dev/null && echo 'gateway built'"
+requires = ["file:${IDF_PATH:-$HOME/esp/esp-idf}/export.sh"]
+
+[[check]]
+id = "encryption-off-generated"
+name = "Encryption off in the configuration the builds generated"
+cwd = "."
+command = "python3 tools/ci/check_flash_encryption_off.py"
+requires = ["cmd:python3", "file:firmware/tracker/sdkconfig", "file:firmware/gateway/sdkconfig"]
+
+[[check]]
+id = "tracker-i2c"
+name = "Tracker links only the legacy I2C driver"
+cwd = "."
+command = ". \"${IDF_PATH:-$HOME/esp/esp-idf}/export.sh\" >/dev/null 2>&1 && tools/ci/check_tracker_i2c.sh"
+requires = ["file:${IDF_PATH:-$HOME/esp/esp-idf}/export.sh", "file:firmware/tracker/build/fireteam_tracker.elf"]
+
+[[check]]
+id = "dashboard"
+name = "Dashboard lint, format, type check, tests, and build"
+cwd = "dashboard"
+command = "npm run --silent lint && npm run --silent format:check && npm run --silent typecheck && npm run --silent test -- --reporter=dot && npm run --silent build >/dev/null && echo 'dashboard checks passed'"
+requires = ["cmd:npm", "file:dashboard/node_modules"]
+
+[[check]]
+id = "basemap"
+name = "Offline basemap renders in Chromium with networking blocked"
+cwd = "dashboard"
+command = "npm run --silent check:basemap"
+requires = ["cmd:npm", "cmd:uv", "file:dashboard/node_modules/@playwright/test"]
+
+[[check]]
+id = "ci"
+name = "GitHub Actions CI for this commit"
+cwd = "."
+command = "tools/test-report/ci_status.sh"
+requires = ["cmd:gh", "cmd:git"]
+
+# ---------------------------------------------------------------------------------------------
+# Requirements
+
+[[requirement]]
+id = "P1-R01"
+area = "Radio and firmware"
+plan = "Define the packet layout for every message type (status, SOS, man-down, acknowledgment, command, and relay metadata)."
+expect = "The reference encoder and decoder round-trip every message type with minimum, maximum, and typical field values. Every encoded packet fits the LoRa payload limit at the chosen settings. Negative vectors (truncated packet, unknown type, unsupported version, trailing bytes) are rejected with a named reason."
+decisions = ["0001", "0002"]
+checks = ["vectors"]
+
+[[requirement]]
+id = "P1-R02"
+area = "Radio and firmware"
+plan = "Define the serial framing between the gateway and the Pi."
+expect = "The reference framer round-trips frames of every length up to the maximum, including payloads that contain the delimiter or escape bytes. The reference deframer recovers from a corrupted checksum, garbage between frames, an oversize frame, and a frame split across many reads, and loses no valid frame that follows."
+decisions = ["0003"]
+checks = ["vectors"]
+
+[[requirement]]
+id = "P1-R03"
+area = "Radio and firmware"
+plan = "Choose LoRa settings (spreading factor, bandwidth, coding rate, power) within 915 MHz regulatory limits."
+expect = "A script computes the airtime of every message type at the chosen settings and fails if any exceeds the regulatory dwell limit recorded in the decision. It also shows the channel load of three trackers plus relay traffic at normal cadence stays within the budget recorded in the decision."
+decisions = ["0004"]
+checks = ["airtime"]
+
+[[requirement]]
+id = "P1-R04"
+area = "Radio and firmware"
+plan = "Choose retry, backoff, and jitter values for status reports, urgent events, and commands."
+expect = "A channel simulation with three trackers, one relay, and simultaneous SOS events shows the chosen values meet the latency targets (median SOS-to-dashboard under 3 s direct and under 6 s relayed) and that retries stop within the decided limit."
+decisions = ["0005"]
+checks = ["channel-sim"]
+
+[[requirement]]
+id = "P1-R05"
+area = "Radio and firmware"
+plan = "Decide the cancel input, how trackers present received messages, and man-down rearming behavior."
+expect = "The decision includes a state transition table for SOS, man-down countdown, cancel, and rearming, and review confirms every row is reachable and every state has an exit. Phase 3 turns each row into a firmware test case."
+decisions = ["0006"]
+checks = ["tracker-i2c"]
+later = ["Phase 3: each row of spec section 9.3 becomes a firmware test case."]
+
+[[requirement]]
+id = "P1-R06"
+area = "Security and ordering"
+plan = "Define per-device key provisioning and identity."
+expect = "Vectors use distinct keys per device, and a packet sealed with one device's key fails to open with another's. A CI secret scan fails if key material matching the provisioning file patterns is committed."
+decisions = ["0007"]
+checks = ["secret-scan"]
+later = ["Phase 10: a tracker is provisioned from a clean checkout following only deploy/provisioning/README.md."]
+
+[[requirement]]
+id = "P1-R07"
+area = "Security and ordering"
+plan = "Record that flash and NVS encryption stay off on every board until Phase 12, and specify the field build that enables them on the trackers."
+expect = "A CI check fails if any development build configuration enables flash or NVS encryption, so no eFuse is burned before Phase 12. Review confirms the field build covers the key partition, re-provisioning, and how encrypted boards are reflashed."
+decisions = ["0007"]
+checks = ["encryption-off", "encryption-off-generated"]
+later = ["Phase 12: the field trackers are encrypted with this build and re-provisioned."]
+
+[[requirement]]
+id = "P1-R08"
+area = "Security and ordering"
+plan = "Define nonce and counter handling, including persistence across restarts."
+expect = "Nonce construction vectors cover both directions and counter edges. A reference simulation of counter reservation with a power cut at every step never reuses a nonce."
+decisions = ["0008"]
+checks = ["vectors"]
+
+[[requirement]]
+id = "P1-R09"
+area = "Security and ordering"
+plan = "Define the replay window and duplicate detection rules."
+expect = "Window vectors list counter sequences with the expected result (new, duplicate, or stale), covering the window edges, large forward jumps, and wrap."
+decisions = ["0009"]
+checks = ["vectors"]
+
+[[requirement]]
+id = "P1-R10"
+area = "Security and ordering"
+plan = "Decide how relay metadata is protected while letting relays forward traffic."
+expect = "A vector proves that changing hop fields still authenticates, and vectors prove that changing any end-to-end field fails authentication."
+decisions = ["0010"]
+checks = ["vectors"]
+
+[[requirement]]
+id = "P1-R11"
+area = "Security and ordering"
+plan = "Define the logical message ID scheme for urgent events and command deliveries."
+expect = "Vectors cover retry recognition, ID wrap, block reservation across restarts, and the recency rule."
+decisions = ["0011"]
+checks = ["vectors"]
+
+[[requirement]]
+id = "P1-R12"
+area = "Security and ordering"
+plan = "Decide how delayed or out-of-order position samples are ordered."
+expect = "An ordering table lists each case (late relayed status, urgent event carrying an older fix, equal sample times, no-fix update) with the expected position and trail result, as vectors Phase 6 consumes."
+decisions = ["0012"]
+checks = ["vectors"]
+
+[[requirement]]
+id = "P1-R13"
+area = "Pi and browser"
+plan = "Define MQTT topics, payload formats, and delivery settings (QoS, retained messages)."
+expect = "Every payload has a JSON Schema, every example payload in the spec validates against it, and malformed examples fail."
+decisions = ["0013", "0014"]
+
+[[requirement]]
+id = "P1-R14"
+area = "Pi and browser"
+plan = "Design the SQLite schema for team status, trails, alerts, geofences, and command state."
+expect = "The schema applies cleanly to an empty database, sample rows for every table insert, and rows that break a constraint (duplicate urgent event, delivery for an unknown tracker) are rejected."
+decisions = ["0015"]
+
+[[requirement]]
+id = "P1-R15"
+area = "Pi and browser"
+plan = "Define HTTP routes and the snapshot plus WebSocket synchronization model."
+expect = "The OpenAPI document and the WebSocket message schemas validate, and written cases cover snapshot then updates, a missed update, a duplicate update, and reconnecting, each with the expected client result."
+decisions = ["0016"]
+
+[[requirement]]
+id = "P1-R16"
+area = "Pi and browser"
+plan = "Choose local networking, operator access control, offline basemap source, and trail retention."
+expect = "A sample of the chosen basemap tiles loads in a browser with networking disabled, and a storage estimate shows the retention policy fits the Pi's storage over the expected mission length."
+decisions = ["0017", "0018", "0019", "0020"]
+checks = ["basemap"]
+later = ["Phase 10: with the Pi's upstream connection removed, the leader's device loads the dashboard and basemap, and an unauthorized device is refused."]
+
+[[requirement]]
+id = "P1-R17"
+area = "Shared artifacts"
+plan = "Publish the protocol spec in `protocol/`."
+expect = "Markdown lint and a link check pass, and every message type, frame type, and MQTT topic in the spec has at least one vector or schema example."
+decisions = ["0001"]
+
+[[requirement]]
+id = "P1-R18"
+area = "Shared artifacts"
+plan = "Publish protocol constants in one machine-readable file that firmware, Python, and the conformance tests read or check against."
+expect = "The file validates against its own schema, and every constant named in the spec appears in it with the same value."
+decisions = ["0001"]
+
+[[requirement]]
+id = "P1-R19"
+area = "Shared artifacts"
+plan = "Generate shared test vectors in `protocol/test-vectors/` that both C and Python tests consume."
+expect = "Regenerating the vectors from the reference encoder produces no diff, so the committed vectors and the reference cannot drift apart."
+decisions = ["0001"]
+checks = ["vectors"]
+later = ["Phases 3 and 4: the C tests in firmware/common consume the same vectors."]
+
+# ---------------------------------------------------------------------------------------------
+# Gate
+
+[[gate]]
+id = "P1-G1"
+plan = "Full-phase test: a written trace follows one SOS from a tracker through a relay, the gateway, ingest, state, MQTT, the API, WebSocket, and the dashboard, then the acknowledgment back to the tracker, citing the spec section and vector for every step, with no gaps."
+evidence = "docs/test-reports/phase-1-sos-trace.md"
+
+[[gate]]
+id = "P1-G2"
+plan = "Regression: CI is green."
+checks = ["ruff", "ruff-format", "mypy", "pytest-all", "secret-scan", "encryption-off", "firmware-tracker", "firmware-gateway", "tracker-i2c", "dashboard", "basemap", "ci"]
+
+[[gate]]
+id = "P1-G3"
+plan = "Decision conformance: every open decision in the proposal maps to an accepted decision record, each record has a **Verified by** section, and any departure from the proposal is stated with a reason."
+evidence = "docs/decisions/README.md"
+
+[[gate]]
+id = "P1-G4"
+plan = "Gate report written to `docs/test-reports/phase-1.md`."
+evidence = "docs/test-reports/phase-1.md"
+
+# ---------------------------------------------------------------------------------------------
+# Departures from the plan, each recorded in its decision record.
+
+[[deviation]]
+requirement = "P1-R01"
+decision = "0002"
+plan = "STATUS body 18 bytes, 44 bytes on air, 72 ms at FL1."
+implemented = "STATUS body 19 bytes, 45 bytes on air, 77 ms at FL1."
+reason = "The plan's own STATUS field table adds up to 19 bytes; the table was kept and the totals corrected in the plans."
+
+[[deviation]]
+requirement = "P1-R01"
+decision = "0002"
+plan = "The tracker sets FIX_VALID and fix_time only when the GNSS reports both a valid fix and a valid date and time (security plan S6), without saying how the two relate in SOS and MAN_DOWN, which carry the last valid fix."
+implemented = "In STATUS, FIX_VALID is set exactly when fix_time is not 0; in SOS and MAN_DOWN, which carry the last valid fix, FIX_VALID only implies fix_time is not 0."
+reason = "An urgent event must still carry the last known position after the fix is lost."
+
+[[deviation]]
+requirement = "P1-R02"
+decision = "0003"
+plan = "HELLO, HEARTBEAT, and TX_RESULT payload encodings left open."
+implemented = "HELLO 8 bytes, HEARTBEAT 21 bytes, TX_RESULT status codes 0 to 4, canonical COBS."
+reason = "The plan named the fields but not their sizes or order; spec section 6.2 fixes them."
+
+[[deviation]]
+requirement = "P1-R04"
+decision = "0005"
+plan = "Channel activity detection before each transmission; behavior on a busy channel not specified."
+implemented = "Up to 3 retries after 50 to 150 ms; a tracker that still finds the channel busy skips that attempt and keeps its schedule."
+reason = "Skipping keeps the retry schedule and the jitter intact instead of letting attempts bunch up."
+
+[[deviation]]
+requirement = "P1-R11"
+decision = "0011"
+plan = "cmd_id allocation per device and key version, with no exhaustion warning."
+implemented = "The outbox warns when fewer than 1,024 cmd_id values remain for a device and key version."
+reason = "Gives the operator time to re-provision before command IDs run out."
+
+[[deviation]]
+requirement = "P1-R15"
+decision = "0016"
+plan = "Message text 1 to 48 characters."
+implemented = "The wire format allows text_len 0 (the 30-byte minimum COMMAND); the API accepts only 1 to 48 printable ASCII characters."
+reason = "The minimum packet is a valid encoding for the vectors, but the operator can never send an empty message."
+
+# ---------------------------------------------------------------------------------------------
+# Measurements copied into the report.
+
+[[measurement]]
+title = "Storage estimate for 30 days of trails"
+file = "commandpost/.pytest-artifacts/retention-estimate.json"
+requirement = "P1-R16"

@@ -1,0 +1,24 @@
+{
+  "schema": "fl.up.urgent/1",
+  "msg_key": "2:3:4127",
+  "dev_id": 2,
+  "key_ver": 3,
+  "counter": 4127,
+  "type": "SOS",
+  "received_at_ms": 1794787201234,
+  "link": {
+    "rssi_dbm_x10": -874,
+    "snr_db_x4": 29,
+    "hop_count": 1,
+    "last_hop": 3,
+    "trusted": false
+  },
+  "body": {
+    "event_id": 17,
+    "attempt": 0,
+    "fix_time": 1794787195,
+    "lat_e7": 405000123,
+    "lon_e7": -740000456,
+    "flags": 5
+  }
+}

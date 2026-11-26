@@ -1,0 +1,14 @@
+{
+  "schema": "fl.down.result/1",
+  "request_id": "d-42-a3",
+  "delivery_id": 42,
+  "attempt": 3,
+  "dev_id": 2,
+  "key_ver": 3,
+  "cmd_id": 9,
+  "outcome": "sent",
+  "counter": 211,
+  "tx_status": 2,
+  "airtime_ms": 98,
+  "completed_at_ms": 1794787261400
+}

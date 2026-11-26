@@ -34,3 +34,7 @@ CI builds both projects in the `firmware` job of `.github/workflows/ci.yml`, ins
   The generated `sdkconfig`, `build/`, and `managed_components/` are git-ignored.
 - Pin component versions in `main/idf_component.yml` and commit the `dependencies.lock` file the build generates, so builds stay reproducible.
 - `common/` will become an ESP-IDF component that the projects reference by a local path in `idf_component.yml`.
+- Legacy I2C only on the tracker: `espressif/mpu6050` uses ESP-IDF's legacy I2C driver, which aborts at boot if the new `i2c_master` driver is linked too, so every I2C user in the tracker image must use the legacy driver ([decision 0006](../docs/decisions/0006-tracker-interaction.md)).
+  Check every new tracker component against this rule; CI runs `tools/ci/check_tracker_i2c.sh` on the tracker ELF after the build.
+- Flash encryption, NVS encryption, and secure boot stay off on every board until the Phase 12 field build ([decision 0007](../docs/decisions/0007-key-provisioning.md)), because enabling them burns eFuses.
+  CI runs `python3 tools/ci/check_flash_encryption_off.py` (from the repository root) on every `sdkconfig*` and partition table; only files ending in `.field` are exempt.

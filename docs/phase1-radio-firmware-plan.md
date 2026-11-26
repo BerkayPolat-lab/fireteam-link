@@ -291,7 +291,7 @@ The body follows as ciphertext, then a 16-byte GCM tag.
 
 | Type | Name | Direction | Body size | Total size |
 | --- | --- | --- | --- | --- |
-| `0x01` | `STATUS` | Tracker to CP | 18 | 44 |
+| `0x01` | `STATUS` | Tracker to CP | 19 | 45 |
 | `0x02` | `SOS` | Tracker to CP | 16 | 42 |
 | `0x03` | `MAN_DOWN` | Tracker to CP | 16 | 42 |
 | `0x04` | `EVENT_ACK` | CP to tracker | 3 | 29 |
@@ -304,7 +304,9 @@ Link diagnostics (RSSI, SNR) are added by the gateway in the serial frame, not o
 
 #### Bodies (plaintext before encryption)
 
-`STATUS` (18 bytes):
+`STATUS` (19 bytes):
+
+This plan first gave `STATUS` as 18 bytes (44 on air, 72 ms); its fields add up to 19, so the sizes and airtimes here were corrected during Phase 1 ([decision 0002](decisions/0002-packet-layout.md)).
 
 | Field | Type | Encoding |
 | --- | --- | --- |
@@ -415,7 +417,7 @@ size_t fl_encode_status(const fl_header_t *h, const fl_status_body_t *b,
 
 | Aspect | Full layout (chosen) | Compact layout (8-byte tag, 2-byte counter, delta positions) |
 | --- | --- | --- |
-| `STATUS` airtime at SF9 / 500 kHz | about 72 ms | about 56 ms |
+| `STATUS` airtime at SF9 / 500 kHz | about 77 ms | about 56 ms |
 | Forgery resistance | 128-bit tag, standard GCM | 64-bit tag; acceptable per NIST SP 800-38D only with limits on forgery attempts |
 | Counter lifetime | 4 billion transmissions, never wraps in practice | 65,536 transmissions, about 7.5 days at 10 s cadence; wrap handling needed |
 | Position encoding | Absolute and self-contained, any single packet can be decoded | Depends on a reference packet; a lost reference corrupts positions |
@@ -588,13 +590,13 @@ The radio follows the same interrupt pattern as the reference example's button: 
 
 Time on air from the Semtech SX126x formula (CRC on, explicit header, low data rate optimization off):
 
-| Profile | `STATUS` (44 B) | Max `COMMAND` (78 B) | ACK (29 B) | Approx. sensitivity |
+| Profile | `STATUS` (45 B) | Max `COMMAND` (78 B) | ACK (29 B) | Approx. sensitivity |
 | --- | --- | --- | --- | --- |
 | SF7 / 125 kHz | 92 ms | 139 ms | 67 ms | -124 dBm |
-| SF9 / 125 kHz | 288 ms | 452 ms | 226 ms | -129 dBm |
-| SF10 / 125 kHz | 535 ms | 821 ms | 412 ms | -132 dBm |
-| **SF9 / 500 kHz (FL1)** | **72 ms** | **113 ms** | **57 ms** | **-123 dBm** |
-| SF10 / 500 kHz | 134 ms | 205 ms | 103 ms | -126 dBm |
+| SF9 / 125 kHz | 308 ms | 452 ms | 226 ms | -129 dBm |
+| SF10 / 125 kHz | 575 ms | 821 ms | 412 ms | -132 dBm |
+| **SF9 / 500 kHz (FL1)** | **77 ms** | **113 ms** | **57 ms** | **-123 dBm** |
+| SF10 / 500 kHz | 144 ms | 205 ms | 103 ms | -126 dBm |
 
 Sensitivities are approximate datasheet figures and must be confirmed with a range check in Phase 2.
 
@@ -602,7 +604,7 @@ Link budget for FL1 at 300 m: free-space path loss at 915 MHz is about 81 dB.
 With 20 dBm transmit power and roughly 0 dBi effective antenna gain on each side, the received level is about -61 dBm, leaving about 60 dB of margin for body blocking, ground proximity, and foliage.
 The same margin covers about 1 km before free-space loss alone (about 92 dB) cuts into it seriously.
 
-Channel load: three trackers at a 10 s cadence with 72 ms packets occupy about 2% of airtime, and relays at most double that.
+Channel load: three trackers at a 10 s cadence with 77 ms packets occupy about 2.3% of airtime, and relays at most double that.
 Pure ALOHA collision probability at this load is a few percent per packet, which retries for urgent traffic absorb.
 
 ### Trade-offs (for reference)
@@ -610,7 +612,7 @@ Pure ALOHA collision probability at this load is a few percent per packet, which
 | Aspect | SF9 / 500 kHz (chosen) | SF9 / 125 kHz |
 | --- | --- | --- |
 | Sensitivity | About -123 dBm | About -129 dBm (6 dB better, about 2x free-space range) |
-| `STATUS` airtime | 72 ms | 288 ms |
+| `STATUS` airtime | 77 ms | 308 ms |
 | Longest `COMMAND` airtime | 113 ms | 452 ms, above a 400 ms dwell limit; text would have to drop to about 36 bytes |
 | Relayed SOS latency budget | Comfortable | Each hop adds about 0.3 s on air plus relay delay; still under 6 s, with less room for retries |
 | Collision exposure | Low | 4x higher at the same traffic |
@@ -630,7 +632,7 @@ All random values are uniform and drawn from the ESP32 hardware RNG (`esp_random
 | `STATUS`, still | Every 60 s | None | ±6 s (±10%) | Never stops |
 | `STATUS`, mode change | Immediately on still to moving, and when SOS or man-down state changes | None | 0 to 500 ms | Not applicable |
 | `SOS`, `MAN_DOWN` | Immediately, after channel activity detection | Waits of 2, 4, 8, then 15 s repeating | ±25% of each wait | Matching `EVENT_ACK` |
-| `COMMAND` (Pi outbox) | When submitted; multiple recipients staggered by 300 ms | Waits of 3, 6, 12, 24, then 30 s, at most 8 attempts (about 2.5 min) | ±20% of each wait | Matching `COMMAND_ACK`, or record unconfirmed |
+| `COMMAND` (Pi outbox) | When submitted; multiple recipients staggered by 300 ms | Waits of 3, 6, 12, 24, then 30 s, at most 8 attempts (2.25 min of waits plus jitter) | ±20% of each wait | Matching `COMMAND_ACK`, or record unconfirmed |
 | `EVENT_ACK`, `COMMAND_ACK` | Once per received copy, including duplicates | None, the sender's retry triggers a new ACK | 0 to 200 ms | Not applicable |
 | Relay rebroadcast | After a random wait, then channel activity detection | None, relays send once | 100 to 400 ms | Seen-cache hit or `hop_count == hop_limit` |
 
@@ -639,7 +641,7 @@ Why these numbers:
 - **Urgent first wait of 2 s:** a relayed round trip is about 72 ms up, up to 400 ms relay wait, 72 ms on, Pi processing about 100 ms, and the same back, roughly 1.2 s.
   2 s avoids retrying before an ACK could possibly arrive, and a single lost first attempt still reaches the Pi in about 2 s, inside the 3 s direct latency target.
 - **Urgent retries never stop:** the proposal says urgent events retry until acknowledged; capping the wait at 15 s keeps a tracker that is out of range from flooding the channel when it returns.
-- **Command limit of 8 attempts:** gives a wearer who is briefly out of range about 2.5 min to come back before the operator sees "unconfirmed".
+- **Command limit of 8 attempts:** gives a wearer who is briefly out of range about 2.25 min to come back (first written as 2.5 min; corrected in [decision 0005](decisions/0005-retry-timing.md)) before the operator sees "unconfirmed".
 - **Status jitter of ±10%:** prevents trackers that booted together from colliding on every report.
   The Pi's communications-loss threshold becomes `3 × interval × 1.1 + 2 s`, using the cadence implied by the last `MOVING` flag.
 - **Every attempt uses a new `counter`:** so retries are new transmissions for relay seen caches, while `event_id` and `cmd_id` keep the logical identity, as the proposal requires.

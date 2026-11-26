@@ -28,16 +28,22 @@ Wearable 3 ─┘   (W3 relays via W2)                                       │
 fireteam-link/
 ├── README.md                  This file
 ├── CLAUDE.md                  Guidance for Claude Code sessions; links to each component's CLAUDE.md
-├── .claude/skills/            Project Claude Code skills (pull-request)
+├── .claude/skills/            Project Claude Code skills (pull-request, test-report)
 ├── .github/
 │   ├── pull_request_template.md   Required structure for every PR
 │   └── workflows/ci.yml       CI: firmware builds, command-post checks, dashboard checks
 ├── docs/
 │   ├── Fireteam_Link_Implementation_Proposal.pdf   Source of truth
 │   ├── plan.md                Phased implementation plan and progress checklist
-│   └── decisions/             Architecture decision records (resolves the proposal's open decisions)
+│   ├── decisions/             Architecture decision records (resolves the proposal's open decisions)
+│   └── test-reports/          Generated phase test reports and their requirements files
 │
 ├── protocol/                  Shared wire contract between firmware and Pi
+│   ├── spec.md                Protocol specification: packets, framing, radio, timing, MQTT, storage, API
+│   ├── constants.json         Every protocol constant, checked against the spec and the code
+│   ├── mqtt/                  MQTT topic table and JSON Schemas with example payloads
+│   ├── storage/               Reference SQLite schema
+│   ├── api/                   OpenAPI document, WebSocket message schema, synchronization cases
 │   └── test-vectors/          Known-good encoded/encrypted frames used by both C and Python tests
 │
 ├── firmware/                  ESP-IDF projects (C, FreeRTOS)
@@ -93,7 +99,9 @@ fireteam-link/
 │
 └── tools/                     Development utilities
     ├── gnss-replay/           Feed recorded GNSS tracks into the pipeline for indoor testing
-    └── fake-tracker/          Simulated trackers that speak the protocol without hardware
+    ├── fake-tracker/          Simulated trackers that speak the protocol without hardware
+    ├── ci/                    Repository guards run in CI (secret scan, encryption off, tracker I2C)
+    └── test-report/           Phase test report generator (run.sh <phase>)
 ```
 
 ## Component ownership

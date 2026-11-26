@@ -1,0 +1,6 @@
+{
+  "schema": "fl.rpc.reply.api/1",
+  "outcome": "rejected",
+  "reason": "disabled_recipient",
+  "detail": "tracker 3 is disabled"
+}

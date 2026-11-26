@@ -1,0 +1,6 @@
+{
+  "schema": "fl.rpc.reply.api/1",
+  "outcome": "rejected",
+  "reason": "busy",
+  "detail": "x"
+}
