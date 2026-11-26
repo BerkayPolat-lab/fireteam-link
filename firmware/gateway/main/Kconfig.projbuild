@@ -1,0 +1,27 @@
+menu "Fireteam Link gateway"
+
+choice FL_GATEWAY_REVISION
+    prompt "WiFi LoRa 32 V4 board revision"
+    default FL_GATEWAY_V4_3
+    help
+        The RF front end differs by revision (decision 0021). Read the revision printed on the
+        board before flashing; the boot record reports the one this image was built for.
+
+config FL_GATEWAY_V4_3
+    bool "V4.3 (KCT8103L front end)"
+
+config FL_GATEWAY_V4_2
+    bool "V4.2 (GC1109 front end)"
+
+endchoice
+
+config FL_RADIO_CHIP_POWER_DBM
+    int "SX1262 output power (dBm)"
+    range -9 22
+    default 9
+    help
+        Power set on the SX1262 itself; the front end adds its gain. The default assumes about
+        11 dB, the gain reported for the V4 front end at low input. Phase 2 measures the
+        conducted power at the antenna port and records the calibrated value in decision 0028.
+
+endmenu

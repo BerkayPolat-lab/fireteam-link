@@ -3,6 +3,8 @@
 .vscode/*
 !.vscode/extensions.json
 .idea/
+# clangd index
+.cache/
 
 # Secrets and device keys
 .env

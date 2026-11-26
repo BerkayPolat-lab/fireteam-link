@@ -2,7 +2,9 @@
 
 The phase's requirements file, docs/test-reports/requirements/phase-<n>.toml, lists every plan
 milestone with the plan's expectation, its decision records, and the checks that verify it.
-Tests are linked to requirements and decisions by their pytest markers, so the report shows,
+Tests are linked to requirements and decisions by their pytest markers, or, for the firmware's C
+host tests, by the same fields in the JSON lines files they write (`[[native_results]]`), so the
+report shows,
 for every milestone, what the plan expects, which tests and checks verify it, and whether they
 passed.
 
@@ -160,6 +162,30 @@ def run_pytest(cfg: dict[str, Any], log_dir: Path) -> dict[str, dict[str, Any]]:
     return results
 
 
+def load_native_results(
+    cfg: dict[str, Any], checks: dict[str, CheckResult]
+) -> dict[str, dict[str, Any]]:
+    """Per-test results the firmware host tests wrote, in the same shape as the pytest results.
+
+    Each `[[native_results]]` entry names the check that produces the files; its files are read
+    only when that check ran in this invocation, so stale results are never reported.
+    """
+    results: dict[str, dict[str, Any]] = {}
+    for spec in cfg.get("native_results", []):
+        if checks[spec["check"]].status == NOT_RUN:
+            continue
+        for path in sorted((REPO / spec["dir"]).glob("*.jsonl")):
+            for line in path.read_text().splitlines():
+                entry = json.loads(line)
+                results[entry["nodeid"]] = {
+                    "outcome": entry["outcome"],
+                    "req": sorted(entry.get("req", [])),
+                    "decision": sorted(entry.get("decision", [])),
+                    "phase": sorted(entry.get("phase", [])),
+                }
+    return results
+
+
 def function_of(nodeid: str) -> str:
     return re.sub(r"\[.*\]$", "", nodeid)
 
@@ -184,6 +210,9 @@ def verdict_for(
     outcomes = [o for cases in tests.values() for o in cases]
     if any(o in ("failed", "error") for o in outcomes) or any(c.status == FAIL for c in checks):
         v.status = FAIL
+    elif tests_required and not outcomes and any(c.status == NOT_RUN for c in checks):
+        v.status = INCOMPLETE
+        v.notes.append("No test results: a linked check did not run here.")
     elif tests_required and not outcomes:
         v.status = GAP
         v.notes.append("No test carries this requirement's marker.")
@@ -500,6 +529,9 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Phase {args.phase} test report")
     results = run_pytest(cfg, log_dir)
     checks = {c["id"]: run_check(c, set(args.skip), log_dir) for c in cfg.get("check", [])}
+    native = load_native_results(cfg, checks)
+    (log_dir / "native.json").write_text(json.dumps(native, indent=2, sort_keys=True) + "\n")
+    results.update(native)
 
     by_req = group_tests(results, "req")
     by_dec = group_tests(results, "decision")

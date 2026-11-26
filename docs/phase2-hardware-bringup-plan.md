@@ -109,7 +109,7 @@ Each decision becomes a record in [`decisions/`](decisions/), numbered from 0021
 
 - The UC6580 is powered through the board's switched `Vext` rail and reset through its reset pin, both under firmware control, and read over UART at the baud rate it starts with.
   The bring-up records that rate and the sentences the receiver sends by default.
-- The firmware enables `RMC` and `GGA` at 1 Hz.
+- The firmware uses `RMC` and `GGA` at 1 Hz from the receiver's default output and sends it no configuration in Phase 2, so the bench records the true default ([decision 0023](decisions/0023-gnss.md)).
   `RMC` gives validity, UTC date and time, position, and speed; `GGA` gives fix quality, satellites, and HDOP.
 - The parser in `firmware/common/`:
   - checks the checksum of every sentence and rejects truncated sentences;
@@ -179,7 +179,7 @@ Each decision becomes a record in [`decisions/`](decisions/), numbered from 0021
   The divider is switched on by its control pin only for the measurement, so it draws no current between readings.
 - Readings use ESP-IDF's one-shot ADC driver with its curve-fitting calibration, averaged over 16 samples every 10 s.
 - Each tracker gets a two-point linear correction (gain and offset), measured with a multimeter at the bench and written at provisioning into the read-only `fl_keys` partition next to the device's other per-board data.
-- The voltage-to-percentage mapping is a piecewise-linear table, measured from the team's pack under the field load during the battery-life test, and stored in `constants.json`.
+- The voltage-to-percentage mapping is a piecewise-linear table, measured from the team's pack under the field load during the battery-life test, and kept in `firmware/common` and [decision 0025](decisions/0025-battery-reading.md), because `STATUS` carries millivolts and only the tracker converts.
 - `LOW_BATTERY` is set below the voltage at which 15% of the measured runtime remains.
 
 #### B5 source
@@ -211,7 +211,7 @@ Each decision becomes a record in [`decisions/`](decisions/), numbered from 0021
   - GNSS on;
   - continuous LoRa receive;
   - a 45-byte packet every 10 s;
-  - the display waking as in decision 0006.
+  - the display waking as in decision 0006, which in Phase 2 is the backlight on for 30 s every 10 minutes, since the display driver arrives in Phase 3.
   The result is the last logged packet.
 - Average current under the same load is measured on the battery lead with a power profiler in ammeter mode for 10 minutes, so runtime can be re-estimated when later firmware changes the load.
 - If either battery milestone fails, the team opens a PR that updates the proposal's battery hardware and the battery-life metric before Phase 3 starts, as the Phase 2 gate requires.
@@ -311,6 +311,7 @@ Each decision becomes a record in [`decisions/`](decisions/), numbered from 0021
 - The framer is the shared C implementation in `firmware/common/`, tested against every Phase 1 framing vector.
 - Bring-up implements the full frame set: `RADIO_RX`, `RADIO_TX`, `TX_RESULT`, `HELLO`, `HELLO_REQ`, `HEARTBEAT`, and `LOG`.
 - When USB is unplugged, the gateway keeps receiving, drops frames it cannot send, and counts them in `HEARTBEAT`.
+  These are counted in `HEARTBEAT` `serial_errors`, the layout's one serial error counter.
   When USB is plugged back in, it sends `HELLO` and resumes without a reset.
 - The over-the-air loopback check uses a tracker running a bench echo mode, which sends every packet it receives straight back.
 
@@ -408,7 +409,7 @@ Requirement IDs `P2-R01` to `P2-R09` follow the order of the milestones in `plan
 | 8 | Health records and watchdog settings on both boards; bench consoles | Gate | B10, B2 | 5, 6 |
 | 9 | Bench scripts for each milestone and the smoke test, writing JSON results | All | B11 | 5, 6, 7, 8 |
 | 10 | Bench runs: GNSS outdoors and indoors, IMU orientation, battery at three voltages, 20 presses, buzzer patterns, 100 packets each way, 1,000 frames, USB replug | P2-R01, P2-R02, P2-R04, P2-R06, P2-R07, P2-R08 | All | 9 |
-| 11 | Battery-life runs on two trackers and the current measurement; record the mapping table and `LOW_BATTERY` threshold in `constants.json` | P2-R05 | B5, B6 | 3, 5, 6 |
+| 11 | Battery-life runs on two trackers and the current measurement; record the mapping table and `LOW_BATTERY` threshold in decision 0025 and `firmware/common` | P2-R05 | B5, B6 | 3, 5, 6 |
 | 12 | Teammate rebuild from the wiring document alone; correct the document and pins until it works | P2-R09 | B1 | 1, 5 |
 | 13 | 30 minute full-phase run, decision records from 0021, component `CLAUDE.md` updates, and the Phase 2 report | Gate | All | 10, 11, 12 |
 

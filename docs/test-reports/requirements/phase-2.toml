@@ -1,0 +1,336 @@
+# Phase 2 requirements for the test report (tools/test-report/).
+#
+# Each requirement is one milestone of docs/plan.md Phase 2. `plan` quotes the milestone and
+# `expect` quotes its Test line. Tests are linked by the pytest marker req("<id>") or, for the
+# firmware's C host tests, by the req field in their JSON lines results; checks by their id.
+# Bench checks re-judge the result files in docs/test-reports/bench/phase-2/ from their raw
+# measurements and report "not run" until a result is recorded (decision 0031).
+
+phase = 2
+title = "Hardware bring-up"
+plan = "docs/plan.md#phase-2-hardware-bring-up"
+report = "docs/test-reports/phase-2.md"
+pytest_dir = "commandpost"
+pytest_args = ["-m", "phase2"]
+
+# The firmware host tests write one JSON lines file per suite; read only when `check` ran.
+[[native_results]]
+check = "host-tests"
+dir = "build/host-tests/results"
+
+# ---------------------------------------------------------------------------------------------
+# Checks: commands run from `cwd` (relative to the repository root). Exit code 0 passes, 77 means
+# "not run here", anything else fails. A check whose `requires` are missing is reported as not
+# run. `show_output` copies stdout into the report.
+
+[[check]]
+id = "ruff"
+name = "Command post lint"
+cwd = "commandpost"
+command = "uv run ruff check . ../tools"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "ruff-format"
+name = "Command post format"
+cwd = "commandpost"
+command = "uv run ruff format --check . ../tools"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "mypy"
+name = "Command post type check (strict)"
+cwd = "commandpost"
+command = "uv run mypy"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "pytest-all"
+name = "Command post full test suite"
+cwd = "commandpost"
+command = "uv run pytest -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "phase1-suite"
+name = "Phase 1 suite"
+cwd = "commandpost"
+command = "uv run pytest -m phase1 -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "host-tests"
+name = "Firmware host tests (p2_ suites, sanitizers on)"
+cwd = "."
+command = "set -o pipefail; rm -rf build/host-tests/results && cmake -S firmware/common/test -B build/host-tests -G Ninja >/dev/null && cmake --build build/host-tests >/dev/null && FL_TEST_RESULTS_DIR=\"$PWD/build/host-tests/results\" ctest --test-dir build/host-tests -R '^p2_' --output-on-failure | tail -n 3"
+requires = ["cmd:cmake", "cmd:ninja", "cmd:cc"]
+show_output = true
+
+[[check]]
+id = "c-header"
+name = "Firmware constants header matches constants.json"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.protocol.c_header --check"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "encryption-off"
+name = "Flash and NVS encryption off in every development configuration"
+cwd = "."
+command = "python3 tools/ci/check_flash_encryption_off.py"
+requires = ["cmd:python3"]
+
+[[check]]
+id = "firmware-tracker"
+name = "Tracker firmware build"
+cwd = "firmware"
+command = ". \"${IDF_PATH:-$HOME/esp/esp-idf}/export.sh\" >/dev/null 2>&1 && idf.py -C tracker build >/dev/null && echo 'tracker built'"
+requires = ["file:${IDF_PATH:-$HOME/esp/esp-idf}/export.sh"]
+
+[[check]]
+id = "firmware-gateway"
+name = "Gateway firmware build"
+cwd = "firmware"
+command = ". \"${IDF_PATH:-$HOME/esp/esp-idf}/export.sh\" >/dev/null 2>&1 && idf.py -C gateway build >/dev/null && echo 'gateway built'"
+requires = ["file:${IDF_PATH:-$HOME/esp/esp-idf}/export.sh"]
+
+[[check]]
+id = "tracker-i2c"
+name = "Tracker links only the legacy I2C driver"
+cwd = "."
+command = ". \"${IDF_PATH:-$HOME/esp/esp-idf}/export.sh\" >/dev/null 2>&1 && tools/ci/check_tracker_i2c.sh"
+requires = ["file:${IDF_PATH:-$HOME/esp/esp-idf}/export.sh", "file:firmware/tracker/build/fireteam_tracker.elf"]
+
+[[check]]
+id = "bench-gnss"
+name = "Bench result: GNSS"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.bench.verify gnss"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "bench-imu"
+name = "Bench result: IMU"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.bench.verify imu"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "bench-lipo"
+name = "Bench result: LiPo pack"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.bench.verify lipo"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "bench-battery"
+name = "Bench result: battery reading"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.bench.verify battery"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "bench-battery-life"
+name = "Bench result: battery life"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.bench.verify battery_life"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "bench-inputs"
+name = "Bench result: inputs and buzzer"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.bench.verify inputs"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "bench-radio"
+name = "Bench result: point-to-point radio, configuration dumps, and conducted power"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.bench.verify radio_p2p"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "bench-loopback"
+name = "Bench result: gateway loopback and USB replug"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.bench.verify gateway_loopback"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "bench-wiring"
+name = "Bench result: rebuild from the wiring document"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.bench.verify wiring_rebuild"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "bench-full-run"
+name = "Bench result: 30 minute full-phase run"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.bench.verify full_run"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "bench-smoke"
+name = "Bench result: 5 minute smoke test"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.bench.verify smoke"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "ci"
+name = "GitHub Actions CI for this commit"
+cwd = "."
+command = "tools/test-report/ci_status.sh"
+requires = ["cmd:gh", "cmd:git"]
+
+# ---------------------------------------------------------------------------------------------
+# Requirements
+
+[[requirement]]
+id = "P2-R01"
+area = "Tracker GNSS"
+plan = "Tracker reads GNSS NMEA and reports fix validity, position, and speed."
+expect = "Host tests feed recorded NMEA sentences to the parser, covering a valid fix, no fix, a checksum failure, a truncated sentence, and unknown sentence types. Bench: outdoors, the tracker reports a fix within the time recorded in the decision and a position within 10 m of a phone reference, and indoors it reports no fix instead of a stale position."
+decisions = ["0023"]
+checks = ["host-tests", "firmware-tracker", "bench-gnss"]
+later = ["Phase 3: STATUS carries the fix, and the bound for time to first fix is checked again with the full firmware."]
+
+[[requirement]]
+id = "P2-R02"
+area = "Tracker IMU"
+plan = "Tracker reads acceleration and rotation from the MPU-6050."
+expect = "Host tests check raw-to-unit conversion at the chosen ranges. Bench: at rest the acceleration magnitude reads 1 g within 0.1 g and rotation reads near zero, turning the board 90° on each axis changes the expected axis with the expected sign, and a disconnected sensor reports an error instead of hanging."
+decisions = ["0024"]
+checks = ["host-tests", "firmware-tracker", "tracker-i2c", "bench-imu"]
+later = ["Phase 11: the man-down detector is tuned on recorded falls read through this driver."]
+
+[[requirement]]
+id = "P2-R03"
+area = "LiPo pack"
+plan = "The team's LiPo pack connects to the tracker, charges from USB, and powers the tracker without USB."
+expect = "Bench: before the first connection, a multimeter confirms the pack's plug fits the tracker's battery connector, or a short adapter is made, and that the polarity matches the board's markings. The pack then charges to full from the tracker's USB port, and the tracker boots and transmits a LoRa packet on battery alone."
+decisions = ["0026"]
+checks = ["bench-lipo"]
+
+[[requirement]]
+id = "P2-R04"
+area = "Battery level"
+plan = "Tracker reads battery level."
+expect = "Host tests check the voltage-to-percentage mapping at its edges. Bench: readings match a multimeter within 0.05 V at three supply voltages and on the LiPo pack."
+decisions = ["0025"]
+checks = ["host-tests", "firmware-tracker", "bench-battery"]
+later = ["Phase 2 battery-life run: the provisional mapping table and LOW_BATTERY threshold are replaced by the measured discharge curve."]
+
+[[requirement]]
+id = "P2-R05"
+area = "Battery life"
+plan = "A tracker runs at least 12 hours on one full charge of the LiPo pack at normal update rates."
+expect = "Bench: the bring-up firmware applies the expected field load (GNSS on, continuous LoRa receive for relaying, a packet every 10 s, and the display waking as in the radio and firmware plan) from full charge until the tracker stops, using the last logged packet as the result, on two trackers. The average current under the same load is measured too, so the runtime can be re-estimated whenever later firmware changes the load."
+decisions = ["0026"]
+checks = ["bench-battery-life"]
+
+[[requirement]]
+id = "P2-R06"
+area = "Inputs and buzzer"
+plan = "Tracker reads SOS and cancel inputs and drives the buzzer."
+expect = "Host tests feed synthetic edge sequences (bounce, long press, both buttons together) to the debounce logic. Bench: 20 presses of each input register exactly 20 events, and each buzzer pattern is audible and distinct."
+decisions = ["0027"]
+checks = ["host-tests", "firmware-tracker", "bench-inputs"]
+
+[[requirement]]
+id = "P2-R07"
+area = "Point-to-point radio"
+plan = "Tracker and gateway exchange raw LoRa packets point to point."
+expect = "Bench: 100 packets each way at the Phase 1 settings arrive at 99% or better across a room, with RSSI and SNR logged, and a configuration dump read back from the radio matches the decided settings."
+decisions = ["0028", "0031"]
+checks = ["host-tests", "firmware-tracker", "firmware-gateway", "bench-radio"]
+
+[[requirement]]
+id = "P2-R08"
+area = "Gateway forwarding"
+plan = "Gateway forwards received frames to a Pi over USB serial and transmits frames received from it."
+expect = "Host tests run the gateway framer against the Phase 1 framing vectors. Bench: a Pi script sends 1000 frames, including maximum-length frames, and receives every one back over the air, and unplugging and replugging USB resumes forwarding without a reset."
+decisions = ["0029"]
+checks = ["host-tests", "firmware-gateway", "bench-loopback"]
+later = ["Phase 4: the gateway firmware adds relay and duty-cycle handling on this modem."]
+
+[[requirement]]
+id = "P2-R09"
+area = "Wiring"
+plan = "Document wiring and pin assignments for the tracker build."
+expect = "Review confirms every pin in the document matches the firmware pin configuration, and a teammate who did not do the original wiring builds a working tracker from the document alone."
+decisions = ["0021"]
+checks = ["bench-wiring"]
+
+# ---------------------------------------------------------------------------------------------
+# Gate
+
+[[gate]]
+id = "P2-G1"
+plan = "Full-phase test: one tracker, powered from the LiPo pack, runs all peripherals at once for 30 minutes (GNSS, IMU at its target rate, battery, buttons, buzzer, and a LoRa packet every 10 s to the gateway, which forwards to the Pi) with no resets, no watchdog triggers, no bus errors, and stable free heap."
+checks = ["bench-full-run"]
+
+[[gate]]
+id = "P2-G2"
+plan = "Define the bench smoke test: a scripted 5 minute version of the full-phase test that later gates reuse whenever firmware changes."
+checks = ["bench-smoke"]
+
+[[gate]]
+id = "P2-G3"
+plan = "Battery assumption: both battery milestones pass, or the proposal and the battery-life metric are updated before Phase 3 starts."
+checks = ["bench-lipo", "bench-battery", "bench-battery-life"]
+
+[[gate]]
+id = "P2-G4"
+plan = "Regression: the Phase 1 suite passes and CI is green."
+checks = ["phase1-suite", "ruff", "ruff-format", "mypy", "pytest-all", "host-tests", "encryption-off", "firmware-tracker", "firmware-gateway", "tracker-i2c", "ci"]
+
+[[gate]]
+id = "P2-G5"
+plan = "Decision conformance: the radio configuration dump matches the LoRa decision, the framer passes every Phase 1 framing vector, and firmware pins match the wiring document."
+checks = ["c-header", "host-tests", "bench-radio"]
+
+[[gate]]
+id = "P2-G6"
+plan = "Gate report written to `docs/test-reports/phase-2.md`."
+evidence = "docs/test-reports/phase-2.md"
+
+# ---------------------------------------------------------------------------------------------
+# Departures from the plan, each recorded in its decision record.
+
+[[deviation]]
+requirement = "P2-R01"
+decision = "0023"
+plan = "The firmware enables RMC and GGA at 1 Hz."
+implemented = "The firmware reads RMC and GGA from the UC6580's default output and sends it no configuration command; the bench records which sentences arrive."
+reason = "Meshtastic reads this receiver at its power-on settings, which already include both sentences at 1 Hz; sending nothing lets the bench record the true default output, and Phase 3 configures the receiver from that record."
+
+[[deviation]]
+requirement = "P2-R04"
+decision = "0025"
+plan = "The voltage-to-percentage table is stored in constants.json."
+implemented = "The table is in firmware/common (fl/battery.h) and decision 0025, and is provisional until the battery-life run."
+reason = "Only the tracker uses it, STATUS carries millivolts, and the Pi never converts; a firmware-local table avoids a wire-contract change when it is remeasured."
+
+[[deviation]]
+requirement = "P2-R04"
+decision = "0025"
+plan = "Nominal divider ratio 4.9."
+implemented = "Ratio 5.12: the nominal 4.9 times Meshtastic's empirical 1.045 for this board, before the per-board correction."
+reason = "Starts uncorrected readings within about 1% instead of 4.5% low, so the two-point correction stays small."
+
+[[deviation]]
+requirement = "P2-R05"
+decision = "0026"
+plan = "The display wakes as in decision 0006."
+implemented = "The field load switches only the display backlight for 30 s every 10 minutes."
+reason = "The display driver arrives in Phase 3; the backlight dominates the display's current, so the load is representative."
+
+[[deviation]]
+requirement = "P2-R08"
+decision = "0029"
+plan = "Frames dropped while USB is unplugged are counted in HEARTBEAT."
+implemented = "They are counted in HEARTBEAT serial_errors, together with bad frames from the Pi."
+reason = "The Phase 1 HEARTBEAT layout has one serial error counter; adding a field would change the wire contract."
