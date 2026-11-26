@@ -13,4 +13,12 @@ The Heltec Wireless Tracker Rev 2.0 was powered by the Mac over USB. ESP-IDF v5.
 
 Reproduce the measurements with the [firmware bench commands](../../firmware/CLAUDE.md#gnss-bench-sample) and [Pi setup](../../deploy/bench/README.md#remote-checks).
 
-The GNSS milestone still requires position and speed decoding, an outdoor fix timed and compared with a phone within 10 m, and checking the transition from a valid fix to a lost fix. The single-board tests provide no packet-delivery measurements. The across-room test in the [assignment plan](../plan.md#phase-2-hardware-bring-up) requires a second working radio. The planned gateway is a Heltec WiFi LoRa 32 V4. For a bench substitute, the Waveshare module needs a confirmed matching frequency variant, a compatible host such as a Pico with headers, and working peer firmware.
+### One-minute indoor acquisition
+
+The operator confirmed that the tracker was indoors for the longer Mac USB test. The receiver delivered 112,435 UART bytes and 60 checksum-valid RMC reports in 60 seconds. One report was void and 59 were active. The first active report arrived 2.390 s after sampling started. The last report arrived at 59.815 s with a valid position and a speed of 0.01 m/s. The receiver's startup state was uncontrolled, so this timing describes this sample. The RAM runner hard-reset the board after the test.
+
+The stationary bench tool decodes the last active observation into signed decimal degrees and meters per second on the host. A void final report clears the comparison position. Eight additional host tests passed on the Mac and Pi, including hemisphere signs, knots conversion, malformed coordinates, fix loss, and the 10 m comparison. Updated RAM image SHA-256: `2c19c49916b2eb8408dd213aa59b1b3dac7cbea8f375580d8c4e1e1e091b89c5`. [Reproduction commands](../../firmware/CLAUDE.md#stationary-gnss-accuracy-check)
+
+Outdoor time to first observed fix and separation from a simultaneously observed phone reference remain unmeasured. The indoor tests exercised no-fix and valid-fix observations on hardware. The active-to-void transition has only been exercised with a host fixture. These runs tested the temporary diagnostic. The deployable tracker firmware is still a placeholder.
+
+The single-board tests provide no packet-delivery measurements. The across-room test in the [assignment plan](../plan.md#phase-2-hardware-bring-up) requires a second working radio. The planned gateway is a Heltec WiFi LoRa 32 V4. For a bench substitute, the Waveshare module needs a confirmed matching frequency variant, a compatible host such as a Pico with headers, and working peer firmware.

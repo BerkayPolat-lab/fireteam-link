@@ -58,3 +58,14 @@ Run the isolated decoder cases from `firmware/examples/tracker_usb_bench/` after
 cc -std=c11 -Wall -Wextra -Werror -I main main/nmea_status.c tests/p2_nmea_status.c -o build/p2_nmea_status
 ./build/p2_nmea_status
 ```
+
+### Stationary GNSS accuracy check
+
+From `firmware/`, run the following with the tracker stationary. For the outdoor comparison, put a phone beside the tracker, obtain a current decimal-degree reading, and append `--reference LAT LON` using the phone's latitude and longitude. Record the phone's reported uncertainty and whether the receiver had been running before the test.
+
+```sh
+python ../deploy/bench/check_tracker.py --acquisition /dev/cu.usbmodem1101 examples/tracker_usb_bench/build/tracker_usb_bench.bin
+python -m unittest discover -s ../deploy/bench -p test_gnss_accuracy.py
+```
+
+The 60-second observation begins when the bench configures the receiver power and UART. The result gives the time to the first observed active RMC and the time and status of the last recognized RMC. An active final report provides speed in m/s and, with a phone reference, horizontal separation in meters. A final void report clears the position used for comparison. A run with only void reports confirms receiver communication and leaves the 10 m test open. Receiver startup history affects acquisition time. [RMC field definitions](https://help.fieldsystems.trimble.com/mps566/nmea0183-messages-rmc.htm)

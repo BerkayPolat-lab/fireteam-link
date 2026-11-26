@@ -60,9 +60,9 @@ void app_main(void) {
     if (usb_serial_jtag_read_bytes(&request, 1, portMAX_DELAY) != 1) continue;
     if (request == '?') {
       usb_serial_jtag_write_bytes(reply, length, pdMS_TO_TICKS(1000));
-    } else if (request == 'G') {
-      char sample[96];
-      gnss_bench_sample(sample, sizeof(sample));
+    } else if (request == 'G' || request == 'F') {
+      char sample[320];
+      gnss_bench_sample(sample, sizeof(sample), request == 'F');
       usb_serial_jtag_write_bytes(sample, strlen(sample), pdMS_TO_TICKS(1000));
     }
   }

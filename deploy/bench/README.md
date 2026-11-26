@@ -28,6 +28,8 @@ cd ~/fireteam-link/bench/tracker-gnss
 ../.venv/bin/python check_tracker.py --gnss /dev/serial/by-id/HELTEC_PATH tracker_usb_bench.bin
 ```
 
+For the stationary 60-second test, use `--acquisition` in place of `--gnss`. An optional `--reference LAT LON` compares the final active observation with a phone placed beside the tracker. Keep `gnss_accuracy.py` in the same directory as `check_tracker.py`.
+
 On the prepared Pi, change to `~/fireteam-link/bench`. Run `sh inventory.sh` to list USB devices, serial endpoints, permissions, and available stable paths. Compare it with `before-usb.txt`, captured before hookup. A Pico in BOOTSEL mode appears in the USB list even without a serial endpoint. If a board fails to appear, check the cable supports data. To see recent attach and disconnect events, run `journalctl -k -b -n 60 --no-pager`.
 
 Use the specific device path from the inventory in place of the example below. Choose each port separately when both boards are attached.

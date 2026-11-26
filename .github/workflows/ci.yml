@@ -106,3 +106,4 @@ jobs:
         run: |
           cc -std=c11 -Wall -Wextra -Werror -I main main/nmea_status.c tests/p2_nmea_status.c -o build/p2_nmea_status
           ./build/p2_nmea_status
+          python3 -m unittest discover -s ../../../deploy/bench -p test_gnss_accuracy.py

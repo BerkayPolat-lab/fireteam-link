@@ -2,6 +2,7 @@
 
 #include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "driver/gpio.h"
 #include "driver/uart.h"
@@ -11,7 +12,7 @@
 // GPIO33 receives the UC6580 TX line. Only the receiver side of UART1 is needed.
 enum { GNSS_RX = 33, VEXT_ENABLE = 3, GNSS_UART = UART_NUM_1 };
 
-void gnss_bench_sample(char *reply, size_t capacity) {
+void gnss_bench_sample(char *reply, size_t capacity, bool acquisition) {
   const uart_config_t config = {
       .baud_rate = 115200, .data_bits = UART_DATA_8_BITS, .parity = UART_PARITY_DISABLE,
       .stop_bits = UART_STOP_BITS_1, .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,
@@ -33,8 +34,11 @@ void gnss_bench_sample(char *reply, size_t capacity) {
     return;
   }
 
-  const int64_t deadline = esp_timer_get_time() + 12000000;
+  const int64_t start = esp_timer_get_time();
+  const int64_t deadline = start + (acquisition ? 60000000 : 12000000);
   char line[160];
+  char last_active[sizeof(line) + 1] = "";
+  int first_active_ms = -1, last_report_ms = -1;
   size_t used = 0;
   bool collecting = false;
   unsigned active = 0, void_count = 0, bytes = 0;
@@ -57,6 +61,16 @@ void gnss_bench_sample(char *reply, size_t capacity) {
         rmc_status_t status = nmea_rmc_status(line, used);
         active += status == RMC_ACTIVE;
         void_count += status == RMC_VOID;
+        if (acquisition && status != RMC_IGNORE) {
+          last_report_ms = (int)((esp_timer_get_time() - start) / 1000);
+          if (status == RMC_ACTIVE) {
+            if (first_active_ms < 0) first_active_ms = last_report_ms;
+            memcpy(last_active, line, used);
+            last_active[used] = '\0';
+          } else {
+            last_active[0] = '\0';
+          }
+        }
         collecting = false;
       } else if (used < sizeof(line)) {
         line[used++] = c;
@@ -68,6 +82,9 @@ void gnss_bench_sample(char *reply, size_t capacity) {
   uart_driver_delete(GNSS_UART);
   if (err != ESP_OK) {
     snprintf(reply, capacity, "gnss-bench error=%s\n", esp_err_to_name(err));
+  } else if (acquisition) {
+    snprintf(reply, capacity, "gnss-fix bytes=%u active=%u void=%u first_ms=%d last_ms=%d %s\n",
+             bytes, active, void_count, first_active_ms, last_report_ms, last_active);
   } else {
     snprintf(reply, capacity, "gnss-bench bytes=%u active=%u void=%u\n",
              bytes, active, void_count);
