@@ -7,7 +7,7 @@ This plan therefore decides only how the tracker firmware is built, structured, 
 
 For each decision it states the decision, its source, why it was made, and how it serves the project's targets and metrics.
 The work breakdown and the tests follow the decisions.
-Each decision becomes a record in [`decisions/`](decisions/), numbered from 0021.
+Each decision becomes a record in [`decisions/`](decisions/), numbered from 0032, after the Phase 2 records 0021 to 0031.
 
 ## Contents
 
@@ -402,7 +402,7 @@ Requirement IDs `P3-R01` to `P3-R11` follow the order of the milestones in `plan
 | 15 | Evaluation log: LittleFS partition, record format, flushing, rotation, USB dump, and the Python loader with its tests | P3-R10 | T10 | 5 |
 | 16 | ESP-IDF adapters for every port and the full tracker image; update `firmware/CLAUDE.md` with build, test, and bench commands | All | T1 | 6 to 15 |
 | 17 | Bench build variant, console commands, the field-build CI check, and `tools/bench/phase3_gate.py` | Gate | T11 | 16 |
-| 18 | Bench checks, the one-hour gate run, decision records 0021 to 0031, and the Phase 3 report | Gate | All | 17 |
+| 18 | Bench checks, the one-hour gate run, decision records 0032 to 0042, and the Phase 3 report | Gate | All | 17 |
 
 Steps 6 to 15 can run in parallel once steps 1 to 5 are done, because each depends only on the core ports and fakes.
 
@@ -432,5 +432,5 @@ Python tests carry `pytest.mark.phase3`, and every test carries its requirement 
 | --- | --- |
 | P3-G1 Full-phase test | `tools/bench/phase3_gate.py` runs three trackers and the gateway for one hour and checks cadence, counter monotonicity, and status fields for every packet. It injects SOS, man-down with cancel, and man-down to expiry, sends a command to each tracker, and forces one tracker into relay-only mode. Each step must produce the expected packets, acknowledgments, and log rows. Replaying a captured packet must cause no reaction on any tracker. |
 | P3-G2 Regression | The Phase 1 and Phase 2 suites pass, CI is green, and the Phase 2 bench smoke test passes on the Phase 3 firmware. |
-| P3-G3 Decision conformance | The generated constants check passes, and every test tagged with decisions 0004, 0005, 0008, 0009, 0010, and 0011 passes in C and in Python; decision records 0021 to 0031 each have a Verified by section. |
+| P3-G3 Decision conformance | The generated constants check passes, and every test tagged with decisions 0004, 0005, 0008, 0009, 0010, and 0011 passes in C and in Python; decision records 0032 to 0042 each have a Verified by section. |
 | P3-G4 Gate report | `tools/test-report/run.sh 3` writes `docs/test-reports/phase-3.md` with no failure or gap. |
