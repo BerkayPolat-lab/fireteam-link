@@ -32,6 +32,7 @@ The report needs the same tools as development; checks whose tools are missing a
 | uv | Every Python check and the tests | See [`commandpost/CLAUDE.md`](../../commandpost/CLAUDE.md) |
 | Node and npm | Dashboard checks | Install the version in `dashboard/.nvmrc`, then `npm ci` in `dashboard/`; `run.sh` switches to that version when nvm is installed |
 | Chromium for Playwright | The offline basemap check | `npx playwright install chromium` in `dashboard/` |
+| CMake 3.18 or newer, Ninja, and a C compiler | Firmware host tests (Phase 2 onward) | `brew install cmake ninja` on macOS, `apt install cmake ninja-build` on Linux |
 | ESP-IDF v5.5 | Firmware builds and the tracker I2C check | See [`firmware/CLAUDE.md`](../../firmware/CLAUDE.md); set `IDF_PATH` if it is not in `~/esp/esp-idf` |
 | GitHub CLI | The CI status check | `gh auth login` |
 
@@ -52,6 +53,9 @@ git diff docs/test-reports/phase-1.md
 
 - `docs/test-reports/requirements/phase-<n>.toml` lists the phase's requirements: one per plan milestone, with the milestone text, its expected test result, its decision records, and the checks that verify it, plus the gate items, the checks (shell commands), the departures from the plan, and measurement files to copy into the report.
 - Tests link to a requirement with `@pytest.mark.req("P<n>-R<xx>")` and to a decision record with `@pytest.mark.decision("<nnnn>")`; [`pytest_markers.py`](pytest_markers.py) records every test's outcome with those markers.
+- The firmware's C host tests carry the same links (`FL_TEST(fn, "P2-R01", "0023")`) and write JSON lines results when `FL_TEST_RESULTS_DIR` is set.
+  A `[[native_results]]` entry in the requirements file names the check that runs them and the folder they write to; the results are merged with pytest's only when that check ran in the same invocation, so stale results are never reported.
+- Bench checks (`fireteam_link.bench.verify`, from Phase 2) re-judge recorded hardware results and exit `77` until a result is recorded, which the report shows as not run.
 - [`test_report.py`](test_report.py) runs pytest and the checks, then gives each requirement a result.
 
 | Result | Meaning |
@@ -59,7 +63,7 @@ git diff docs/test-reports/phase-1.md
 | Pass | Every linked test and check passed |
 | Fail | A linked test or check failed |
 | Gap | The plan expects evidence that does not exist: no test carries the requirement's marker, or a gate document is missing |
-| Incomplete | Nothing failed, but a linked check could not run on this machine, or a linked test was skipped |
+| Incomplete | Nothing failed, but a linked check could not run on this machine (for example, a bench check with no recorded result), or a linked test was skipped; also when a requirement has no test results only because the check that produces them did not run |
 
 A check exits `0` to pass and `77` when it cannot give a result here (the [`ci_status.sh`](ci_status.sh) check does this for uncommitted work); any other status fails it.
 

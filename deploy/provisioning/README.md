@@ -26,6 +26,24 @@ Every tracker runs the same firmware image; its identity lives only in `fl_keys`
 
 A tracker whose `fl_keys` partition is missing, incomplete, or holds an out-of-range `dev_id` shows "Not provisioned" and never transmits.
 
+## Battery correction
+
+The same partition holds each tracker's two-point battery correction, in namespace `fl_cal` ([decision 0025](../../docs/decisions/0025-battery-reading.md)).
+It is not secret, but it belongs to one board, like the identity data.
+
+| Key | NVS type | Meaning |
+| --- | --- | --- |
+| `bat_gain_ppm` | `i32` | Gain in parts per million, `500000` to `1500000` |
+| `bat_off_mv` | `i32` | Offset in millivolts, `-1000` to `1000` |
+
+Measure it before provisioning:
+
+1. Power the tracker's battery input from a bench supply at about 3.5 V, run `bat` on its bench console, and note `raw_mv` and a multimeter's reading on the battery pads.
+2. Repeat at about 4.1 V.
+3. Run `bat cal <raw_lo> <meter_lo> <raw_hi> <meter_hi>`; it answers with both values, or refuses points that give an implausible correction.
+
+Without these keys the tracker reports uncorrected readings and `"calibrated":0` in its `bat` records.
+
 ## Partition table
 
 The tracker's `firmware/tracker/partitions.csv`, with the partition table at the default offset `0x8000`:
@@ -39,9 +57,9 @@ fl_keys,  data, nvs,     0x210000, 0x3000, readonly
 ```
 
 - `nvs` holds the counter mark, the event ID mark, and the downlink and command windows, all tied to `key_ver` ([spec 4.3](../../protocol/spec.md#43-counters)).
-- `fl_keys` holds only the identity data above, and its offset is fixed so that field trackers can be re-keyed without reading the partition table.
+- `fl_keys` holds only the identity data and the battery correction above, and its offset is fixed so that field trackers can be re-keyed without reading the partition table.
 - No partition carries the `encrypted` flag; `tools/ci/check_flash_encryption_off.py` rejects it in development files.
-- The layout needs at least 4 MB of flash; Phase 2 confirms the V2's flash size and Phase 12 confirms the field bootloader still fits below `0x8000`.
+- The layout needs at least 4 MB of flash; the V2's ESP32-S3FN8 has 8 MB, set in `firmware/tracker/sdkconfig.defaults`, and Phase 12 confirms the field bootloader still fits below `0x8000`.
 
 ## Keystore
 
@@ -86,6 +104,9 @@ The tool runs on the Pi as `uv run python -m fireteam_link.provisioning provisio
    dev_id,data,u8,2
    key_ver,data,u16,3
    aes_key,data,hex2bin,<32 hex characters>
+   fl_cal,namespace,,
+   bat_gain_ppm,data,i32,<from bat cal>
+   bat_off_mv,data,i32,<from bat cal>
    ```
 
 4. Build the partition image:

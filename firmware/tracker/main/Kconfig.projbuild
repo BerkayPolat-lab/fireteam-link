@@ -1,0 +1,20 @@
+menu "Fireteam Link tracker"
+
+config FL_RADIO_CHIP_POWER_DBM
+    int "SX1262 output power (dBm)"
+    range -9 22
+    default 9
+    help
+        Power set on the SX1262 itself. The KCT8103L front end adds its gain, so this is lower
+        than the 20 dBm decided for the antenna port (decision 0004). The default assumes about
+        11 dB of gain; Phase 2 measures the conducted power at the antenna port and records the
+        calibrated value in decision 0028.
+
+config FL_TFT_BL_ACTIVE_HIGH
+    bool "Display backlight is on when its pin is high"
+    default y
+    help
+        Level of GPIO21 (TFT_LED_K) that turns the backlight on. Unverified for the V2; see
+        decision 0021 and correct it here if the bench shows the opposite.
+
+endmenu

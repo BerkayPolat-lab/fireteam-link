@@ -10,7 +10,8 @@ See `README.md` for the full repository layout.
 docs/          Proposal (source of truth), plan.md, decisions/
 protocol/      Wire contract shared by firmware and Pi, plus test vectors
 firmware/
-  common/      Packet layout, AES-GCM, framing shared by both boards
+  common/      Portable C shared by both boards, with host tests
+  components/  ESP-IDF components shared by both boards (radio, health)
   tracker/     Heltec Wireless Tracker V2 (ESP-IDF, C)
   gateway/     Heltec WiFi LoRa 32 V4 (ESP-IDF, C)
 commandpost/   Pi services, Python package fireteam_link:
@@ -18,7 +19,7 @@ commandpost/   Pi services, Python package fireteam_link:
 dashboard/     React + Vite + Leaflet operator UI
 deploy/        Mosquitto config, systemd units, key provisioning
 analysis/      Notebooks, field data, Meshtastic baseline
-tools/         gnss-replay, fake-tracker, ci (repository guards), test-report
+tools/         gnss-replay, fake-tracker, ci (repository guards), test-report, bench
 .github/       CI workflow (ci.yml), pull request template
 .claude/       Project skills for Claude Code (pull-request, test-report)
 ```
@@ -31,7 +32,7 @@ Each component documents its own commands in a `CLAUDE.md` inside its folder:
 - Command post: `commandpost/CLAUDE.md`
 - Dashboard: `dashboard/CLAUDE.md`
 
-CI (`.github/workflows/ci.yml`) builds both firmware projects, runs the command-post checks and tests, and lints, tests, and builds the dashboard on every push to `main` and every pull request.
+CI (`.github/workflows/ci.yml`) builds both firmware projects and runs the firmware host tests, runs the command-post checks and tests, and lints, tests, and builds the dashboard on every push to `main` and every pull request.
 It also runs the repository guards (secret scan, encryption-off check, tracker I2C check) and the offline basemap check.
 
 ### Phase test reports

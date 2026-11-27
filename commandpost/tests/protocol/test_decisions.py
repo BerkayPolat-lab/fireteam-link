@@ -2,8 +2,8 @@
 
 Every open decision in the proposal maps to an accepted decision record, every record has the
 required sections, a non-empty Verified by section, and a Departures section, and every record
-is verified by at least one test marker. The written SOS trace cites a spec section and a
-vector or schema for every step.
+is verified by at least one test marker (a pytest marker, or the DEC tag of a firmware host
+test). The written SOS trace cites a spec section and a vector or schema for every step.
 """
 
 import re
@@ -13,7 +13,8 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[3]
 DECISIONS = REPO / "docs/decisions"
-TESTS = Path(__file__).resolve().parent
+TESTS = Path(__file__).resolve().parents[1]
+HOST_TESTS = REPO / "firmware/common/test"
 RECORDS = sorted(DECISIONS.glob("[0-9][0-9][0-9][0-9]-*.md"))
 SECTIONS = [
     "## Context",
@@ -73,8 +74,10 @@ def _proposal_map() -> dict[str, list[str]]:
 
 
 @pytest.mark.req("P1-G3")
-def test_records_0001_to_0020_exist() -> None:
-    assert [_number(p) for p in RECORDS] == [f"{n:04d}" for n in range(1, 21)]
+def test_records_are_numbered_from_0001_without_gaps() -> None:
+    numbers = [_number(p) for p in RECORDS]
+    assert len(numbers) >= 20, "Phase 1 alone produced records 0001 to 0020"
+    assert numbers == [f"{n:04d}" for n in range(1, len(numbers) + 1)]
 
 
 @pytest.mark.req("P1-G3")
@@ -96,8 +99,16 @@ def test_record_is_accepted_and_complete(record: Path) -> None:
 @pytest.mark.req("P1-G3")
 @pytest.mark.parametrize("record", RECORDS, ids=_number)
 def test_record_is_verified_by_a_test_marker(record: Path) -> None:
-    marker = f'decision("{_number(record)}")'
-    assert any(marker in p.read_text() for p in TESTS.glob("test_*.py"))
+    number = _number(record)
+    marker = f'decision("{number}")'
+    in_pytest = any(marker in p.read_text() for p in TESTS.rglob("test_*.py"))
+    host_tags = (
+        tag
+        for p in HOST_TESTS.glob("p2_*.c")
+        for tag in re.findall(r'^#define DEC "([0-9,]+)"', p.read_text(), re.MULTILINE)
+    )
+    in_host = any(number in tag.split(",") for tag in host_tags)
+    assert in_pytest or in_host
 
 
 @pytest.mark.req("P1-G3")

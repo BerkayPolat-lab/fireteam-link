@@ -54,6 +54,10 @@ jobs:
       - name: Type check
         run: uv run mypy
 
+      # Decision 0022: firmware/common/include/fl/constants.h is generated from constants.json.
+      - name: Firmware constants header is current
+        run: uv run python -m fireteam_link.protocol.c_header --check
+
       - name: Test
         run: uv run pytest --cov
 
@@ -124,6 +128,25 @@ jobs:
       - name: Offline basemap check
         working-directory: dashboard
         run: npm run check:basemap
+
+  firmware-host-tests:
+    name: Firmware host tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install --yes ninja-build
+
+      # Decision 0022: the portable firmware code in firmware/common, built for the host with
+      # AddressSanitizer and UndefinedBehaviorSanitizer and every warning an error.
+      - name: Build
+        run: |
+          cmake -S firmware/common/test -B build/host-tests -G Ninja
+          cmake --build build/host-tests
+
+      - name: Test
+        run: ctest --test-dir build/host-tests -R '^p2_' --output-on-failure
 
   firmware:
     name: Firmware (${{ matrix.project }})
