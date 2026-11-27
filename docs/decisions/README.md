@@ -1,6 +1,6 @@
 # Decision records
 
-Each record captures one Phase 1 decision: the context, the decision, the alternatives considered, the consequences, any departure from the proposal or the plans, and the checks that verify it.
+Each record captures one decision (0001 to 0020 from Phase 1, 0021 to 0031 from Phase 2): the context, the decision, the alternatives considered, the consequences, any departure from the proposal or the plans, and the checks that verify it.
 The plans in [`docs/`](../) hold the full reasoning, and [`protocol/spec.md`](../../protocol/spec.md) holds the resulting wire and interface rules.
 A record that changes later is superseded by a new record rather than rewritten.
 
@@ -28,6 +28,17 @@ A record that changes later is superseded by a new record rather than rewritten.
 | [0018](0018-operator-access.md) | Operator access control | Accepted | [Pi plan P5](../phase1-pi-browser-plan.md#8-p5-operator-access-control) | Operator access |
 | [0019](0019-offline-basemap.md) | Offline basemap | Accepted | [Pi plan P6](../phase1-pi-browser-plan.md#9-p6-offline-basemap) | Offline basemap assets |
 | [0020](0020-trail-retention.md) | Trail retention | Accepted | [Pi plan P7](../phase1-pi-browser-plan.md#10-p7-trail-retention) | Trail retention |
+| [0021](0021-pin-assignments.md) | Pin assignments for the Tracker V2 and the WiFi LoRa 32 V4 | Accepted | [Phase 2 plan B1](../phase2-hardware-bringup-plan.md#b1-pins-from-the-schematic-of-the-exact-board-revision) | None directly; the Phase 2 wiring milestone |
+| [0022](0022-firmware-structure-and-host-tests.md) | Firmware structure and host tests | Accepted | [Phase 2 plan B2](../phase2-hardware-bringup-plan.md#b2-bring-up-code-in-the-final-firmware-structure) | None directly; supports every firmware milestone |
+| [0023](0023-gnss.md) | GNSS reading and fix validity | Accepted | [Phase 2 plan B3](../phase2-hardware-bringup-plan.md#b3-gnss-over-uart-with-a-portable-nmea-parser) | None directly; the Phase 2 GNSS milestone |
+| [0024](0024-imu.md) | MPU-6050 ranges, filter, and bounded reads | Accepted | [Phase 2 plan B4](../phase2-hardware-bringup-plan.md#b4-mpu-6050-ranges-filter-and-bounded-reads) | Motion thresholds (the sensor side) |
+| [0025](0025-battery-reading.md) | Battery reading and percentage | Accepted | [Phase 2 plan B5](../phase2-hardware-bringup-plan.md#b5-battery-voltage-from-a-calibrated-gated-divider) | None directly; the Phase 2 battery level milestone |
+| [0026](0026-lipo-pack.md) | LiPo pack acceptance and the battery-life test | Accepted | [Phase 2 plan B6](../phase2-hardware-bringup-plan.md#b6-lipo-pack-acceptance-and-runtime-measurement) | None directly; the Phase 2 battery milestones |
+| [0027](0027-inputs-and-buzzer.md) | Button debounce and buzzer patterns | Accepted | [Phase 2 plan B7](../phase2-hardware-bringup-plan.md#b7-buttons-on-polled-debounce-logic-and-a-passive-buzzer-on-ledc) | Cancel input (the input layer) |
+| [0028](0028-radio.md) | Radio driver, front-end control, and power calibration | Accepted | [Phase 2 plan B8](../phase2-hardware-bringup-plan.md#b8-radio-through-radiolib-with-explicit-front-end-control) | LoRa settings (on the hardware) |
+| [0029](0029-gateway-modem.md) | Gateway as a framed modem on native USB | Accepted | [Phase 2 plan B9](../phase2-hardware-bringup-plan.md#b9-gateway-as-a-framed-modem-on-native-usb) | Serial framing (on the hardware) |
+| [0030](0030-health.md) | Health records and watchdogs | Accepted | [Phase 2 plan B10](../phase2-hardware-bringup-plan.md#b10-health-telemetry-and-watchdogs) | None directly; the Phase 2 gate |
+| [0031](0031-bench-scripts.md) | Bench scripts with recorded, re-checked results | Accepted | [Phase 2 plan B11](../phase2-hardware-bringup-plan.md#b11-bench-scripts-with-recorded-results) | None directly; the Phase 2 bench checks |
 
 ## Proposal open decisions
 

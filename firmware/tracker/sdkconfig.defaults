@@ -1,2 +1,20 @@
 # Reviewed configuration for the tracker. The generated sdkconfig is not committed.
 CONFIG_IDF_TARGET="esp32s3"
+
+# Wireless Tracker V2: ESP32-S3FN8 with 8 MB of flash (decision 0021).
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# RadioLib's ESP-IDF HAL needs a 1 ms tick (decision 0028).
+CONFIG_FREERTOS_HZ=1000
+
+# Bench console and records on the native USB Serial/JTAG port (decision 0031).
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# A stuck task resets the board, and the reset reason shows it (decision 0030).
+CONFIG_ESP_TASK_WDT_EN=y
+CONFIG_ESP_TASK_WDT_INIT=y
+CONFIG_ESP_TASK_WDT_PANIC=y
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=5
+CONFIG_ESP_BROWNOUT_DET=y
