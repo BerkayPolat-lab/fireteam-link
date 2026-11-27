@@ -15,6 +15,7 @@ deploy/provisioning/keys/
 
 # ESP-IDF build output, generated configuration, and downloaded components
 firmware/**/build/
+firmware/**/build-bench/
 firmware/**/sdkconfig
 firmware/**/sdkconfig.old
 firmware/**/managed_components/

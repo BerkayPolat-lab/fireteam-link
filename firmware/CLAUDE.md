@@ -3,7 +3,8 @@
 ESP-IDF projects in C for the field hardware.
 `tracker/` targets the Heltec Wireless Tracker V2, and `gateway/` targets the Heltec WiFi LoRa 32 V4; both boards are ESP32-S3 (`esp32s3`).
 `common/` holds portable C shared by both boards and tested on the host; `components/` holds ESP-IDF components shared by both boards (`fl_radio`, `fl_health`).
-Both projects currently run the Phase 2 bring-up firmware ([`docs/phase2-hardware-bringup-plan.md`](../docs/phase2-hardware-bringup-plan.md)): the tracker exposes every peripheral through a bench console, and the gateway is the framed radio modem of spec section 6.
+The tracker runs the Phase 3 tracker firmware ([`docs/phase3-tracker-firmware-plan.md`](../docs/phase3-tracker-firmware-plan.md)): every behavior of spec section 9 lives in the portable core `tracker/core/` ([decision 0032](../docs/decisions/0032-portable-core.md)), and `tracker/main/` holds the ESP-IDF tasks and drivers around it.
+The gateway still runs the Phase 2 framed radio modem of spec section 6 ([`docs/phase2-hardware-bringup-plan.md`](../docs/phase2-hardware-bringup-plan.md)).
 Pins live only in each project's `main/pin_config.h`; [decision 0021](../docs/decisions/0021-pin-assignments.md) explains every pin and how to debug it.
 
 ## Stack
@@ -29,9 +30,15 @@ CI builds both projects in the `firmware` job of `.github/workflows/ci.yml`, ins
 | Change configuration | `idf.py -C <project> menuconfig`, then copy the reviewed options into `sdkconfig.defaults` |
 | Remove build output | `idf.py -C <project> fullclean` |
 | Host tests: configure and build (from the repository root) | `cmake -S firmware/common/test -B build/host-tests -G Ninja && cmake --build build/host-tests` |
-| Host tests: run (from the repository root) | `ctest --test-dir build/host-tests -R '^p2_' --output-on-failure` |
+| Host tests: run (from the repository root) | `ctest --test-dir build/host-tests -R '^p[23]_' --output-on-failure` |
+| Host tests: Phase 3 only | `ctest --test-dir build/host-tests -R '^p3_' --output-on-failure` |
+| Host test coverage (from the repository root; fails below 90% of lines) | `cmake -S firmware/common/test -B build/host-coverage -G Ninja -DFL_COVERAGE=ON -DFL_SANITIZE=OFF && cmake --build build/host-coverage && ctest --test-dir build/host-coverage -R '^p[23]_' && uvx gcovr@8.3 --root . --filter firmware/common/src/ --filter firmware/tracker/core/src/ --fail-under-line 90 --print-summary build/host-coverage` |
+| Regenerate `protocol/test-vectors/tracker-log-sample.csv` after changing the log format | `cmake --build build/host-tests --target tracker_log_sample` (from the repository root) |
+| Tracker bench image (bench console on) | `idf.py -C tracker -B tracker/build-bench -D SDKCONFIG=build-bench/sdkconfig -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.bench" build`, then add `-p <port> flash monitor` |
+| Check the field image has no bench console | `tools/ci/check_field_build.sh` after a field build (from the repository root, with ESP-IDF loaded) |
+| Crypto vector app (board side of `crypto_vectors.py`) | `idf.py -C common/test_apps/crypto_vectors -p <port> flash` |
 | Regenerate `common/include/fl/constants.h` after changing `protocol/constants.json` | `uv run python -m fireteam_link.protocol.c_header` (from `commandpost/`) |
-| Tracker bench console (`fl>` prompt) | `idf.py -C tracker -p <port> monitor`, then `help`; commands are listed in [`tools/bench/README.md`](../tools/bench/README.md) |
+| Tracker bench console (`fl>` prompt, bench image only) | `idf.py -C tracker -B tracker/build-bench -p <port> monitor`, then `help`; commands are listed in [`tools/bench/README.md`](../tools/bench/README.md) |
 | Bench checks | Scripts in [`tools/bench/`](../tools/bench/README.md), for example `uv run --project commandpost python tools/bench/smoke.py --tracker <port> --gateway <port> --operator <name>` |
 
 - The target comes from `CONFIG_IDF_TARGET="esp32s3"` in each project's `sdkconfig.defaults`, so `idf.py set-target` is not needed.
@@ -39,14 +46,20 @@ CI builds both projects in the `firmware` job of `.github/workflows/ci.yml`, ins
   The generated `sdkconfig`, `build/`, and `managed_components/` are git-ignored.
 - Pin component versions in `main/idf_component.yml` and commit the `dependencies.lock` file the build generates, so builds stay reproducible.
 - `common/` and `components/` are added to both projects through `EXTRA_COMPONENT_DIRS` in their top-level `CMakeLists.txt`; `common/` builds as an ESP-IDF component under `idf.py` and as a static library for the host tests ([decision 0022](../docs/decisions/0022-firmware-structure-and-host-tests.md)).
-- Host tests are Unity suites named `p2_*` in `common/test/`, built with AddressSanitizer, UndefinedBehaviorSanitizer, and every warning as an error; CI runs them in the Firmware host tests job.
-  Each case names its requirement and decisions (`FL_TEST(fn, "P2-Rxx", "nnnn")`), and with `FL_TEST_RESULTS_DIR` set the suites write JSON lines results that `tools/test-report/` reads.
+- Host tests are Unity suites named `p2_*` and `p3_*` in `common/test/` and `tracker/core/test/`, built with AddressSanitizer, UndefinedBehaviorSanitizer, and every warning as an error; CI runs them and the coverage floor in the Firmware host tests job ([decision 0033](../docs/decisions/0033-host-test-toolchain.md)).
+  Each case names its requirement and decisions (`FL_TEST(fn, "P3-Rxx", "nnnn")`), and with `FL_TEST_RESULTS_DIR` set the suites write JSON lines results that `tools/test-report/` reads.
+  Register every new suite in `common/test/CMakeLists.txt`; `commandpost/tests/firmware/test_host_tests.py` fails if one is missing.
+- The tracker core (`tracker/core/`) is plain C with no ESP-IDF header; it reaches the board only through `fl_ports_t`, takes the time as an argument, and hands out packets through `fl_core_next_tx` ([decision 0032](../docs/decisions/0032-portable-core.md)).
+  Man-down detector traces live in `tracker/core/test/traces/`; every CSV there is replayed by `p3_man_down_detector`.
+- The bench console exists only in the bench image (`CONFIG_FL_BENCH_CONSOLE`, set by `tracker/sdkconfig.bench`); the field image leaves `console.c` out, and CI checks it with `tools/ci/check_field_build.sh` ([decision 0042](../docs/decisions/0042-bench-build-and-gate.md)).
+- `protocol/test-vectors/tracker-log-sample.csv` is written by the core on the host; never edit it by hand, and the CTest `p3_log_sample` fails if it is out of date ([decision 0041](../docs/decisions/0041-littlefs-log.md)).
+- `common/test_apps/crypto_vectors/` is a small ESP-IDF app that runs the shared AES-GCM code on the board's AES peripheral for `tools/bench/crypto_vectors.py` ([decision 0035](../docs/decisions/0035-aes-gcm-mbedtls.md)); CI builds it next to the two projects.
 - `common/include/fl/constants.h` is generated; never edit it by hand, and CI fails if it is out of date.
 - Both projects run the FreeRTOS tick at 1,000 Hz, which RadioLib's ESP-IDF HAL requires ([decision 0028](../docs/decisions/0028-radio.md)); keep `CONFIG_FREERTOS_HZ=1000`.
 - The gateway's front end depends on the board revision: choose V4.3 (default) or V4.2 under "Fireteam Link gateway" in `idf.py -C gateway menuconfig`, and check the `"revision"` in its boot record.
 - The SX1262 output power is `CONFIG_FL_RADIO_CHIP_POWER_DBM` on each board; it is set so the antenna port measures 20 dBm, and the calibrated values are recorded in decision 0028.
 - The gateway's USB port carries only frames; its console and boot log are on UART0 (GPIO43 and GPIO44), and its logs reach the Pi as `LOG` frames ([decision 0029](../docs/decisions/0029-gateway-modem.md)).
-- The tracker uses the custom partition table `tracker/partitions.csv`, which includes the read-only `fl_keys` partition of decision 0007.
+- The tracker uses the custom partition table `tracker/partitions.csv`: the read-only `fl_keys` partition of decision 0007, the `fl_state` NVS partition for counters and replay windows ([decision 0037](../docs/decisions/0037-fl-state-partition.md)), and the `fl_log` LittleFS partition for the evaluation log ([decision 0041](../docs/decisions/0041-littlefs-log.md)).
 - Legacy I2C only on the tracker: `espressif/mpu6050` uses ESP-IDF's legacy I2C driver, which aborts at boot if the new `i2c_master` driver is linked too, so every I2C user in the tracker image must use the legacy driver ([decision 0006](../docs/decisions/0006-tracker-interaction.md)).
   Check every new tracker component against this rule; CI runs `tools/ci/check_tracker_i2c.sh` on the tracker ELF after the build.
 - Flash encryption, NVS encryption, and secure boot stay off on every board until the Phase 12 field build ([decision 0007](../docs/decisions/0007-key-provisioning.md)), because enabling them burns eFuses.

@@ -1,0 +1,335 @@
+# Phase 3 requirements for the test report (tools/test-report/).
+#
+# Each requirement is one milestone of docs/plan.md Phase 3. `plan` quotes the milestone and
+# `expect` quotes its Test line. Tests are linked by the pytest marker req("<id>") or, for the
+# firmware's C host tests, by the req field in their JSON lines results; checks by their id.
+# Bench checks re-judge the result files in docs/test-reports/bench/phase-3/ from their raw
+# measurements and report "not run" until a result is recorded (decisions 0031 and 0042).
+
+phase = 3
+title = "Tracker firmware"
+plan = "docs/plan.md#phase-3-tracker-firmware"
+report = "docs/test-reports/phase-3.md"
+pytest_dir = "commandpost"
+pytest_args = ["-m", "phase3"]
+
+# The firmware host tests write one JSON lines file per suite; read only when `check` ran.
+[[native_results]]
+check = "host-tests"
+dir = "build/host-tests/results"
+
+# ---------------------------------------------------------------------------------------------
+# Checks: commands run from `cwd` (relative to the repository root). Exit code 0 passes, 77 means
+# "not run here", anything else fails. A check whose `requires` are missing is reported as not
+# run. `show_output` copies stdout into the report.
+
+[[check]]
+id = "ruff"
+name = "Command post lint"
+cwd = "commandpost"
+command = "uv run ruff check . ../tools"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "ruff-format"
+name = "Command post format"
+cwd = "commandpost"
+command = "uv run ruff format --check . ../tools"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "mypy"
+name = "Command post type check (strict)"
+cwd = "commandpost"
+command = "uv run mypy"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "pytest-all"
+name = "Command post full test suite"
+cwd = "commandpost"
+command = "uv run pytest -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "phase1-suite"
+name = "Phase 1 suite"
+cwd = "commandpost"
+command = "uv run pytest -m phase1 -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "phase2-suite"
+name = "Phase 2 suite"
+cwd = "commandpost"
+command = "uv run pytest -m phase2 -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "decision-records"
+name = "Decision records complete, each verified by a tagged test that exists"
+cwd = "commandpost"
+command = "uv run pytest tests/protocol/test_decisions.py -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "host-tests"
+name = "Firmware host tests (p2_ and p3_ suites, sanitizers on)"
+cwd = "."
+command = "set -o pipefail; rm -rf build/host-tests/results && cmake -S firmware/common/test -B build/host-tests -G Ninja >/dev/null && cmake --build build/host-tests >/dev/null && FL_TEST_RESULTS_DIR=\"$PWD/build/host-tests/results\" ctest --test-dir build/host-tests -R '^p[23]_' --output-on-failure | tail -n 3"
+requires = ["cmd:cmake", "cmd:ninja", "cmd:cc"]
+show_output = true
+
+[[check]]
+id = "coverage"
+name = "Host test line coverage of firmware/common and firmware/tracker/core (at least 90%)"
+cwd = "."
+command = "set -o pipefail; cmake -S firmware/common/test -B build/host-coverage -G Ninja -DFL_COVERAGE=ON -DFL_SANITIZE=OFF >/dev/null && cmake --build build/host-coverage >/dev/null && find build/host-coverage -name '*.gcda' -delete && ctest --test-dir build/host-coverage -R '^p[23]_' >/dev/null && uvx gcovr@8.3 --root . --filter firmware/common/src/ --filter firmware/tracker/core/src/ --fail-under-line 90 --print-summary build/host-coverage | grep -E '^(lines|branches):'"
+requires = ["cmd:cmake", "cmd:ninja", "cmd:cc", "cmd:uvx"]
+show_output = true
+
+[[check]]
+id = "c-header"
+name = "Firmware constants header matches constants.json"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.protocol.c_header --check"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "encryption-off"
+name = "Flash and NVS encryption off in every development configuration"
+cwd = "."
+command = "python3 tools/ci/check_flash_encryption_off.py"
+requires = ["cmd:python3"]
+
+[[check]]
+id = "firmware-tracker"
+name = "Tracker field image build"
+cwd = "firmware"
+command = ". \"${IDF_PATH:-$HOME/esp/esp-idf}/export.sh\" >/dev/null 2>&1 && idf.py -C tracker build >/dev/null && echo 'tracker built'"
+requires = ["file:${IDF_PATH:-$HOME/esp/esp-idf}/export.sh"]
+
+[[check]]
+id = "firmware-tracker-bench"
+name = "Tracker bench image build"
+cwd = "firmware"
+command = ". \"${IDF_PATH:-$HOME/esp/esp-idf}/export.sh\" >/dev/null 2>&1 && idf.py -C tracker -B tracker/build-bench -D SDKCONFIG=build-bench/sdkconfig -D SDKCONFIG_DEFAULTS='sdkconfig.defaults;sdkconfig.bench' build >/dev/null && echo 'tracker bench image built'"
+requires = ["file:${IDF_PATH:-$HOME/esp/esp-idf}/export.sh"]
+
+[[check]]
+id = "firmware-gateway"
+name = "Gateway firmware build"
+cwd = "firmware"
+command = ". \"${IDF_PATH:-$HOME/esp/esp-idf}/export.sh\" >/dev/null 2>&1 && idf.py -C gateway build >/dev/null && echo 'gateway built'"
+requires = ["file:${IDF_PATH:-$HOME/esp/esp-idf}/export.sh"]
+
+[[check]]
+id = "firmware-crypto-app"
+name = "On-board crypto vector app build"
+cwd = "firmware"
+command = ". \"${IDF_PATH:-$HOME/esp/esp-idf}/export.sh\" >/dev/null 2>&1 && idf.py -C common/test_apps/crypto_vectors build >/dev/null && echo 'crypto vector app built'"
+requires = ["file:${IDF_PATH:-$HOME/esp/esp-idf}/export.sh"]
+
+[[check]]
+id = "tracker-i2c"
+name = "Tracker links only the legacy I2C driver"
+cwd = "."
+command = ". \"${IDF_PATH:-$HOME/esp/esp-idf}/export.sh\" >/dev/null 2>&1 && tools/ci/check_tracker_i2c.sh"
+requires = ["file:${IDF_PATH:-$HOME/esp/esp-idf}/export.sh", "file:firmware/tracker/build/fireteam_tracker.elf"]
+
+[[check]]
+id = "field-build"
+name = "Tracker field image has no bench console"
+cwd = "."
+command = ". \"${IDF_PATH:-$HOME/esp/esp-idf}/export.sh\" >/dev/null 2>&1 && tools/ci/check_field_build.sh"
+requires = ["file:${IDF_PATH:-$HOME/esp/esp-idf}/export.sh", "file:firmware/tracker/build/fireteam_tracker.elf"]
+
+[[check]]
+id = "bench-crypto"
+name = "Bench result: crypto vectors on the hardware AES path"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.bench.verify crypto_vectors"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "bench-reboots"
+name = "Bench result: 20 reboots during live traffic"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.bench.verify reboot_persistence"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "bench-log"
+name = "Bench result: evaluation log copied over USB and loaded"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.bench.verify tracker_log"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "bench-gate"
+name = "Bench result: one hour full-phase run with three trackers"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.bench.verify phase3_gate"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "bench-smoke"
+name = "Bench result: 5 minute smoke test on the Phase 3 firmware"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.bench.verify smoke_phase3"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "ci"
+name = "GitHub Actions CI for this commit"
+cwd = "."
+command = "tools/test-report/ci_status.sh"
+requires = ["cmd:gh", "cmd:git"]
+
+# ---------------------------------------------------------------------------------------------
+# Requirements
+
+[[requirement]]
+id = "P3-R01"
+area = "Shared code and vectors"
+plan = "Shared protocol and AES-GCM code in `firmware/common/` passes the shared test vectors."
+expect = "Host tests consume every packet, framing, crypto, nonce, replay window, and message ID vector in `protocol/test-vectors/`. The crypto vectors also run on the board to prove the hardware AES path gives identical results."
+decisions = ["0034", "0035"]
+checks = ["host-tests", "c-header", "firmware-crypto-app", "bench-crypto"]
+
+[[requirement]]
+id = "P3-R02"
+area = "Status reports"
+plan = "Tracker sends encrypted status reports with identity, fix, position, speed, battery, motion mode, and status flags."
+expect = "Host tests check that a given tracker state encodes to the matching vector, including no-fix and low-battery states. Bench: the Phase 1 reference decoder on the Pi opens every captured packet and the fields match the tracker's own log."
+decisions = ["0032", "0035"]
+checks = ["host-tests", "firmware-tracker", "bench-gate"]
+
+[[requirement]]
+id = "P3-R03"
+area = "Report cadence"
+plan = "Report cadence follows motion mode (10 s moving, 60 s still) with random jitter."
+expect = "Host tests with a fake clock check both intervals, mode switching in both directions, and that jitter stays inside the decided bounds and is not constant. Bench: a 30 minute log shows interval distributions that match the decision."
+decisions = ["0036"]
+checks = ["host-tests", "firmware-tracker", "bench-gate"]
+
+[[requirement]]
+id = "P3-R04"
+area = "SOS"
+plan = "SOS sends immediately and retries with backoff until acknowledged."
+expect = "Host tests check that SOS transmits on the first scheduler pass after the press, that retry times match the decided backoff, that only an acknowledgment with the matching ID stops retries, and that an acknowledgment with another ID or from another device is ignored."
+decisions = ["0036", "0039"]
+checks = ["host-tests", "firmware-tracker", "bench-gate"]
+
+[[requirement]]
+id = "P3-R05"
+area = "Man-down detector"
+plan = "Man-down detector implements impact, orientation change, and 30 s of stillness, followed by a 15 s buzzer countdown."
+expect = "Host tests replay synthetic and recorded IMU traces: impact alone, impact with orientation change but movement afterward, and the full sequence. Boundary cases check stillness just under and just over 30 s and the countdown just under and just over 15 s."
+decisions = ["0038"]
+checks = ["host-tests", "firmware-tracker", "bench-gate"]
+later = ["Phase 11: the thresholds are tuned on labeled recordings replayed through this detector, and recorded traces join the fixtures."]
+
+[[requirement]]
+id = "P3-R06"
+area = "Cancel, expiry, and the state table"
+plan = "Cancel during the countdown resumes monitoring, and expiry sends a man-down event that retries until acknowledged."
+expect = "Host tests implement every row of the Phase 1 state transition table, including cancel at the start and end of the countdown, rearming after cancel, SOS pressed during a countdown, and the 3 s hold clearing an active SOS or man-down alarm."
+decisions = ["0039"]
+checks = ["host-tests", "firmware-tracker", "bench-gate"]
+
+[[requirement]]
+id = "P3-R07"
+area = "Commands"
+plan = "Tracker accepts each addressed command once, acknowledges repeat attempts, and presents the message to the wearer."
+expect = "Host tests check that a repeated command is acknowledged every time but presented once, that a command for another tracker is not presented, and that a forged or replayed command is ignored."
+decisions = ["0039"]
+checks = ["host-tests", "firmware-tracker", "bench-gate"]
+
+[[requirement]]
+id = "P3-R08"
+area = "Relay"
+plan = "Relay rebroadcasts eligible traffic once in both directions using a seen cache and a hop limit of two, preserving origin and destination."
+expect = "Host tests cover every eligibility rule: a packet seen before is dropped, a packet at the hop limit is dropped, the tracker's own packets are not relayed, origin and destination stay unchanged, and the rate limit holds under a flood."
+decisions = ["0040"]
+checks = ["host-tests", "firmware-tracker", "bench-gate"]
+later = ["Phase 4: the gateway applies the same relay rules and duty-cycle handling."]
+
+[[requirement]]
+id = "P3-R09"
+area = "Security state across restarts"
+plan = "Counters and other security state survive restarts as specified in Phase 1."
+expect = "Host tests simulate a power cut at every step of counter and ID reservation and check that no value is reused. Bench: 20 reboots during live traffic, after which the Pi reference decoder accepts every new packet and sees no reused counter."
+decisions = ["0037"]
+checks = ["host-tests", "firmware-tracker", "bench-reboots"]
+
+[[requirement]]
+id = "P3-R10"
+area = "Evaluation log"
+plan = "Tracker writes local logs suitable for the evaluation in Phase 12."
+expect = "Host tests check the log format, and the Phase 12 analysis loader parses a bench log without errors."
+decisions = ["0041"]
+checks = ["host-tests", "firmware-tracker", "bench-log"]
+later = ["Phase 12: the evaluation computes its metrics from these logs with the same loader."]
+
+[[requirement]]
+id = "P3-R11"
+area = "Unit tests in CI"
+plan = "Firmware unit tests cover the man-down state machine, relay rules, and packet encoding."
+expect = "CI runs every `p3_` host test on each pull request."
+decisions = ["0032", "0033"]
+checks = ["host-tests", "coverage", "ci"]
+
+# ---------------------------------------------------------------------------------------------
+# Gate
+
+[[gate]]
+id = "P3-G1"
+plan = "Full-phase test: three trackers and the gateway run for one hour while a Pi script decodes every packet with the Phase 1 reference decoder and checks cadence, counter monotonicity, and status fields. During the run, scripted steps trigger SOS, man-down with cancel, man-down to expiry, a command to each tracker, and relayed traffic from a tracker forced out of direct range, and each produces the expected packets and acknowledgments. Replaying a captured packet causes no reaction on any tracker."
+checks = ["bench-gate"]
+
+[[gate]]
+id = "P3-G2"
+plan = "Regression: Phase 1 and Phase 2 suites pass, CI is green, and the bench smoke test passes on the Phase 3 firmware."
+checks = ["phase1-suite", "phase2-suite", "ruff", "ruff-format", "mypy", "pytest-all", "host-tests", "encryption-off", "firmware-tracker", "firmware-tracker-bench", "firmware-gateway", "firmware-crypto-app", "tracker-i2c", "field-build", "ci", "bench-smoke"]
+
+[[gate]]
+id = "P3-G3"
+plan = "Decision conformance: the constants conformance test passes for tracker firmware, and every decision-tagged test for the radio, nonce, replay, relay, and message ID decisions passes."
+checks = ["c-header", "host-tests", "pytest-all", "decision-records"]
+
+[[gate]]
+id = "P3-G4"
+plan = "Gate report written to `docs/test-reports/phase-3.md`."
+evidence = "docs/test-reports/phase-3.md"
+
+# ---------------------------------------------------------------------------------------------
+# Departures from the plan, each recorded in its decision record.
+
+[[deviation]]
+requirement = "P3-R11"
+decision = "0032"
+plan = "The core's ports include a monotonic clock and radio transmit."
+implemented = "Every core call takes the time as an argument, and the core hands out packets through fl_core_next_tx and learns their outcome through fl_core_tx_done."
+reason = "The core stays a pure state machine that never blocks or calls back into the radio, and host tests control every deadline exactly."
+
+[[deviation]]
+requirement = "P3-R01"
+decision = "0035"
+plan = "The on-board test app embeds the vectors at build time."
+implemented = "The app answers seal, open, tag, and nonce commands, and tools/bench/crypto_vectors.py sends it every vector from protocol/test-vectors/ and compares the answers."
+reason = "The vectors stay in one place and the image needs no JSON parser or generated table; the board still computes every result."
+
+[[deviation]]
+requirement = "P3-R09"
+decision = "0037"
+plan = "The brownout level is set from the LiPo cut-off measured in Phase 2."
+implemented = "Level 3 (about 2.98 V), provisional until the Phase 2 battery-life result is recorded."
+reason = "The measurement is not recorded yet; level 3 is the highest that a healthy rail under radio load does not trip."
+
+[[deviation]]
+requirement = "P3-R05"
+decision = "0038"
+plan = "Recorded IMU traces from the Phase 2 bench work sit next to the synthetic ones."
+implemented = "The fixtures folder holds three synthetic traces; every CSV added to it is replayed by the same test."
+reason = "No traces were recorded during Phase 2; they join the test as soon as they are added."

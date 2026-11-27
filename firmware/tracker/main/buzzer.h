@@ -9,7 +9,8 @@
 
 esp_err_t buzzer_start(void);
 
-/* Queues a pattern; a repeating pattern plays `repeats` times (at least once). Never blocks. */
+/* Plays a pattern, cutting off whatever is playing. A repeating pattern plays `repeats` times, or
+ * until the next request when `repeats` is 0; FL_BUZZ_COUNT stops the buzzer. Never blocks. */
 void buzzer_play(fl_buzz_pattern_t pattern, uint8_t repeats);
 
 #endif /* BUZZER_H */

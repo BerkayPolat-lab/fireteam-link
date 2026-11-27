@@ -267,6 +267,9 @@ FAILING = [
 ]
 
 
+# The Phase 3 checks have their own tests in test_phase3.py.
+PHASE2_CHECKS = sorted(name for name, spec in criteria.CHECKS.items() if spec.phase == 2)
+
 # The decision record each check's criteria come from.
 DECISION_OF = {
     "gnss": "0023",
@@ -290,7 +293,7 @@ def marked(check: str, *values: Any) -> Any:
     return pytest.param(check, *values, marks=marks)
 
 
-@pytest.mark.parametrize("check", [marked(c) for c in sorted(criteria.CHECKS)])
+@pytest.mark.parametrize("check", [marked(c) for c in PHASE2_CHECKS])
 def test_passing_measurements_pass(check: str) -> None:
     passed, reasons = criteria.CHECKS[check].evaluate(PASSING[check])
     assert passed, reasons
@@ -304,8 +307,8 @@ def test_each_criterion_fails_on_its_own(check: str, path: str, value: Any) -> N
 
 
 def test_every_requirement_and_gate_has_a_check() -> None:
-    assert set(DECISION_OF) == set(criteria.CHECKS)
-    owners = {spec.requirement for spec in criteria.CHECKS.values()}
+    assert set(DECISION_OF) == set(PHASE2_CHECKS)
+    owners = {criteria.CHECKS[c].requirement for c in PHASE2_CHECKS}
     assert owners == {f"P2-R0{i}" for i in range(1, 10)} | {"P2-G1", "P2-G2"}
 
 

@@ -1,6 +1,6 @@
 # Decision records
 
-Each record captures one decision (0001 to 0020 from Phase 1, 0021 to 0031 from Phase 2): the context, the decision, the alternatives considered, the consequences, any departure from the proposal or the plans, and the checks that verify it.
+Each record captures one decision (0001 to 0020 from Phase 1, 0021 to 0031 from Phase 2, 0032 to 0042 from Phase 3): the context, the decision, the alternatives considered, the consequences, any departure from the proposal or the plans, and the checks that verify it.
 The plans in [`docs/`](../) hold the full reasoning, and [`protocol/spec.md`](../../protocol/spec.md) holds the resulting wire and interface rules.
 A record that changes later is superseded by a new record rather than rewritten.
 
@@ -39,6 +39,17 @@ A record that changes later is superseded by a new record rather than rewritten.
 | [0029](0029-gateway-modem.md) | Gateway as a framed modem on native USB | Accepted | [Phase 2 plan B9](../phase2-hardware-bringup-plan.md#b9-gateway-as-a-framed-modem-on-native-usb) | Serial framing (on the hardware) |
 | [0030](0030-health.md) | Health records and watchdogs | Accepted | [Phase 2 plan B10](../phase2-hardware-bringup-plan.md#b10-health-telemetry-and-watchdogs) | None directly; the Phase 2 gate |
 | [0031](0031-bench-scripts.md) | Bench scripts with recorded, re-checked results | Accepted | [Phase 2 plan B11](../phase2-hardware-bringup-plan.md#b11-bench-scripts-with-recorded-results) | None directly; the Phase 2 bench checks |
+| [0032](0032-portable-core.md) | Portable tracker core with injected ports | Accepted | [Phase 3 plan T1](../phase3-tracker-firmware-plan.md#t1-portable-core-with-injected-ports) | None directly; supports every Phase 3 milestone |
+| [0033](0033-host-test-toolchain.md) | Host test toolchain, coverage, and traceability | Accepted | [Phase 3 plan T2](../phase3-tracker-firmware-plan.md#t2-host-test-toolchain-and-traceability) | None directly; the Phase 3 CI milestone |
+| [0034](0034-generated-constants.md) | Generated C constants with compile-time size checks | Accepted | [Phase 3 plan T3](../phase3-tracker-firmware-plan.md#t3-generated-c-constants) | None directly; the Phase 3 conformance gate |
+| [0035](0035-aes-gcm-mbedtls.md) | AES-GCM through Mbed TLS on the host and the board | Accepted | [Phase 3 plan T4](../phase3-tracker-firmware-plan.md#t4-aes-gcm-through-mbed-tls-on-host-and-board) | None directly; the Phase 3 shared code milestone |
+| [0036](0036-radio-owner-and-priority-queue.md) | One radio owner with a priority transmit queue | Accepted | [Phase 3 plan T5](../phase3-tracker-firmware-plan.md#t5-one-radio-owner-with-a-priority-transmit-queue) | Retry and jitter values (on the hardware) |
+| [0037](0037-fl-state-partition.md) | Security state in its own NVS partition | Accepted | [Phase 3 plan T6](../phase3-tracker-firmware-plan.md#t6-security-state-in-its-own-nvs-partition) | Nonce and counter handling across restarts (on the hardware) |
+| [0038](0038-integer-detector.md) | Integer man-down detector driven by sample count | Accepted | [Phase 3 plan T7](../phase3-tracker-firmware-plan.md#t7-integer-man-down-detector-driven-by-sample-count) | Motion thresholds (the detector) |
+| [0039](0039-state-tables.md) | State machines keyed to the spec table, and message presentation | Accepted | [Phase 3 plan T8](../phase3-tracker-firmware-plan.md#t8-state-machines-keyed-to-the-spec-table) | Cancel input, tracker message presentation, man-down rearming behavior (in the firmware) |
+| [0040](0040-relay-by-provisioning.md) | Relay enabled by provisioning | Accepted | [Phase 3 plan T9](../phase3-tracker-firmware-plan.md#t9-relay-enabled-by-provisioning) | None directly; the Phase 3 relay milestone |
+| [0041](0041-littlefs-log.md) | Evaluation log in LittleFS | Accepted | [Phase 3 plan T10](../phase3-tracker-firmware-plan.md#t10-evaluation-log-in-littlefs) | None directly; the Phase 3 local log milestone |
+| [0042](0042-bench-build-and-gate.md) | Bench build and gate harness | Accepted | [Phase 3 plan T11](../phase3-tracker-firmware-plan.md#t11-bench-build-and-gate-harness) | None directly; the Phase 3 gate |
 
 ## Proposal open decisions
 

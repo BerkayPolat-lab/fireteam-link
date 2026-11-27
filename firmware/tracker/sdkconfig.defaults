@@ -18,3 +18,11 @@ CONFIG_ESP_TASK_WDT_INIT=y
 CONFIG_ESP_TASK_WDT_PANIC=y
 CONFIG_ESP_TASK_WDT_TIMEOUT_S=5
 CONFIG_ESP_BROWNOUT_DET=y
+# Decision 0037: the highest level below the 3.3 V rail's dropout, so writes to fl_state stop
+# before the flash supply sags (2.98 V; the levels at and above 3.19 V would trip on a healthy
+# rail under radio load).
+CONFIG_ESP_BROWNOUT_DET_LVL_SEL_3=y
+
+# AES-GCM on the AES peripheral through Mbed TLS (decision 0035).
+CONFIG_MBEDTLS_HARDWARE_AES=y
+CONFIG_MBEDTLS_HARDWARE_GCM=y

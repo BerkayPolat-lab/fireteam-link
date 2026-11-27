@@ -1,12 +1,13 @@
-# Phase 2 bench checks
+# Bench checks
 
-These scripts run the Phase 2 hardware checks and record each result as a JSON file in [`docs/test-reports/bench/phase-2/`](../../docs/test-reports/bench/phase-2/).
+These scripts run the hardware checks of Phase 2 and Phase 3 and record each result as a JSON file in [`docs/test-reports/bench/phase-2/`](../../docs/test-reports/bench/phase-2/) or [`docs/test-reports/bench/phase-3/`](../../docs/test-reports/bench/phase-3/).
 Every result holds the raw measurements, the boards, the firmware commit, the criteria, and the verdict ([decision 0031](../../docs/decisions/0031-bench-scripts.md)).
-`tools/test-report/run.sh 2` judges every result again from its raw measurements, so a mistyped verdict cannot reach the gate report.
+`tools/test-report/run.sh <phase>` judges every result again from its raw measurements, so a mistyped verdict cannot reach the gate report.
 
 ## Setup
 
-1. Flash the bring-up firmware to both boards, following [`firmware/CLAUDE.md`](../../firmware/CLAUDE.md).
+1. Flash the tracker's bench image and the gateway firmware, following [`firmware/CLAUDE.md`](../../firmware/CLAUDE.md).
+   The bench console exists only in the tracker's bench image (`sdkconfig.bench`), never in the field image.
    For a V4.2 gateway, select "V4.2 (GC1109 front end)" under "Fireteam Link gateway" in `idf.py -C gateway menuconfig` first ([decision 0021](../../docs/decisions/0021-pin-assignments.md)).
 2. Fit both antennas before powering either board.
 3. Install the command-post environment once: `uv sync --directory commandpost`.
@@ -22,7 +23,7 @@ Every script needs `--operator <name>`; add `--notes "<text>"` for anything a re
 A script exits `0` when its check passes and `1` when it fails, and saves the result either way.
 Commit the result files with the pull request that reports them.
 
-## Checks
+## Phase 2 checks
 
 | Script | Requirement | Boards | What you do |
 | --- | --- | --- | --- |
@@ -44,11 +45,26 @@ Use a USB data cable with the power line cut (sold as a "USB charge blocker"), s
 Measure conducted power through a fixed attenuator of at least 30 dB into an RF power meter, or a calibrated SDR if no meter is available.
 Send packets with `radio send 20 1000` on the tracker console while measuring, and note the meter's tolerance; the check needs 20 dBm within it ([decision 0028](../../docs/decisions/0028-radio.md)).
 
+## Phase 3 checks
+
+The Phase 3 checks need provisioned trackers: each tracker carries its own key from [`deploy/provisioning/`](../../deploy/provisioning/README.md), never the public vector keys, and the scripts that talk over the air read the keys from the Pi's keystore (`--keystore`, default `/etc/fireteam-link/keystore.json`) with `--net-id <id>`.
+The gateway plays the command post's part: the scripts decode every uplink with the Phase 1 reference, acknowledge SOS and MAN_DOWN, and seal the commands ([decision 0042](../../docs/decisions/0042-bench-build-and-gate.md)).
+
+| Script | Requirement | Boards | What you do |
+| --- | --- | --- | --- |
+| `crypto_vectors.py --tracker PORT` | P3-R01 | A tracker running the crypto vector app (`common/test_apps/crypto_vectors`) | Nothing; the script sends every vector and compares the answers ([decision 0035](../../docs/decisions/0035-aes-gcm-mbedtls.md)) |
+| `reboot_persistence.py --tracker PORT --gateway PORT --net-id ID` | P3-R09 | Tracker, gateway | About an hour; the script reboots the tracker 20 times and replays a command after each ([decision 0037](../../docs/decisions/0037-fl-state-partition.md)) |
+| `tracker_log.py --tracker PORT --out DIR` | P3-R10 | A tracker after some traffic | Nothing; the log files are copied into `DIR` and loaded ([decision 0041](../../docs/decisions/0041-littlefs-log.md)) |
+| `phase3_gate.py --tracker PORT --tracker PORT --tracker PORT --gateway PORT --net-id ID --logs DIR` | P3-G1 | Three trackers, gateway, all still on the bench | One hour; the last tracker named is relay-only, and every event is scripted |
+| `smoke.py --tracker PORT --gateway PORT --phase3` | P3-G2 | Tracker (bench image), gateway | 5 minutes on the Phase 3 firmware |
+
+`phase3_gate.py` keeps every tracker's log in `--logs`; commit them with the result only if the pull request needs them, as they can be large.
+
 ## The tracker's bench console
 
 The tracker's USB port carries a console with the prompt `fl>`.
 Every answer is a record: one line starting with `@` followed by a JSON object whose `"t"` field names it.
-Open it with `idf.py -C tracker -p PORT monitor` from `firmware/`, or any serial terminal at 115200 baud.
+Open it with `idf.py -C tracker -B tracker/build-bench -p PORT monitor` from `firmware/`, or any serial terminal at 115200 baud.
 
 | Command | Answer |
 | --- | --- |
@@ -62,9 +78,22 @@ Open it with `idf.py -C tracker -p PORT monitor` from `firmware/`, or any serial
 | `buzz <sos\|message\|countdown\|error> [repeats]` | Plays a pattern |
 | `radio dump` | The applied FL1 settings, the sync word registers read back, and the last measured airtime |
 | `radio send <count> [interval_ms]` | Sends bench packets |
-| `mode <load\|echo\|idle>` | `load` is the field load and the boot default; `echo` sends back every packet received; `idle` only receives |
+| `mode <load\|echo\|idle>` | Phase 2 bench traffic, sent only when no protocol packet waits: `load` sends the field load's bench packets, `echo` sends back every bench packet received, and `idle` (the boot default) sends none |
 | `inputs` | Button event counts since boot |
 | `health` | One health record ([decision 0030](../../docs/decisions/0030-health.md)) |
+| `btn <sos\|user> <short\|hold>` | Injects a button event through the app task, like a real press |
+| `imu set <ax> <ay> <az> [gx gy gz]` | Replaces live IMU samples with this one (mg and mdps) until `imu live` |
+| `imu impact <mg>` | Injects one sample with this acceleration magnitude, then returns to the set sample |
+| `imu fail` | Makes every IMU read fail until `imu live` |
+| `imu live` | Returns to the real IMU |
+| `relay_only <on\|off>` | Ignores downlinks heard directly, so they must arrive through a relay |
+| `state` | One `state` record: identity, relay setting, SOS and man-down states, counters, windows, and `cmd_highest` |
+| `log ls` | A `log_file` record per file with its size, then one `log_fs` record with the space used and the lines dropped since boot |
+| `log dump` | Every log file as `log_line` records, then `log_end` |
+| `log clear` | Deletes every log file |
+| `log stream <on\|off>` | Echoes every new log line as a `log` record |
+| `display test` | Colour bars and a border, to check the panel's offsets and orientation |
+| `reboot` | Answers `ok`, then restarts the tracker |
 
 The gateway has no console on its USB port: its records arrive inside `LOG` frames, and the scripts read them with `fireteam_link.bench.link.GatewayLink`.
 

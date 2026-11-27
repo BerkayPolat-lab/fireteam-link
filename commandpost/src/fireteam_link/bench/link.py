@@ -29,11 +29,27 @@ class TrackerConsole:
     """The tracker's USB Serial/JTAG console: commands in, `@{...}` records out."""
 
     def __init__(self, port: str, baud: int = 115200) -> None:
+        self.port = port
+        self.baud = baud
         self.serial = serial.serial_for_url(port, baudrate=baud, timeout=0.1)
         self._buffer = b""
 
     def close(self) -> None:
         self.serial.close()
+
+    def reopen(self, seconds: float = 15.0) -> None:
+        """Reconnects after the board restarts, which re-enumerates its USB port."""
+        self.serial.close()
+        deadline = time.monotonic() + seconds
+        while True:
+            try:
+                self.serial = serial.serial_for_url(self.port, baudrate=self.baud, timeout=0.1)
+                self._buffer = b""
+                return
+            except serial.SerialException:
+                if time.monotonic() > deadline:
+                    raise
+                time.sleep(0.25)
 
     def command(self, line: str) -> None:
         self.serial.write(line.encode("ascii") + b"\r\n")

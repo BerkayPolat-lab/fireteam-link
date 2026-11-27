@@ -14,16 +14,17 @@ import sys
 from pathlib import Path
 
 from fireteam_link.bench.criteria import CHECKS
-from fireteam_link.bench.results import RESULTS_DIR, load_result
+from fireteam_link.bench.results import load_result
 
 NOT_RUN = 77
 
 
-def verify(check: str, results_dir: Path) -> tuple[int, str]:
+def verify(check: str, results_dir: Path | None = None) -> tuple[int, str]:
     spec = CHECKS[check]
     result = load_result(check, results_dir)
     if result is None:
-        return NOT_RUN, f"{check}: no result recorded yet (run tools/bench/{check}.py)"
+        script = "smoke.py --phase3" if check == "smoke_phase3" else f"{check}.py"
+        return NOT_RUN, f"{check}: no result recorded yet (run tools/bench/{script})"
     if result.get("check") != check or result.get("requirement") != spec.requirement:
         return 1, f"{check}: result file names {result.get('check')}/{result.get('requirement')}"
     passed, reasons = spec.evaluate(result["measurements"])
@@ -36,9 +37,11 @@ def verify(check: str, results_dir: Path) -> tuple[int, str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Re-check recorded Phase 2 bench results.")
+    parser = argparse.ArgumentParser(description="Re-check recorded bench results.")
     parser.add_argument("checks", nargs="+", choices=sorted(CHECKS))
-    parser.add_argument("--dir", type=Path, default=RESULTS_DIR)
+    parser.add_argument(
+        "--dir", type=Path, default=None, help="results folder (default: the check's phase)"
+    )
     args = parser.parse_args(argv)
     codes = []
     for check in args.checks:

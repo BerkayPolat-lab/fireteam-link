@@ -1,6 +1,8 @@
-# Tracker partition table (deploy/provisioning/README.md, decision 0007).
-# Name,   Type, SubType, Offset,   Size,   Flags
-nvs,      data, nvs,     0x9000,   0x6000,
-phy_init, data, phy,     0xf000,   0x1000,
-factory,  app,  factory, 0x10000,  2M,
-fl_keys,  data, nvs,     0x210000, 0x3000, readonly
+# Tracker partition table (deploy/provisioning/README.md, decisions 0007, 0037, and 0041).
+# Name,   Type, SubType,  Offset,   Size,     Flags
+nvs,      data, nvs,      0x9000,   0x6000,
+phy_init, data, phy,      0xf000,   0x1000,
+factory,  app,  factory,  0x10000,  2M,
+fl_keys,  data, nvs,      0x210000, 0x3000,   readonly
+fl_state, data, nvs,      0x213000, 0x5000,
+fl_log,   data, littlefs, 0x220000, 0x5E0000,

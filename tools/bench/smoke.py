@@ -14,7 +14,13 @@ MINUTES = 5
 def main() -> int:
     p = parser("smoke", tracker=True, gateway=True)
     add_battery_flag(p)
-    return stability_run("smoke", MINUTES, p.parse_args())
+    p.add_argument(
+        "--phase3",
+        action="store_true",
+        help="record the run as P3-G2 (the smoke test on the Phase 3 firmware)",
+    )
+    args = p.parse_args()
+    return stability_run("smoke_phase3" if args.phase3 else "smoke", MINUTES, args)
 
 
 if __name__ == "__main__":

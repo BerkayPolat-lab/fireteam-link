@@ -27,6 +27,7 @@ static bool s_configured;
 static SemaphoreHandle_t s_lock;
 static imu_status_t s_status;
 static TaskHandle_t s_task;
+static imu_listener_t s_listener;
 
 static esp_err_t write_reg(uint8_t reg, uint8_t value)
 {
@@ -102,7 +103,11 @@ static void imu_task(void *arg)
             }
         }
         imu_status_t copy = s_status;
+        imu_listener_t listener = s_listener;
         xSemaphoreGive(s_lock);
+        if (listener != NULL) {
+            listener(err == ESP_OK ? &copy.sample : NULL);
+        }
 
         /* Failures are always reported, so the bench sees the error within one period. */
         if (records_streaming(STREAM_IMU) || (err != ESP_OK && copy.consecutive_failures <= 30)) {
@@ -138,6 +143,13 @@ esp_err_t imu_start(void)
         return ESP_ERR_NO_MEM;
     }
     return ESP_OK;
+}
+
+void imu_set_listener(imu_listener_t listener)
+{
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    s_listener = listener;
+    xSemaphoreGive(s_lock);
 }
 
 TaskHandle_t imu_task_handle(void)
