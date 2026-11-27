@@ -261,7 +261,8 @@ static void test_every_trace_ends_in_its_expected_outcome(void)
             continue;
         }
         char path[512];
-        snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
+        int n = snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
+        TEST_ASSERT_TRUE_MESSAGE(n > 0 && (size_t)n < sizeof(path), e->d_name);
         boot();
         expect_t expect;
         TEST_ASSERT_TRUE(replay_trace(path, &expect) > 0);

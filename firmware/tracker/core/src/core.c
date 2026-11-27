@@ -785,8 +785,8 @@ void fl_core_radio_rx(fl_core_t *c, uint64_t now, const uint8_t *packet, size_t 
         on_event_ack(c, now, &body.u.event_ack);
     } else {
         const fl_command_body_t *cmd = &body.u.command;
-        uint8_t result = new_command ? FL_COMMAND_ACK_RESULTS_ACCEPTED
-                                     : FL_COMMAND_ACK_RESULTS_DUPLICATE;
+        uint8_t result = (uint8_t)(new_command ? FL_COMMAND_ACK_RESULTS_ACCEPTED
+                                               : FL_COMMAND_ACK_RESULTS_DUPLICATE);
         log_line(c, now, true, "cmd", "%u,%u,%u,%d", cmd->cmd_id, cmd->attempt, result, new_command);
         queue_command_ack(c, now, cmd->cmd_id, result);
         if (new_command) {

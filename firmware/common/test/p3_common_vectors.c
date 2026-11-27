@@ -150,9 +150,9 @@ static fl_body_t body_of(uint8_t type, const cJSON *b)
     }
     case FL_MSG_COMMAND_ACK:
         out.u.command_ack.cmd_id = (uint16_t)num(b, "cmd_id");
-        out.u.command_ack.result = strcmp(str(b, "result"), "ACCEPTED") == 0
-                                       ? FL_COMMAND_ACK_RESULTS_ACCEPTED
-                                       : FL_COMMAND_ACK_RESULTS_DUPLICATE;
+        out.u.command_ack.result = (uint8_t)(strcmp(str(b, "result"), "ACCEPTED") == 0
+                                                 ? FL_COMMAND_ACK_RESULTS_ACCEPTED
+                                                 : FL_COMMAND_ACK_RESULTS_DUPLICATE);
         break;
     default:
         TEST_FAIL();

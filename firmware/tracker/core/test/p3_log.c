@@ -37,7 +37,8 @@ static void remove_dir(void)
     char path[96];
     while ((e = readdir(d)) != NULL) {
         if (e->d_name[0] != '.') {
-            snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
+            int n = snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
+            TEST_ASSERT_TRUE(n > 0 && (size_t)n < sizeof(path));
             remove(path);
         }
     }
