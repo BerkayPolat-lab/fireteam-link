@@ -8,9 +8,9 @@ Rerunning the command on the same commit reproduces every result below; only the
 
 | Item | Value |
 | --- | --- |
-| Commit | `63fccaabf1d0` with uncommitted changes |
+| Commit | `60a7b8cac188` |
 | Branch | `feat/phase3-tracker-firmware` |
-| Generated (UTC) | 2026-11-27 15:57 |
+| Generated (UTC) | 2026-11-27 15:58 |
 | Host | Darwin 25.5.0 (arm64) |
 | Python (command post) | Python 3.13.12 |
 | uv | uv 0.13.8 (Homebrew 2026-11-12 aarch64-apple-darwin) |
@@ -413,7 +413,7 @@ Evidence:
 - Test `tests/firmware/test_host_tests.py::test_the_tracker_core_is_portable_c`: 1 passed.
 - Check `host-tests`, firmware host tests (p2_ and p3_ suites, sanitizers on): Pass.
 - Check `coverage`, host test line coverage of firmware/common and firmware/tracker/core (at least 90%): Pass.
-- Check `ci`, github actions ci for this commit: Not run (not run: the working tree has uncommitted changes, so CI cannot have tested it).
+- Check `ci`, github actions ci for this commit: Not run (not run: no CI run for 60a7b8c; push the branch first).
 
 ## Gate details
 
@@ -457,7 +457,7 @@ Evidence:
 - Check `firmware-crypto-app`: Pass.
 - Check `tracker-i2c`: Pass.
 - Check `field-build`: Pass.
-- Check `ci`: Not run (not run: the working tree has uncommitted changes, so CI cannot have tested it).
+- Check `ci`: Not run (not run: no CI run for 60a7b8c; push the branch first).
 - Check `bench-smoke`: Not run (smoke_phase3: no result recorded yet (run tools/bench/smoke.py --phase3)).
 
 ### P3-G3
@@ -531,7 +531,7 @@ Every decision record must be verified by at least one passing test that carries
 | `bench-log` | `uv run python -m fireteam_link.bench.verify tracker_log` | `commandpost` | Not run | tracker_log: no result recorded yet (run tools/bench/tracker_log.py) |
 | `bench-gate` | `uv run python -m fireteam_link.bench.verify phase3_gate` | `commandpost` | Not run | phase3_gate: no result recorded yet (run tools/bench/phase3_gate.py) |
 | `bench-smoke` | `uv run python -m fireteam_link.bench.verify smoke_phase3` | `commandpost` | Not run | smoke_phase3: no result recorded yet (run tools/bench/smoke.py --phase3) |
-| `ci` | `tools/test-report/ci_status.sh` | `.` | Not run | not run: the working tree has uncommitted changes, so CI cannot have tested it |
+| `ci` | `tools/test-report/ci_status.sh` | `.` | Not run | not run: no CI run for 60a7b8c; push the branch first |
 
 ## Measurements
 
@@ -552,7 +552,7 @@ to suppress it.
 
 100% tests passed out of 19
 
-Total Test time (real) =   4.63 sec
+Total Test time (real) =   4.83 sec
 ```
 
 ### Host test line coverage of firmware/common and firmware/tracker/core (at least 90%)
