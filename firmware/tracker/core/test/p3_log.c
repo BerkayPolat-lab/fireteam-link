@@ -3,6 +3,10 @@
  * GNSS fixes, and battery readings, in the format of protocol/tracker-log.md, flushed at once for
  * urgent lines and rotated by size (decision 0041).
  */
+/* mkdtemp and strtok_r are POSIX; glibc hides them under -std=c11 unless asked (macOS shows them
+ * by default, and a strict _POSIX_C_SOURCE would hide mkdtemp there). */
+#define _DEFAULT_SOURCE
+
 #include <dirent.h>
 #include <inttypes.h>
 #include <stdio.h>
