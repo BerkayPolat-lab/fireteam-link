@@ -104,20 +104,24 @@ def test_encryption_check_allows_the_field_build_only(tmp_path: Path) -> None:
 
 
 I2C_CHECK = REPO / "tools/ci/check_tracker_i2c.sh"
+FIELD_CHECK = REPO / "tools/ci/check_field_build.sh"
 
 
-def _run_i2c_check(tmp_path: Path, symbols: str) -> subprocess.CompletedProcess[str]:
-    """Runs the tracker I2C guard with a fake nm that prints the given symbol table."""
+def _run_symbol_check(
+    tmp_path: Path, script: Path, symbols: str, nm_exit: int = 0
+) -> subprocess.CompletedProcess[str]:
+    """Run a build guard against a controlled nm result."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     nm = bin_dir / "xtensa-esp32s3-elf-nm"
-    nm.write_text(f"#!/bin/sh\ncat <<'SYMBOLS'\n{symbols}SYMBOLS\n")
+    nm.write_text(f'#!/bin/sh\ncat "$1.symbols" || exit 1\nexit {nm_exit}\n')
     nm.chmod(0o755)
     elf = tmp_path / "fireteam_tracker.elf"
     elf.write_bytes(b"\x7fELF")
+    elf.with_suffix(".elf.symbols").write_text(symbols)
     env = {"PATH": f"{bin_dir}:/usr/bin:/bin"}
     return subprocess.run(
-        ["bash", str(I2C_CHECK), str(elf)], capture_output=True, text=True, env=env
+        ["bash", str(script), str(elf)], cwd=REPO, capture_output=True, text=True, env=env
     )
 
 
@@ -135,7 +139,7 @@ def _run_i2c_check(tmp_path: Path, symbols: str) -> subprocess.CompletedProcess[
     ids=["legacy_only_weak_ref", "undefined_ref", "new_driver_linked", "new_driver_local"],
 )
 def test_tracker_i2c_guard(tmp_path: Path, symbols: str, code: int) -> None:
-    result = _run_i2c_check(tmp_path, symbols)
+    result = _run_symbol_check(tmp_path, I2C_CHECK, symbols)
     assert result.returncode == code, result.stdout + result.stderr
 
 
@@ -147,3 +151,24 @@ def test_tracker_i2c_guard_needs_a_built_image(tmp_path: Path) -> None:
         ["bash", str(I2C_CHECK), str(tmp_path / "missing.elf")], capture_output=True, text=True
     )
     assert result.returncode == 2
+
+
+@pytest.mark.parametrize("script", [I2C_CHECK, FIELD_CHECK], ids=["i2c", "field"])
+@pytest.mark.parametrize(("symbols", "nm_exit"), [("", 0), ("42000000 T app_main\n", 1)])
+def test_symbol_check_requires_a_readable_table(
+    tmp_path: Path, script: Path, symbols: str, nm_exit: int
+) -> None:
+    result = _run_symbol_check(tmp_path, script, symbols, nm_exit)
+    assert result.returncode == 2
+    assert "symbol table" in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("script", "symbol"), [(I2C_CHECK, "i2c_acquire_bus_handle"), (FIELD_CHECK, "console_start")]
+)
+def test_symbol_check_detects_match_in_large_image(
+    tmp_path: Path, script: Path, symbol: str
+) -> None:
+    symbols = f"42000000 T {symbol}\n" + "42000004 t other_function\n" * 20000
+    result = _run_symbol_check(tmp_path, script, symbols)
+    assert result.returncode == 1

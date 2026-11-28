@@ -9,30 +9,27 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "gnss_bench.h"
-
-// Heltec Wireless Tracker V2 onboard SX1262 (separate from the Pico expansion).
-enum { RADIO_CS = 8, RADIO_CLK = 9, RADIO_MOSI = 10, RADIO_MISO = 11,
-       RADIO_RESET = 12, RADIO_BUSY = 13 };
+#include "pin_config.h"
 
 static esp_err_t read_standby_status(uint8_t *status) {
   const spi_bus_config_t bus = {
-      .sclk_io_num = RADIO_CLK, .mosi_io_num = RADIO_MOSI, .miso_io_num = RADIO_MISO,
+      .sclk_io_num = FL_PIN_LORA_SCK, .mosi_io_num = FL_PIN_LORA_MOSI, .miso_io_num = FL_PIN_LORA_MISO,
       .quadwp_io_num = -1, .quadhd_io_num = -1,
   };
   const spi_device_interface_config_t device = {
-      .spics_io_num = RADIO_CS, .clock_speed_hz = 1000000, .queue_size = 1,
+      .spics_io_num = FL_PIN_LORA_NSS, .clock_speed_hz = 1000000, .queue_size = 1,
   };
   spi_device_handle_t radio;
   ESP_RETURN_ON_ERROR(spi_bus_initialize(SPI2_HOST, &bus, SPI_DMA_DISABLED), "bench", "SPI bus");
   ESP_RETURN_ON_ERROR(spi_bus_add_device(SPI2_HOST, &device, &radio), "bench", "SPI device");
-  ESP_RETURN_ON_ERROR(gpio_set_direction(RADIO_BUSY, GPIO_MODE_INPUT), "bench", "BUSY");
-  ESP_RETURN_ON_ERROR(gpio_set_direction(RADIO_RESET, GPIO_MODE_OUTPUT), "bench", "RESET");
-  ESP_RETURN_ON_ERROR(gpio_set_level(RADIO_RESET, 0), "bench", "assert reset");
+  ESP_RETURN_ON_ERROR(gpio_set_direction(FL_PIN_LORA_BUSY, GPIO_MODE_INPUT), "bench", "BUSY");
+  ESP_RETURN_ON_ERROR(gpio_set_direction(FL_PIN_LORA_RST, GPIO_MODE_OUTPUT), "bench", "RESET");
+  ESP_RETURN_ON_ERROR(gpio_set_level(FL_PIN_LORA_RST, 0), "bench", "assert reset");
   vTaskDelay(pdMS_TO_TICKS(20));
-  ESP_RETURN_ON_ERROR(gpio_set_level(RADIO_RESET, 1), "bench", "release reset");
+  ESP_RETURN_ON_ERROR(gpio_set_level(FL_PIN_LORA_RST, 1), "bench", "release reset");
   vTaskDelay(pdMS_TO_TICKS(20));
   const int64_t deadline_us = esp_timer_get_time() + 1000000;
-  while (gpio_get_level(RADIO_BUSY)) {
+  while (gpio_get_level(FL_PIN_LORA_BUSY)) {
     if (esp_timer_get_time() >= deadline_us) {
       return ESP_ERR_TIMEOUT;
     }

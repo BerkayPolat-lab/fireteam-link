@@ -347,7 +347,10 @@ static void test_positive_packets_seal_and_open(void)
         fl_header_t parsed;
         TEST_ASSERT_EQUAL_INT_MESSAGE(FL_RX_OK, fl_header_parse(expected, (size_t)len, 1, &parsed),
                                       name);
-        TEST_ASSERT_EQUAL_MEMORY_MESSAGE(&h, &parsed, sizeof(h), name);
+        /* Compare the defined wire fields; native structures may contain padding. */
+        uint8_t header_bytes[FL_PACKET_HEADER_LEN];
+        fl_header_encode(&parsed, header_bytes);
+        TEST_ASSERT_EQUAL_MEMORY_MESSAGE(expected, header_bytes, sizeof(header_bytes), name);
         TEST_ASSERT_EQUAL_INT_MESSAGE(FL_RX_OK, fl_check_addressing(&parsed), name);
         uint8_t opened[FL_BODY_MAX];
         size_t olen = 0;
@@ -356,7 +359,9 @@ static void test_positive_packets_seal_and_open(void)
         fl_body_t decoded;
         TEST_ASSERT_EQUAL_INT_MESSAGE(FL_RX_OK, fl_body_decode(h.type, opened, olen, &decoded),
                                       name);
-        TEST_ASSERT_EQUAL_MEMORY_MESSAGE(&b, &decoded, sizeof(b), name);
+        TEST_ASSERT_EQUAL_UINT8_MESSAGE(h.type, decoded.type, name);
+        TEST_ASSERT_EQUAL_size_t_MESSAGE((size_t)plen, fl_body_encode(&decoded, encoded), name);
+        TEST_ASSERT_EQUAL_MEMORY_MESSAGE(plain, encoded, (size_t)plen, name);
         count++;
     }
     TEST_ASSERT_EQUAL_INT(24, count);

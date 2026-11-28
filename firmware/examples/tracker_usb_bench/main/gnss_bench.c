@@ -8,13 +8,14 @@
 #include "driver/uart.h"
 #include "esp_timer.h"
 #include "nmea_status.h"
+#include "pin_config.h"
 
-// GPIO33 receives the UC6580 TX line. Only the receiver side of UART1 is needed.
-enum { GNSS_RX = 33, VEXT_ENABLE = 3, GNSS_UART = UART_NUM_1 };
+// Only the receiver side of UART1 is needed.
+enum { GNSS_UART = UART_NUM_1 };
 
 void gnss_bench_sample(char *reply, size_t capacity, bool acquisition) {
   const uart_config_t config = {
-      .baud_rate = 115200, .data_bits = UART_DATA_8_BITS, .parity = UART_PARITY_DISABLE,
+      .baud_rate = FL_GNSS_BAUD, .data_bits = UART_DATA_8_BITS, .parity = UART_PARITY_DISABLE,
       .stop_bits = UART_STOP_BITS_1, .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,
       .source_clk = UART_SCLK_DEFAULT,
   };
@@ -24,10 +25,10 @@ void gnss_bench_sample(char *reply, size_t capacity, bool acquisition) {
     return;
   }
   err = uart_param_config(GNSS_UART, &config);
-  if (err == ESP_OK) err = uart_set_pin(GNSS_UART, UART_PIN_NO_CHANGE, GNSS_RX,
+  if (err == ESP_OK) err = uart_set_pin(GNSS_UART, UART_PIN_NO_CHANGE, FL_PIN_GNSS_RX,
                                          UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
-  if (err == ESP_OK) err = gpio_set_direction(VEXT_ENABLE, GPIO_MODE_OUTPUT);
-  if (err == ESP_OK) err = gpio_set_level(VEXT_ENABLE, 1);
+  if (err == ESP_OK) err = gpio_set_direction(FL_PIN_VEXT, GPIO_MODE_OUTPUT);
+  if (err == ESP_OK) err = gpio_set_level(FL_PIN_VEXT, 1);
   if (err != ESP_OK) {
     snprintf(reply, capacity, "gnss-bench error=%s\n", esp_err_to_name(err));
     uart_driver_delete(GNSS_UART);
