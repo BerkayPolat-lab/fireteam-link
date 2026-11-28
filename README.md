@@ -30,23 +30,32 @@ Wearable 3 ─┘   (W3 relays via W2)                                       │
 fireteam-link/
 ├── README.md                  This file
 ├── CLAUDE.md                  Guidance for Claude Code sessions; links to each component's CLAUDE.md
-├── .claude/skills/            Project Claude Code skills (pull-request)
+├── .claude/skills/            Project Claude Code skills (pull-request, test-report)
 ├── .github/
 │   ├── pull_request_template.md   Required structure for every PR
-│   └── workflows/ci.yml       CI: firmware builds, command-post checks, dashboard checks
+│   └── workflows/ci.yml       CI: firmware builds and host tests, command-post checks, dashboard checks
 ├── docs/
 │   ├── Fireteam_Link_Implementation_Proposal.pdf   Source of truth
 │   ├── plan.md                Phased implementation plan and progress checklist
-│   └── decisions/             Architecture decision records (resolves the proposal's open decisions)
+│   ├── decisions/             Architecture decision records (resolves the proposal's open decisions)
+│   ├── hardware/              Tracker wiring and pin map
+│   └── test-reports/          Generated phase test reports, their requirements files, bench results
 │
 ├── protocol/                  Shared wire contract between firmware and Pi
+│   ├── spec.md                Protocol specification: packets, framing, radio, timing, MQTT, storage, API
+│   ├── constants.json         Every protocol constant, checked against the spec and the code
+│   ├── mqtt/                  MQTT topic table and JSON Schemas with example payloads
+│   ├── storage/               Reference SQLite schema
+│   ├── api/                   OpenAPI document, WebSocket message schema, synchronization cases
 │   └── test-vectors/          Known-good encoded/encrypted frames used by both C and Python tests
 │
 ├── firmware/                  ESP-IDF projects (C, FreeRTOS)
 │   ├── CLAUDE.md              Firmware build, upload, and test commands
-│   ├── common/                Code shared by tracker and gateway: packet layout, AES-GCM, framing
-│   │   ├── include/
-│   │   └── src/
+│   ├── common/                Portable C shared by tracker and gateway: framing, NMEA, units, debounce
+│   │   ├── include/fl/        Headers, including the generated constants.h
+│   │   ├── src/
+│   │   └── test/              Host tests (Unity, CTest), run in CI
+│   ├── components/            ESP-IDF components shared by both boards: radio (RadioLib), health
 │   ├── tracker/               Heltec Wireless Tracker V2: GNSS, MPU-6050, man-down, SOS, relay
 │   │   ├── CMakeLists.txt
 │   │   ├── sdkconfig.defaults
@@ -61,6 +70,8 @@ fireteam-link/
 │   ├── pyproject.toml         Dependencies and tool config (Ruff, mypy, pytest)
 │   ├── uv.lock                Locked dependency versions
 │   ├── src/fireteam_link/
+│   │   ├── protocol/          Python reference of the wire contract; generates the test vectors
+│   │   ├── bench/             Phase 2 bench tooling: serial links, pass criteria, result files
 │   │   ├── ingest/            Serial I/O, decrypt and validate, replay and duplicate checks, downlink encoding
 │   │   ├── state/             Team state, trails, alert engine (SOS, man-down, comms loss, geofence)
 │   │   ├── outbox/            Command queue, per-recipient delivery, ACK matching, retry with backoff
@@ -95,7 +106,10 @@ fireteam-link/
 │
 └── tools/                     Development utilities
     ├── gnss-replay/           Feed recorded GNSS tracks into the pipeline for indoor testing
-    └── fake-tracker/          Simulated trackers that speak the protocol without hardware
+    ├── fake-tracker/          Simulated trackers that speak the protocol without hardware
+    ├── ci/                    Repository guards run in CI (secret scan, encryption off, tracker I2C)
+    ├── bench/                 Hardware bench checks and the smoke test (Phase 2 onward)
+    └── test-report/           Phase test report generator (run.sh <phase>)
 ```
 
 ## Component ownership

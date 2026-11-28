@@ -1,0 +1,39 @@
+# Fireteam Link broker ACL (decision 0014, plan P1).
+# Generated from protocol/mqtt/topics.json: each user may write exactly the topics its service
+# publishes and read exactly the topics it subscribes to. No # wildcards; + stands for {dev}
+# (decimal tracker ID) or {service}. Installed as /etc/mosquitto/fireteam.acl.
+
+user fl-ingest
+topic write fl/v1/up/status/+
+topic write fl/v1/up/urgent/+
+topic write fl/v1/up/command-ack/+
+topic read fl/v1/down/event-ack/+
+topic read fl/v1/down/command/+
+topic write fl/v1/down/result/+
+topic write fl/v1/notify/commit
+topic write fl/v1/svc/ingest/online
+
+user fl-state
+topic read fl/v1/up/status/+
+topic read fl/v1/up/urgent/+
+topic write fl/v1/down/event-ack/+
+topic read fl/v1/notify/geofences
+topic write fl/v1/notify/commit
+topic write fl/v1/svc/state/online
+
+user fl-outbox
+topic read fl/v1/up/command-ack/+
+topic write fl/v1/down/command/+
+topic read fl/v1/down/result/+
+topic read fl/v1/rpc/outbox/submit
+topic write fl/v1/rpc/reply/api
+topic write fl/v1/notify/commit
+topic write fl/v1/svc/outbox/online
+
+user fl-api
+topic write fl/v1/rpc/outbox/submit
+topic read fl/v1/rpc/reply/api
+topic write fl/v1/notify/geofences
+topic read fl/v1/notify/commit
+topic read fl/v1/svc/+/online
+topic write fl/v1/svc/api/online

@@ -1,0 +1,5 @@
+{
+  "schema": "fl.svc.online/1",
+  "service": "migrate",
+  "online": true
+}

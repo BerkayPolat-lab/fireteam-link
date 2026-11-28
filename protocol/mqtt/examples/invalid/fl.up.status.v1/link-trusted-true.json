@@ -1,0 +1,26 @@
+{
+  "schema": "fl.up.status/1",
+  "msg_key": "2:3:4128",
+  "dev_id": 2,
+  "key_ver": 3,
+  "counter": 4128,
+  "type": "STATUS",
+  "received_at_ms": 1794787255120,
+  "link": {
+    "rssi_dbm_x10": -874,
+    "snr_db_x4": 29,
+    "hop_count": 0,
+    "last_hop": 2,
+    "trusted": true
+  },
+  "body": {
+    "fix_time": 1794787254,
+    "lat_e7": 405000123,
+    "lon_e7": -740000456,
+    "speed_cms": 140,
+    "hdop_x10": 9,
+    "sats": 11,
+    "battery_mv": 4012,
+    "flags": 3
+  }
+}

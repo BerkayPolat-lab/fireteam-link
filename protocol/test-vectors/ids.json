@@ -1,0 +1,325 @@
+{
+  "description": "Logical message IDs (decision 0011): event ID block reservation across restarts and wrap, the Pi's 10-minute recency rule, the tracker's cmd_id window, and the outbox's cmd_id allocation.",
+  "generator": "commandpost: uv run python -m fireteam_link.protocol.vectors",
+  "cases": [
+    {
+      "name": "event_id_blocks_restarts_wrap",
+      "note": "Blocks of 16 reserved in NVS; a background refill when fewer than 4 remain; a restart resumes from the stored mark; IDs wrap from 65535 to 1, skipping 0; a new key_ver restarts at 1.",
+      "steps": [
+        {
+          "op": "boot",
+          "key_ver": 1,
+          "expected_next": 1,
+          "expected_mark": 17
+        },
+        {
+          "op": "take",
+          "count": 5,
+          "expected_ids": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "expected_mark": 17
+        },
+        {
+          "op": "boot",
+          "key_ver": 1,
+          "expected_next": 17,
+          "expected_mark": 33
+        },
+        {
+          "op": "take",
+          "count": 20,
+          "expected_ids": [
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36
+          ],
+          "expected_mark": 49
+        },
+        {
+          "op": "set_stored_mark",
+          "value": 65530
+        },
+        {
+          "op": "boot",
+          "key_ver": 1,
+          "expected_next": 65530,
+          "expected_mark": 11
+        },
+        {
+          "op": "take",
+          "count": 10,
+          "expected_ids": [
+            65530,
+            65531,
+            65532,
+            65533,
+            65534,
+            65535,
+            1,
+            2,
+            3,
+            4
+          ],
+          "expected_mark": 11
+        },
+        {
+          "op": "boot",
+          "key_ver": 2,
+          "expected_next": 1,
+          "expected_mark": 17
+        },
+        {
+          "op": "take",
+          "count": 3,
+          "expected_ids": [
+            1,
+            2,
+            3
+          ],
+          "expected_mark": 17
+        }
+      ]
+    },
+    {
+      "name": "urgent_recency_rule",
+      "horizon_ms": 600000,
+      "copies": [
+        {
+          "note": "first copy",
+          "dev_id": 2,
+          "key_ver": 3,
+          "event_id": 17,
+          "event_type": "SOS",
+          "received_at_ms": 0,
+          "expected": "new_event",
+          "send_event_ack": true
+        },
+        {
+          "note": "retry 2 s later",
+          "dev_id": 2,
+          "key_ver": 3,
+          "event_id": 17,
+          "event_type": "SOS",
+          "received_at_ms": 2000,
+          "expected": "retry",
+          "send_event_ack": true
+        },
+        {
+          "note": "a second copy at the same time",
+          "dev_id": 2,
+          "key_ver": 3,
+          "event_id": 17,
+          "event_type": "SOS",
+          "received_at_ms": 2000,
+          "expected": "retry",
+          "send_event_ack": true
+        },
+        {
+          "note": "just under 10 minutes after the previous copy",
+          "dev_id": 2,
+          "key_ver": 3,
+          "event_id": 17,
+          "event_type": "SOS",
+          "received_at_ms": 601999,
+          "expected": "retry",
+          "send_event_ack": true
+        },
+        {
+          "note": "retries keep extending the horizon",
+          "dev_id": 2,
+          "key_ver": 3,
+          "event_id": 17,
+          "event_type": "SOS",
+          "received_at_ms": 1201999,
+          "expected": "new_event",
+          "send_event_ack": true
+        },
+        {
+          "note": "exactly 10 minutes after the previous copy: new",
+          "dev_id": 2,
+          "key_ver": 3,
+          "event_id": 17,
+          "event_type": "SOS",
+          "received_at_ms": 1801999,
+          "expected": "new_event",
+          "send_event_ack": true
+        },
+        {
+          "note": "another ID from the same tracker",
+          "dev_id": 2,
+          "key_ver": 3,
+          "event_id": 18,
+          "event_type": "MAN_DOWN",
+          "received_at_ms": 5000,
+          "expected": "new_event",
+          "send_event_ack": true
+        },
+        {
+          "note": "the same ID from another tracker",
+          "dev_id": 3,
+          "key_ver": 3,
+          "event_id": 17,
+          "event_type": "SOS",
+          "received_at_ms": 5000,
+          "expected": "new_event",
+          "send_event_ack": true
+        },
+        {
+          "note": "the same ID under a new key_ver",
+          "dev_id": 2,
+          "key_ver": 4,
+          "event_id": 17,
+          "event_type": "SOS",
+          "received_at_ms": 6000,
+          "expected": "new_event",
+          "send_event_ack": true
+        },
+        {
+          "note": "ID 1 after a wrap, first seen",
+          "dev_id": 2,
+          "key_ver": 3,
+          "event_id": 1,
+          "event_type": "SOS",
+          "received_at_ms": 10000,
+          "expected": "new_event",
+          "send_event_ack": true
+        },
+        {
+          "note": "ID 1 reused after the wrap, 10 min later: new",
+          "dev_id": 2,
+          "key_ver": 3,
+          "event_id": 1,
+          "event_type": "SOS",
+          "received_at_ms": 615000,
+          "expected": "new_event",
+          "send_event_ack": true
+        }
+      ]
+    },
+    {
+      "name": "tracker_command_window",
+      "note": "64-entry window over accepted cmd_id values: new IDs are shown and acknowledged with ACCEPTED; repeats and IDs below the window get DUPLICATE and are not shown.",
+      "window": 64,
+      "steps": [
+        {
+          "cmd_id": 1,
+          "expected_result": "ACCEPTED",
+          "show": true
+        },
+        {
+          "cmd_id": 2,
+          "expected_result": "ACCEPTED",
+          "show": true
+        },
+        {
+          "cmd_id": 2,
+          "expected_result": "DUPLICATE",
+          "show": false
+        },
+        {
+          "cmd_id": 4,
+          "expected_result": "ACCEPTED",
+          "show": true
+        },
+        {
+          "cmd_id": 3,
+          "expected_result": "ACCEPTED",
+          "show": true
+        },
+        {
+          "cmd_id": 3,
+          "expected_result": "DUPLICATE",
+          "show": false
+        },
+        {
+          "cmd_id": 70,
+          "expected_result": "ACCEPTED",
+          "show": true
+        },
+        {
+          "cmd_id": 6,
+          "expected_result": "DUPLICATE",
+          "show": false
+        },
+        {
+          "cmd_id": 7,
+          "expected_result": "ACCEPTED",
+          "show": true
+        },
+        {
+          "cmd_id": 6,
+          "expected_result": "DUPLICATE",
+          "show": false
+        },
+        {
+          "cmd_id": 70,
+          "expected_result": "DUPLICATE",
+          "show": false
+        },
+        {
+          "cmd_id": 71,
+          "expected_result": "ACCEPTED",
+          "show": true
+        }
+      ]
+    },
+    {
+      "name": "outbox_cmd_id_allocation",
+      "note": "cmd_id per recipient and key_ver, starting at 1, one per command.",
+      "steps": [
+        {
+          "dev_id": 2,
+          "key_ver": 3,
+          "expected_cmd_id": 1
+        },
+        {
+          "dev_id": 2,
+          "key_ver": 3,
+          "expected_cmd_id": 2
+        },
+        {
+          "dev_id": 1,
+          "key_ver": 1,
+          "expected_cmd_id": 1
+        },
+        {
+          "dev_id": 2,
+          "key_ver": 3,
+          "expected_cmd_id": 3
+        },
+        {
+          "dev_id": 2,
+          "key_ver": 4,
+          "expected_cmd_id": 1
+        },
+        {
+          "dev_id": 1,
+          "key_ver": 1,
+          "expected_cmd_id": 2
+        }
+      ]
+    }
+  ]
+}

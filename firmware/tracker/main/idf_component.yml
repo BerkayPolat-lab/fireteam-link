@@ -1,0 +1,6 @@
+# Pinned exactly so every build uses reviewed releases.
+dependencies:
+  # Decision 0006 requires this driver on the legacy I2C bus.
+  espressif/mpu6050: "==1.2.0"
+  # The evaluation log on the fl_log partition (decision 0041).
+  joltwallet/littlefs: "==1.22.3"

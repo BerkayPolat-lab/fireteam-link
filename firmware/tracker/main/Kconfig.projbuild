@@ -1,0 +1,59 @@
+menu "Fireteam Link tracker"
+
+config FL_RADIO_CHIP_POWER_DBM
+    int "SX1262 output power (dBm)"
+    range -9 22
+    default 9
+    help
+        Power set on the SX1262 itself. The KCT8103L front end adds its gain, so this is lower
+        than the 20 dBm decided for the antenna port (decision 0004). The default assumes about
+        11 dB of gain; Phase 2 measures the conducted power at the antenna port and records the
+        calibrated value in decision 0028.
+
+config FL_TFT_BL_ACTIVE_HIGH
+    bool "Display backlight is on when its pin is high"
+    default y
+    help
+        Level of GPIO21 (TFT_LED_K) that turns the backlight on. Unverified for the V2; see
+        decision 0021 and correct it here if the bench shows the opposite.
+
+config FL_TFT_X_OFFSET
+    int "Display column offset in landscape"
+    range 0 40
+    default 0
+    help
+        First panel column of the 160x80 window. The Meshtastic V2 variant uses offset 24 on the
+        80-pixel side in portrait, which is the row offset in landscape. If `display test` shows
+        the left or right border missing, adjust this (decision 0021).
+
+config FL_TFT_Y_OFFSET
+    int "Display row offset in landscape"
+    range 0 60
+    default 24
+    help
+        First panel row of the 160x80 window. If `display test` shows the top or bottom border
+        missing or garbage along an edge, try 26 or 28.
+
+config FL_TFT_MADCTL
+    hex "Display memory access control (MADCTL) byte"
+    default 0x68
+    help
+        0x68 is landscape (MV and MX) with BGR colour order. If the text is mirrored try 0xA8,
+        and if red and blue are swapped in `display test` clear bit 0x08.
+
+config FL_TFT_INVERT
+    bool "Invert display colours"
+    default n
+    help
+        The Meshtastic V2 variant runs the panel without inversion. If `display test` shows a
+        white background where the bars should be dark, enable this.
+
+config FL_BENCH_CONSOLE
+    bool "Bench console (bench build only)"
+    default n
+    help
+        The USB console with the Phase 2 bench commands and the Phase 3 injection commands
+        (decision 0042). Enabled only by sdkconfig.bench; CI fails if the field configuration
+        enables it.
+
+endmenu

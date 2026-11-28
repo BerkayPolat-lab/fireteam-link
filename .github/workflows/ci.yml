@@ -13,6 +13,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  guards:
+    name: Repository guards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Decision 0007: no key material in the repository.
+      - name: Secret scan
+        run: python3 tools/ci/secret_scan.py
+
+      # Decision 0007: flash and NVS encryption stay off until the Phase 12 field build.
+      - name: Flash and NVS encryption are off
+        run: python3 tools/ci/check_flash_encryption_off.py
+
   commandpost:
     name: Command post (Python)
     runs-on: ubuntu-latest
@@ -29,14 +43,20 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
+      # ../tools holds the repository's Python scripts (CI guards, test report); they use the
+      # command post's ruff settings.
       - name: Lint
-        run: uv run ruff check .
+        run: uv run ruff check . ../tools
 
       - name: Format
-        run: uv run ruff format --check .
+        run: uv run ruff format --check . ../tools
 
       - name: Type check
         run: uv run mypy
+
+      # Decision 0022: firmware/common/include/fl/constants.h is generated from constants.json.
+      - name: Firmware constants header is current
+        run: uv run python -m fireteam_link.protocol.c_header --check
 
       - name: Test
         run: uv run pytest --cov
@@ -77,6 +97,69 @@ jobs:
       - name: Build
         run: npm run build
 
+  basemap:
+    name: Offline basemap (Chromium)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@18d369b23da25a81e9458561248e1aafff6a70fa # v10.3.1
+        with:
+          working-directory: commandpost
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: dashboard/.nvmrc
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+
+      # The check page is served by the command post's Starlette stack, as on the Pi.
+      - name: Install command post dependencies
+        working-directory: commandpost
+        run: uv sync --locked
+
+      - name: Install dashboard dependencies and Chromium
+        working-directory: dashboard
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      # Decision 0019: the sample basemap renders with every outside request blocked.
+      - name: Offline basemap check
+        working-directory: dashboard
+        run: npm run check:basemap
+
+  firmware-host-tests:
+    name: Firmware host tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@18d369b23da25a81e9458561248e1aafff6a70fa # v10.3.1
+
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install --yes ninja-build
+
+      # Decisions 0022 and 0033: the portable firmware code in firmware/common and the tracker
+      # core in firmware/tracker/core, built for the host with AddressSanitizer and
+      # UndefinedBehaviorSanitizer and every warning an error.
+      - name: Build
+        run: |
+          cmake -S firmware/common/test -B build/host-tests -G Ninja
+          cmake --build build/host-tests
+
+      - name: Test
+        run: ctest --test-dir build/host-tests -R '^p[23]_' --output-on-failure
+
+      # P3-R11: at least 90% line coverage of the host-tested firmware code.
+      - name: Coverage
+        run: |
+          cmake -S firmware/common/test -B build/host-coverage -G Ninja -DFL_COVERAGE=ON -DFL_SANITIZE=OFF
+          cmake --build build/host-coverage
+          ctest --test-dir build/host-coverage -R '^p[23]_' --output-on-failure
+          uvx gcovr@8.3 --root . --filter firmware/common/src/ --filter firmware/tracker/core/src/ \
+            --fail-under-line 90 --print-summary build/host-coverage
+
   firmware:
     name: Firmware (${{ matrix.project }})
     runs-on: ubuntu-latest
@@ -85,7 +168,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [tracker, gateway, examples/tracker_usb_bench]
+        project: [tracker, gateway, common/test_apps/crypto_vectors, examples/tracker_usb_bench]
     defaults:
       run:
         shell: bash
@@ -99,6 +182,37 @@ jobs:
         run: |
           . "$IDF_PATH/export.sh"
           idf.py -C ${{ matrix.project }} build
+
+      # Repeats the check on the sdkconfig the build generated from sdkconfig.defaults.
+      - name: Flash and NVS encryption are off in the generated configuration
+        working-directory: .
+        run: python3 tools/ci/check_flash_encryption_off.py
+
+      # Decision 0006: the tracker links only the legacy I2C driver used by espressif/mpu6050.
+      - name: Tracker links only the legacy I2C driver
+        if: matrix.project == 'tracker'
+        working-directory: .
+        run: |
+          . "$IDF_PATH/export.sh"
+          tools/ci/check_tracker_i2c.sh
+
+      # Decision 0042: the field image has no bench console.
+      - name: Tracker field image has no bench console
+        if: matrix.project == 'tracker'
+        working-directory: .
+        run: |
+          . "$IDF_PATH/export.sh"
+          tools/ci/check_field_build.sh
+
+      # Decision 0042: the bench image (sdkconfig.bench on top of the defaults) still builds and
+      # also links only the legacy I2C driver.
+      - name: Build the tracker bench image
+        if: matrix.project == 'tracker'
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py -C tracker -B tracker/build-bench -D SDKCONFIG=build-bench/sdkconfig \
+            -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.bench" build
+          ../tools/ci/check_tracker_i2c.sh tracker/build-bench/fireteam_tracker.elf
 
       - name: Test GNSS status decoder on host
         if: matrix.project == 'examples/tracker_usb_bench'

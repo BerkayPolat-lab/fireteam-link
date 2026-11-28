@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireteam-link.local/protocol/api/live.schema.json",
+  "title": "Fireteam Link live WebSocket messages (WS /api/v1/live)",
+  "description": "Decision 0016, plan P3. One JSON text frame per message. The client sends subscribe once after opening; the server sends change, heartbeat, health, and resync. Close codes: 4401 no valid session, 4409 replaced by a newer connection. Rules and cases: sync-cases.md.",
+  "oneOf": [
+    { "$ref": "#/$defs/subscribe" },
+    { "$ref": "#/$defs/change" },
+    { "$ref": "#/$defs/heartbeat" },
+    { "$ref": "#/$defs/health" },
+    { "$ref": "#/$defs/resync" }
+  ],
+  "$defs": {
+    "seq": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "epoch_ms": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "subscribe": {
+      "description": "Client to server: send every change with seq > after_seq, then live changes.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "after_seq"],
+      "properties": {
+        "type": { "const": "subscribe" },
+        "after_seq": { "$ref": "#/$defs/seq" }
+      }
+    },
+    "change": {
+      "description": "Server to client: one committed change. For op upsert, data is the entity's full state, valid against the openapi.yaml component that x-fl-data-schemas names for the entity, the same shape as in the snapshot. For op delete, data carries at least the entity's key fields.",
+      "x-fl-data-schemas": {
+        "device": "Device",
+        "tracker": "Tracker",
+        "trail_point": "TrailPointChange",
+        "alert": "Alert",
+        "geofence": "Geofence",
+        "message": "Message",
+        "delivery": "Delivery",
+        "gateway": "Gateway"
+      },
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "seq", "committed_at_ms", "entity", "key", "op", "data"],
+      "properties": {
+        "type": { "const": "change" },
+        "seq": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "committed_at_ms": { "$ref": "#/$defs/epoch_ms" },
+        "entity": {
+          "enum": [
+            "device",
+            "tracker",
+            "trail_point",
+            "alert",
+            "geofence",
+            "message",
+            "delivery",
+            "gateway"
+          ]
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Entity key within its entity type: dev_id, alert_id, geofence_id, message_id, delivery_id, \"{dev_id}:{fix_time}\" for trail points, \"gateway\" for the gateway."
+        },
+        "op": { "enum": ["upsert", "delete"] },
+        "data": { "type": "object" }
+      }
+    },
+    "heartbeat": {
+      "description": "Server to client every 10 s; seq is the newest committed change.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "seq", "server_time_ms"],
+      "properties": {
+        "type": { "const": "heartbeat" },
+        "seq": { "$ref": "#/$defs/seq" },
+        "server_time_ms": { "$ref": "#/$defs/epoch_ms" }
+      }
+    },
+    "health": {
+      "description": "Server to client on presence changes; not part of the change log.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "services", "gateway", "clock_skew_s"],
+      "properties": {
+        "type": { "const": "health" },
+        "services": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ingest", "state", "outbox", "api"],
+          "properties": {
+            "ingest": { "type": "boolean" },
+            "state": { "type": "boolean" },
+            "outbox": { "type": "boolean" },
+            "api": { "type": "boolean" }
+          }
+        },
+        "gateway": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["connected", "radio_profile"],
+          "properties": {
+            "connected": { "type": "boolean" },
+            "radio_profile": { "type": ["string", "null"] }
+          }
+        },
+        "clock_skew_s": { "type": ["number", "null"] }
+      }
+    },
+    "resync": {
+      "description": "Server to client: load a new snapshot; the server then closes. lagging: more than 500 changes behind. after_seq_expired: after_seq is older than the oldest retained change. after_seq_ahead: after_seq is newer than the newest change, for example after a mission archive started a fresh database.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "reason"],
+      "properties": {
+        "type": { "const": "resync" },
+        "reason": { "enum": ["lagging", "after_seq_expired", "after_seq_ahead"] }
+      }
+    }
+  }
+}

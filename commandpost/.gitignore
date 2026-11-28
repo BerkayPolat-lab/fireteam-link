@@ -1,0 +1,2 @@
+# Test outputs quoted in reports (for example the retention estimate)
+.pytest-artifacts/

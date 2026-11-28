@@ -3,6 +3,8 @@
 .vscode/*
 !.vscode/extensions.json
 .idea/
+# clangd index
+.cache/
 
 # Secrets and device keys
 .env
@@ -13,6 +15,7 @@ deploy/provisioning/keys/
 
 # ESP-IDF build output, generated configuration, and downloaded components
 firmware/**/build/
+firmware/**/build-bench/
 firmware/**/sdkconfig
 firmware/**/sdkconfig.old
 firmware/**/managed_components/
@@ -38,7 +41,13 @@ htmlcov/
 node_modules/
 dashboard/dist/
 dashboard/coverage/
+dashboard/checks/**/dist/
+dashboard/**/test-results/
+dashboard/**/playwright-report/
 
 # Jupyter and analysis data
 .ipynb_checkpoints/
 analysis/data/raw/
+
+# Test report logs (tools/test-report/)
+/build/

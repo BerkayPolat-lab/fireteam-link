@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireteam-link.local/protocol/mqtt/fl.notify.geofences.v1.schema.json",
+  "title": "A geofence was created, edited, or deleted",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "geofence_id",
+    "version",
+    "op"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fl.notify.geofences/1"
+    },
+    "geofence_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "op": {
+      "enum": [
+        "upsert",
+        "delete"
+      ]
+    }
+  }
+}
