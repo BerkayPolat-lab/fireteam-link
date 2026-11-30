@@ -1,5 +1,6 @@
 """A simulated gateway speaking the serial framing of spec section 6."""
 
+import contextlib
 import random
 from dataclasses import dataclass, field
 
@@ -14,6 +15,7 @@ from fireteam_link.protocol.framing import (
     TxResult,
     encode_frame,
 )
+from fireteam_link.protocol.packet import Malformed
 from fireteam_link.protocol.relay import relayed_copy
 
 
@@ -95,7 +97,9 @@ class FakeGateway:
         src = packet[2] if len(packet) > 2 else 0
         relay = relayed_by if relayed_by is not None else self.relays.get(src)
         if relay is not None:
-            packet = relayed_copy(packet, relay)
+            # A relay drops what fails its header checks; such a packet is heard directly.
+            with contextlib.suppress(Malformed):
+                packet = relayed_copy(packet, relay)
         self._rx_ok += 1
         c = self.config
         rx = RadioRx(c.rssi_dbm_x10, c.snr_db_x4, c.freq_err_hz, self.uptime_ms, packet)

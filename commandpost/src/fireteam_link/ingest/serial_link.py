@@ -95,7 +95,8 @@ class SerialLink:
                         self._on_bytes(bytes(data))
             except (serial.SerialException, OSError, TypeError) as exc:
                 # TypeError: pyserial raises it from a port closed under the reader.
-                log.warning("serial port %s lost: %s", self.url, exc)
+                if not self._stop.is_set():
+                    log.warning("serial port %s lost: %s", self.url, exc)
             self._close()
             self._on_down()
             if not self._stop.is_set():
