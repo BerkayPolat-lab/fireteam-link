@@ -33,6 +33,9 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM", "ASYNC", "PT", "RUF"]
 [tool.mypy]
 strict = true
 files = ["src", "tests"]
+# Test modules are named by path (tests.ingest.conftest), so helpers can be shared by import.
+explicit_package_bases = true
+mypy_path = ["src", "."]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
