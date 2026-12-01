@@ -8,9 +8,9 @@ Rerunning the command on the same commit reproduces every result below; only the
 
 | Item | Value |
 | --- | --- |
-| Commit | `1d623c155073` |
+| Commit | `9cb80b480fdb` |
 | Branch | `codex/phase8-api-storage` |
-| Generated (UTC) | 2026-12-01 18:46 |
+| Generated (UTC) | 2026-12-01 18:53 |
 | Host | Darwin 25.6.0 (arm64) |
 | Python (command post) | Python 3.13.2 |
 | uv | uv 0.13.8 (3d97a6aad 2026-11-12 aarch64-apple-darwin) |
@@ -25,7 +25,7 @@ Rerunning the command on the same commit reproduces every result below; only the
 | Pass | 9 |
 | Incomplete | 2 |
 
-The requirement tests ran 93 test cases.
+The requirement tests ran 96 test cases.
 Pass means every linked test and check passed.
 Incomplete means nothing failed but a linked check could not run on this machine; the check table says why.
 Gap means the plan expects evidence that does not exist.
@@ -40,7 +40,7 @@ Gap means the plan expects evidence that does not exist.
 | [P8-R04](#p8-r04) | FastAPI accepts geofence changes and message submissions and hands commands to the outbox. | 0016, 0018, 0043, 0044 | 43/43 | `ruff`, `ruff-format`, `mypy`, `contract` | Pass |
 | [P8-R05](#p8-r05) | WebSockets push state changes only after the corresponding commit. | 0013, 0016, 0044 | 16/16 | `ruff`, `ruff-format`, `mypy`, `contract` | Pass |
 | [P8-R06](#p8-r06) | Trail retention policy is enforced. | 0020, 0044 | 5/5 | `ruff`, `ruff-format`, `mypy`, `contract` | Pass |
-| [P8-R07](#p8-r07) | API tests cover snapshots, operator actions, and live update ordering. | 0016, 0018 | 19/19 | `ruff`, `ruff-format`, `mypy`, `contract` | Pass |
+| [P8-R07](#p8-r07) | API tests cover snapshots, operator actions, and live update ordering. | 0016, 0018 | 22/22 | `ruff`, `ruff-format`, `mypy`, `contract` | Pass |
 
 ## Gate
 
@@ -246,7 +246,9 @@ Evidence:
 - Test `tests/api/test_auth_config.py::test_recipient_shapes_are_strict`: 6 passed.
 - Test `tests/api/test_auth_config.py::test_retention_command_uses_state_owner`: 1 passed.
 - Test `tests/api/test_failures.py::test_unmatched_rpc_replies_and_unsupported_history_are_ignored`: 1 passed.
+- Test `tests/api/test_http.py::test_large_resource_ids_do_not_overflow_sqlite`: 1 passed.
 - Test `tests/api/test_http.py::test_served_contract_matches_authoritative_document_and_registered_routes`: 1 passed.
+- Test `tests/api/test_http.py::test_tiles_validate_the_single_range_header_contract`: 2 passed.
 - Check `ruff`, command post lint: Pass.
 - Check `ruff-format`, command post format: Pass.
 - Check `mypy`, strict type check: Pass.
@@ -348,6 +350,7 @@ Each departure is recorded with its reason in the decision record.
 | --- | --- | --- | --- | --- |
 | P8-R04 | [0044](../decisions/0044-api-runtime.md) | Valid simple one-ring WGS 84 geofences with area between 100 square metres and 100 square km. | Compute area in a spherical cylindrical equal-area projection; reject antimeridian crossings. | The original contract did not choose an area projection or define longitude discontinuities. |
 | P8-R07 | [0044](../decisions/0044-api-runtime.md) | FastAPI generated OpenAPI matches the authoritative contract. | Serve a checked packaged copy through app.openapi(), and independently test registered routes and real response shapes. | Framework schema generation cannot reproduce all existing component names and WebSocket annotations; the agreed contract stays authoritative. |
+| P8-R07 | [0044](../decisions/0044-api-runtime.md) | The tile operation listed success and range-error responses without a validation-error response. | Return and document 422 when a tile name or Range header fails its published schema. | The API already uses 422 for request validation; the tile operation omitted that response. |
 
 ## Gaps
 
