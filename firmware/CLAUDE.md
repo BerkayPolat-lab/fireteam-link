@@ -78,6 +78,24 @@ Substitute the actual port shown by `python -m serial.tools.list_ports -v`. The 
 
 On the Mac bench, the Rev 2.0 board returned `tracker-bench ESP_OK status=0x2a`. Bits 6–4 were 2 (RC standby). This exercises two-way USB and the onboard SPI command path. An over-the-air link test requires a second radio. [Heltec board schematic](https://resource.heltec.cn/download/Wireless_Tracker_V2/Schematic/HTIT-Tracker-FEM_V2.2.pdf) · [Espressif RAM loader](https://docs.espressif.com/projects/esptool/en/release-v4/esp32s3/esptool/advanced-commands.html)
 
+### Binary USB check
+
+Add `--usb-echo` to exercise payload lengths 0, 1, 31, 64, and 256 bytes.
+The final payload covers every byte value, including the diagnostic's command characters.
+The host verifies the returned length and payload exactly.
+This option is mutually exclusive with GNSS sampling.
+
+```sh
+python ../deploy/bench/check_tracker.py --usb-echo /dev/cu.usbmodem101 examples/tracker_usb_bench/build/tracker_usb_bench.bin
+python -m unittest discover -s ../deploy/bench -p 'test_*.py'
+```
+
+The same status and echo check has been exercised on the Pi-connected WiFi LoRa 32 V4.
+Its SX1262 SPI and reset pins match the tracker header used by this RAM image.
+Pass the gateway's absolute `/dev/serial/by-id/...` path and use only the status or USB echo mode on that board.
+The tracker-specific GNSS commands use different pins from the gateway.
+The example returns to the installed app after each host run.
+
 ### GNSS bench sample
 
 Add `--gnss` to the USB bench command to enable the UC6580 power rail (GPIO3) and read its output on GPIO33 (ESP32 UART1 RX, 115200 baud, 8N1). Over 12 seconds the diagnostic counts all received bytes and RMC sentences with valid checksums. `active` counts status A and `void` counts status V. A nonzero void count with zero active reports is a successful receiver communication check with no reported fix. Zero recognized reports fails the check. The runner restores the installed app after sampling.

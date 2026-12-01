@@ -40,3 +40,26 @@ The single-board tests provide no packet-delivery measurements.
 The across-room test in the [assignment plan](../plan.md#phase-2-hardware-bring-up) requires a second working radio.
 The planned gateway is a Heltec WiFi LoRa 32 V4.
 For a bench substitute, the Waveshare module needs a confirmed matching frequency variant, a compatible host such as a Pico with headers, and working peer firmware.
+
+## November 30, 2026
+
+The gateway was connected to a Raspberry Pi 5 Model B running Debian 12.
+The Wireless Tracker V2 was connected to the Mac.
+The gateway's USB identity was `7C:4F:AD:04:D0:64` and the tracker's was `44:1B:F6:F7:85:A8`.
+
+Both boards returned `tracker-bench ESP_OK status=0x2a` from the shared SPI status diagnostic.
+Both passed binary USB echo for payload lengths 0, 1, 31, 64, and 256 bytes.
+The 256-byte payload contained every byte value and was received unchanged.
+The host checked the echoed length and complete payload on each exchange.
+Both boards returned to their installed applications after the RAM diagnostic.
+
+A separate 12-second GNSS sample on the tracker returned `gnss-bench bytes=6192 active=0 void=11`.
+This verifies receiver communication with no position fix during this sample.
+The two USB transport checks provide no over-the-air delivery measurement.
+
+The binary test exposed extra status requests queued while the host consumed boot logs.
+The host now repeats its status request only after a timeout.
+Ten host tests passed on both computers, including fragmented binary replies after noisy boot logs and rejection of a corrupted echo.
+Complete original flash backups were saved for both boards and verified by size and SHA-256.
+The gateway's factory build metadata selected KCT8103L in Heltec's board definitions from that period.
+That is evidence for selecting the repository's V4.3 configuration, with the physical RF chip still unverified.
