@@ -8,6 +8,8 @@
 #include "freertos/semphr.h"
 
 static SemaphoreHandle_t s_lock;
+/* Shared under s_lock so long state and health records do not consume each caller's stack. */
+static char s_line[1024];
 /* Radio, inputs, and health records stream by default; the 1 Hz and 50 Hz sensor streams are
  * switched on by the bench scripts that need them. */
 static volatile bool s_streaming[STREAM_COUNT] = {
@@ -22,16 +24,20 @@ void records_init(void)
 
 void records_emit(const char *fmt, ...)
 {
-    char line[512];
+    xSemaphoreTake(s_lock, portMAX_DELAY);
     va_list args;
     va_start(args, fmt);
-    int n = vsnprintf(line, sizeof(line), fmt, args);
+    int n = vsnprintf(s_line, sizeof(s_line), fmt, args);
     va_end(args);
     if (n < 0) {
+        xSemaphoreGive(s_lock);
         return;
     }
-    xSemaphoreTake(s_lock, portMAX_DELAY);
-    printf("@{%s}\n", line);
+    if ((size_t)n >= sizeof(s_line)) {
+        fputs("@{\"t\":\"error\",\"what\":\"records\",\"err\":\"record too long\"}\n", stdout);
+    } else {
+        printf("@{%s}\n", s_line);
+    }
     fflush(stdout);
     xSemaphoreGive(s_lock);
 }
