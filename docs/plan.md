@@ -379,19 +379,19 @@ Outbox tests use a fake clock, a bus double that captures downlink requests, and
 
 ## Phase 8: Bus, storage, and API
 
-- [ ] Mosquitto is configured in `deploy/mosquitto/` according to the Phase 1 decisions.
+- [x] Mosquitto is configured in `deploy/mosquitto/` according to the Phase 1 decisions.
   - **Test**: a test starts Mosquitto with the committed configuration and checks that each client can publish and subscribe only where the decision allows, and that QoS and retained messages behave as decided.
-- [ ] Storage layer implements the agreed schema with a migration approach.
+- [x] Storage layer implements the agreed schema with a migration approach.
   - **Test**: migrating an empty database and a database at every earlier schema version with fixture data reaches the latest schema with no data loss, and the result matches the decided schema exactly.
-- [ ] FastAPI serves a team snapshot.
+- [x] FastAPI serves a team snapshot.
   - **Test**: after a seeded scenario, the snapshot matches the state service and validates against the OpenAPI document.
-- [ ] FastAPI accepts geofence changes and message submissions and hands commands to the outbox.
+- [x] FastAPI accepts geofence changes and message submissions and hands commands to the outbox.
   - **Test**: valid requests succeed and reach the state service or outbox, invalid requests (including message text outside printable ASCII) return validation errors, and requests without operator access are refused as decided.
-- [ ] WebSockets push state changes only after the corresponding commit.
+- [x] WebSockets push state changes only after the corresponding commit.
   - **Test**: no update is sent before its commit, a failed transaction sends nothing, sequence numbers strictly increase, and a client that applies the snapshot and then every update ends with a state equal to a fresh snapshot.
-- [ ] Trail retention policy is enforced.
+- [x] Trail retention policy is enforced.
   - **Test**: with a fake clock, trail points older than the policy are removed, and current positions, alerts, and command records are not.
-- [ ] API tests cover snapshots, operator actions, and live update ordering.
+- [x] API tests cover snapshots, operator actions, and live update ordering.
   - **Test**: CI runs `uv run pytest -m phase8`.
 
 ### Phase 8 isolated tests
