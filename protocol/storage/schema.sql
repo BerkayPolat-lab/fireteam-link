@@ -1,4 +1,4 @@
--- Fireteam Link command-post database, reference schema for user_version 1.
+-- Fireteam Link command-post database, reference schema for user_version 2.
 -- Decision 0015 (plan P2); table ownership from decision 0013 (plan P0).
 --
 -- File: /var/lib/fireteam-link/fireteam.db
@@ -16,7 +16,7 @@
 --   * The comment "-- owner: <service>" above each table names its only writer.
 --     The changes table is appended to by every writer and purged by the api.
 
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;
 
 -- ---------------------------------------------------------------------------------------------
 -- ingest
@@ -162,11 +162,12 @@ CREATE TABLE alerts (
     geofence_id         INTEGER REFERENCES geofences(geofence_id),
     fix_time            INTEGER,
     lat_e7              INTEGER,
-    lon_e7              INTEGER,
-    UNIQUE (dev_id, key_ver, event_id)      -- one alert per logical event (S5)
+    lon_e7              INTEGER
 ) STRICT;
 
 CREATE INDEX alerts_active ON alerts (cleared_at_ms) WHERE cleared_at_ms IS NULL;
+CREATE UNIQUE INDEX alerts_active_event ON alerts (dev_id, key_ver, event_id)
+    WHERE cleared_at_ms IS NULL AND event_id IS NOT NULL;
 
 -- owner: state
 CREATE TABLE geofence_membership (

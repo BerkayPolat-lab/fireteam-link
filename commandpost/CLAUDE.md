@@ -70,9 +70,15 @@ CI runs the same checks in the `commandpost` job of `.github/workflows/ci.yml`.
   All API routes except login and health need the session cookie; writes also require JSON and the configured Origin.
   The API uses one database worker, serves the packaged copy of the authoritative OpenAPI contract, and reads committed SQLite rows for snapshots, submission results and WebSocket frames.
   Mosquitto is required for the broker tests; on macOS use `brew install mosquitto`, without starting a permanent broker service.
-  The state-owned trail purger processes all expired rows in batches of 1,000; Phase 6 must call the same helper hourly.
-  Phase 6 is still missing, so full-stack state/geofence evaluation remains an explicit gate dependency even though the API, outbox and fake-tracker integration runs without hardware.
+  The state worker calls the trail purger hourly in batches of 1,000.
+  Pass `--dashboard ../dashboard/dist` to serve the production frontend from the same origin as the API.
 - Broker integration tests need both `mosquitto` and `mosquitto_passwd` installed.
   On Debian 12 or Ubuntu 24.04, `sudo apt-get install mosquitto` supplies both tools.
   `FL_REQUIRE_BROKER=1` makes a missing broker fail the tests and is set by CI.
   The tests start temporary brokers on localhost with disposable credentials and isolated databases.
+
+
+- Run the state worker with `uv run python -m fireteam_link.state --db <database> --mqtt-user fl-state --mqtt-password-file <secret-file>`.
+- Run indoor replay, provisioning and migration checks with `uv run pytest -m phase10`.
+- Start the isolated real-service demo with `uv run python ../tools/gnss-replay/run.py --rebase --offset-trackers` after building the dashboard and installing Mosquitto.
+- Install the systemd services using [the Pi instructions](../deploy/systemd/README.md); Linux CI verifies every unit with `../tools/ci/check_systemd.sh`.

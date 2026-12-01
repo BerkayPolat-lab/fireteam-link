@@ -74,3 +74,7 @@ Use the `test-report` Claude Code skill (`.claude/skills/test-report/SKILL.md`),
 1. Copy `docs/test-reports/requirements/phase-1.toml` to `phase-<n>.toml` and replace the requirements with the phase's milestones from `docs/plan.md`, numbered `P<n>-R01` onward, and its gate items `P<n>-G1` onward.
 2. Mark every test with `pytest.mark.phase<n>`, `pytest.mark.req(...)`, and `pytest.mark.decision(...)` where a decision applies.
 3. Run `tools/test-report/run.sh <n>` and fix every failure and gap the report lists.
+
+
+For phases verified by non-pytest suites, omit `pytest_dir` and set `pytest_required = false` for each requirement verified by a named check.
+Those requirements still need passing checks, or are reported as incomplete when a check could not run.

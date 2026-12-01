@@ -1,7 +1,7 @@
 # Dashboard
 
 Operator UI for Fireteam Link: React, TypeScript, and Vite.
-Leaflet and Leaflet.draw are added with the map milestones in Phase 9 of `docs/plan.md`.
+The map uses Leaflet, local PMTiles, and click-to-place geofence corners.
 
 ## Build, run, and test
 
@@ -27,3 +27,9 @@ CI runs the same checks in the `dashboard` job of `.github/workflows/ci.yml`.
 - `npm run check:basemap` loads the sample basemap in Chromium with every outside request blocked (see `deploy/basemap/README.md`).
   One-time setup: `npx playwright install chromium`; the test server also needs `uv sync` in `commandpost/`.
 - Prettier owns formatting (no semicolons, single quotes, 100 columns); do not hand-format.
+
+- Run `npm run check:demo` to build the production app and test it in Chromium against the real API, broker, state, outbox and fake gateway.
+  Install Mosquitto, uv and Chromium first.
+  The test blocks external requests, takes laptop and narrow-screen screenshots, and restarts the API.
+- Use [the indoor replay instructions](../tools/gnss-replay/README.md) to open an interactive demo.
+- The deployed site and API share an origin. Vite's production build is served by `fireteam_link.api --dashboard <dist-directory>`.

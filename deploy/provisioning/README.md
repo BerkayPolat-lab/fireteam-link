@@ -1,7 +1,7 @@
 # Tracker provisioning
 
 This procedure gives a tracker its identity and AES-128 key and records the same key on the Pi (decision [0007](../../docs/decisions/0007-key-provisioning.md), security plan S1).
-It also specifies the provisioning tool that automates it, which Phase 10 builds.
+Phase 10 includes a provisioning tool for the development firmware.
 Development trackers run with flash and NVS encryption off; the Phase 12 field build changes a few steps, listed in [Field trackers](#field-trackers-phase-12).
 
 ## Rules
@@ -10,7 +10,8 @@ Development trackers run with flash and NVS encryption off; the Phase 12 field b
 - Keys come from the operating system's secure random generator: `secrets.token_bytes(16)`.
 - The tracker gets its key in the read-only `fl_keys` NVS partition; the firmware can read it but not change it.
 - The Pi keeps its copy in `/etc/fireteam-link/keystore.json`, outside the repository.
-- Working files are deleted as soon as the run ends, whether it succeeded or failed.
+- Flash image working files are removed when the run ends.
+  A private pending key record survives a failed USB write so the same key and version can be retried.
 - Nothing in this folder except this README is ever committed.
 
 ## Identity data
@@ -97,7 +98,22 @@ The tool replaces the file atomically: it writes a temporary file in the same fo
 
 ## Provisioning a tracker
 
-The tool runs on the Pi as `uv run python -m fireteam_link.provisioning provision --dev-id 2 --label T2 --net-id 1 --port /dev/ttyACM0` and performs these steps.
+Run the tool on the Pi after installing the ESP-IDF 5.5 tooling and connecting the desired tracker over USB.
+Read the board MAC with the ESP-IDF Python environment using `python -m esptool --chip esp32s3 --port <tracker-port> read_mac`.
+Use the stable USB path for the tracker, separate from the gateway port.
+
+```sh
+sudo /opt/fireteam-link/venv/bin/python -m fireteam_link.provisioning provision \
+  --dev-id 2 --label T2 --net-id 1 --port /dev/serial/by-id/<tracker> \
+  --chip-mac <tracker-mac> --idf-path <esp-idf-directory> --tool-python <idf-python>
+sudo chown fl-ingest:fl-db /etc/fireteam-link/keystore.json
+sudo systemctl restart fireteam-ingest.service
+```
+
+Add `--battery-calibration <gain-ppm> <offset-mv>` if calibrated values were measured.
+Use the same arguments to resume any pending write.
+The development tool verifies the chip MAC, the partition layout, and the written bytes before replacing the keystore.
+The steps below describe the procedure the tool automates.
 
 1. Read the keystore and choose `key_ver`: one more than the device's current value, or `1` for a new device.
 2. Generate the key with `secrets.token_bytes(16)`.
@@ -135,16 +151,18 @@ The tool runs on the Pi as `uv run python -m fireteam_link.provisioning provisio
 6. Add or update the device in the keystore with the same key and `key_ver`, `enabled: true`, and restart the ingest service so it loads the new entry.
 7. Delete the CSV, the partition image, and the read-back copy, and remove the working folder.
 
-The tracker is written before the keystore, so a failed write leaves the old key working on both ends.
+The tracker is written before the active keystore is replaced.
+A partial flash write can make the tracker unavailable until the staged operation is retried.
 
 A tracker showing "State error" has an unusable `fl_state` partition.
 Erase it with `python $IDF_PATH/components/partition_table/parttool.py --port /dev/ttyACM0 erase_partition --partition-name fl_state` and then run every step above, so the device comes back with a new key and a new `key_ver`.
 Never erase `fl_state` without re-keying: the tracker would restart its counters under a key it has already used, and reuse nonces.
-If the keystore update fails after a successful write, the tool retries it; until then the tracker's traffic is rejected as `auth_failed`, which is safe.
+If the keystore update fails after a successful write, rerun the tool with the same arguments; until then the tracker's traffic is rejected as `auth_failed`, which is safe.
 
 ## Revoking a tracker
 
-Run `uv run python -m fireteam_link.provisioning revoke --dev-id 2`, which sets `enabled` to `false` and restarts ingest.
+Run `sudo /opt/fireteam-link/venv/bin/python -m fireteam_link.provisioning revoke --dev-id 2` to set `enabled` to `false`.
+Then restart `fireteam-ingest.service`.
 Ingest then rejects everything from that `src` as `sender_or_direction`, and the outbox refuses to address it.
 A revoked device is never re-enabled with its old key; it comes back only through re-provisioning.
 

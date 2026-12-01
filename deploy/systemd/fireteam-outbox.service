@@ -1,0 +1,20 @@
+[Unit]
+Description=Fireteam Link outbox
+Requires=mosquitto.service fireteam-migrate.service
+After=mosquitto.service fireteam-migrate.service
+PartOf=fireteam.target
+
+[Service]
+Type=simple
+User=fl-outbox
+Group=fl-db
+UMask=0007
+LoadCredential=mqtt:/etc/fireteam-link/mqtt-outbox.secret
+ExecStart=/opt/fireteam-link/venv/bin/python -m fireteam_link.outbox --db /var/lib/fireteam-link/fireteam.db --mqtt-user fl-outbox --mqtt-password-file %d/mqtt
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/fireteam-link
+ProtectHome=yes
+PrivateTmp=yes

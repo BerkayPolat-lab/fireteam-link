@@ -409,20 +409,20 @@ Outbox tests use a fake clock, a bus double that captures downlink requests, and
 
 Dashboard unit and component tests use a mock HTTP server and a fake WebSocket built from the Phase 1 schemas, so they need no Pi services.
 
-- [ ] Dashboard loads the snapshot, applies live updates, and resynchronizes after reconnecting.
+- [x] Dashboard loads the snapshot, applies live updates, and resynchronizes after reconnecting.
   - **Test**: component tests cover a clean load, an applied update, a sequence gap that triggers a fresh snapshot, a duplicate update that is ignored, and a reconnect.
-- [ ] Map shows team markers and trails on an offline basemap.
+- [x] Map shows team markers and trails on an offline basemap.
   - **Test**: component tests check one marker and trail per tracker, and a browser test with external network blocked loads every tile from the local source and makes no outside request.
-- [ ] Tracker status cards show position, fix, battery, motion mode, and last-seen.
+- [x] Tracker status cards show position, fix, battery, motion mode, and last-seen.
   - **Test**: component tests cover no fix, low battery, stale last-seen, and communications loss.
-- [ ] Alert feed shows SOS, man-down, communications-loss, and geofence alerts.
+- [x] Alert feed shows SOS, man-down, communications-loss, and geofence alerts.
   - **Test**: component tests render each alert type, order them as decided, and show each event once when updates repeat.
-- [ ] Operator can draw, edit, and delete geofences.
+- [x] Operator can draw, edit, and delete geofences.
   - **Test**: browser tests draw, edit, and delete a fence, and an invalid shape is refused with a visible message.
-- [ ] Operator can compose a message, select recipients, and see per-recipient delivery status.
+- [x] Operator can compose a message, select recipients, and see per-recipient delivery status.
   - **Test**: component tests walk each recipient through pending, sent, acknowledged, and unconfirmed.
     They also check that typographic look-alikes are converted to ASCII, that any other non-ASCII character blocks sending, and that the counter stops at 48 characters.
-- [ ] Unsaved edits and message drafts stay local until submitted, then the UI shows server-confirmed state.
+- [x] Unsaved edits and message drafts stay local until submitted, then the UI shows server-confirmed state.
   - **Test**: a draft is never shown as server state, a confirmed change replaces the draft, and a server rejection keeps the draft and shows the error.
 - [ ] Dashboard is usable on the leader's expected device and screen size.
   - **Test**: browser tests take screenshots at the decided viewport sizes and check that nothing overflows and controls meet minimum touch target size, followed by a manual check on the actual device.
@@ -447,7 +447,7 @@ Dashboard unit and component tests use a mock HTTP server and a fake WebSocket b
   - **Test**: a tracker is provisioned from a clean checkout following only the documentation, the secret scan stays clean, re-provisioning with a new key version resets counters and IDs on both ends, and a disabled device is rejected by ingest.
 - [ ] Local network and operator access work in the field without internet.
   - **Test**: with the Pi's upstream connection removed, the leader's device joins, loads the dashboard and basemap, and an unauthorized device is refused.
-- [ ] `tools/gnss-replay/` feeds recorded tracks through the full pipeline for indoor testing.
+- [x] `tools/gnss-replay/` feeds recorded tracks through the full pipeline for indoor testing.
   - **Test**: replaying a recorded track twice produces the same trail both times, and the trail matches the recorded points.
 - [ ] Bench test with three trackers shows positions, trails, SOS, man-down, and messages end to end.
   - **Test**: a scripted checklist triggers each feature on each tracker and records the time from trigger to dashboard.

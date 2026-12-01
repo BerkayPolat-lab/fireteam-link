@@ -1,0 +1,130 @@
+phase = 10
+title = "End-to-end integration and deployment"
+plan = "docs/plan.md#phase-10-end-to-end-integration-and-deployment"
+report = "docs/test-reports/phase-10.md"
+pytest_dir = "commandpost"
+pytest_args = ["-m", "phase10"]
+
+[[check]]
+id = "dashboard"
+name = "Dashboard unit tests, lint, types and formatting"
+cwd = "dashboard"
+command = "npm run lint && npm run typecheck && npm run format:check && npm test"
+requires = ["cmd:npm"]
+
+[[check]]
+id = "browser"
+name = "Production dashboard with the real local stack and fake trackers"
+cwd = "dashboard"
+command = "npm run check:demo"
+requires = ["cmd:npm"]
+
+[[check]]
+id = "regression"
+name = "Python regression with required Mosquitto"
+cwd = "commandpost"
+command = "FL_REQUIRE_BROKER=1 uv run pytest -q"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "ci"
+name = "GitHub Actions CI"
+cwd = "."
+command = "tools/test-report/ci_status.sh"
+requires = ["cmd:gh"]
+
+[[check]]
+id = "manual"
+name = "Manual operator laptop and hardware validation"
+cwd = "."
+command = "echo 'Pi, radios and operator laptop are unavailable on this network'; exit 77"
+
+[[check]]
+id = "units"
+name = "Linux systemd unit verification"
+cwd = "."
+command = "tools/ci/check_systemd.sh"
+requires = ["cmd:systemd-analyze"]
+
+[[check]]
+id = "secret"
+name = "Repository secret scan"
+cwd = "."
+command = "python3 tools/ci/secret_scan.py"
+requires = ["cmd:python3"]
+
+[[requirement]]
+id = "P10-R01"
+area = "End-to-end integration and deployment"
+plan = "Pi services run under systemd from `deploy/systemd/` and start in the right order after boot."
+expect = "CI runs `systemd-analyze verify` on every unit. Bench: ten reboots of the Pi leave every service active, started in the decided order, with no failed units."
+checks = ["units", "manual"]
+pytest_required = false
+
+[[requirement]]
+id = "P10-R02"
+area = "End-to-end integration and deployment"
+plan = "Device key provisioning works from `deploy/provisioning/` without committing secrets."
+expect = "a tracker is provisioned from a clean checkout following only the documentation, the secret scan stays clean, re-provisioning with a new key version resets counters and IDs on both ends, and a disabled device is rejected by ingest."
+checks = ["secret", "manual"]
+pytest_required = false
+
+[[requirement]]
+id = "P10-R03"
+area = "End-to-end integration and deployment"
+plan = "Local network and operator access work in the field without internet."
+expect = "with the Pi's upstream connection removed, the leader's device joins, loads the dashboard and basemap, and an unauthorized device is refused."
+checks = ["manual"]
+pytest_required = false
+
+[[requirement]]
+id = "P10-R04"
+area = "End-to-end integration and deployment"
+plan = "`tools/gnss-replay/` feeds recorded tracks through the full pipeline for indoor testing."
+expect = "replaying a recorded track twice produces the same trail both times, and the trail matches the recorded points."
+checks = ["browser"]
+pytest_required = false
+
+[[requirement]]
+id = "P10-R05"
+area = "End-to-end integration and deployment"
+plan = "Bench test with three trackers shows positions, trails, SOS, man-down, and messages end to end."
+expect = "a scripted checklist triggers each feature on each tracker and records the time from trigger to dashboard."
+checks = ["browser", "manual"]
+pytest_required = false
+
+[[requirement]]
+id = "P10-R06"
+area = "End-to-end integration and deployment"
+plan = "Bench test confirms relay delivery when one tracker cannot reach the gateway directly."
+expect = "with one tracker shielded or attenuated, its status, SOS, and an incoming message all arrive through the relay, and the hop metadata shows the relay path."
+checks = ["browser", "manual"]
+pytest_required = false
+
+[[requirement]]
+id = "P10-R07"
+area = "End-to-end integration and deployment"
+plan = "Bench test confirms recovery after restarting the gateway, each Pi service, and a tracker."
+expect = "each component is restarted during live traffic, after which no urgent event is lost, no alert is duplicated, and the dashboard matches a fresh snapshot."
+checks = ["browser", "manual"]
+pytest_required = false
+
+[[gate]]
+id = "P10-G1"
+plan = "Full-phase test: a one hour dress rehearsal on a Pi built from the documentation alone, with three trackers, every feature triggered, relay forced, and every component restarted once, after which the Phase 12 analysis compares tracker logs with command-post records and finds no unexplained gap."
+checks = ["browser", "manual"]
+
+[[gate]]
+id = "P10-G2"
+plan = "Regression: every automated suite from Phase 1 to Phase 9 passes, CI is green, and the bench smoke test passes on the final firmware for both boards."
+checks = ["regression", "dashboard", "ci", "manual"]
+
+[[gate]]
+id = "P10-G3"
+plan = "Decision conformance: every **Verified by** item in every decision record is rerun on the integrated system and passes."
+checks = ["units", "secret", "manual"]
+
+[[gate]]
+id = "P10-G4"
+plan = "Gate report written to `docs/test-reports/phase-10.md`."
+evidence = "docs/test-reports/phase-10.md"

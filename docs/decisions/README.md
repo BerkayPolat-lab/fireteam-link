@@ -1,6 +1,6 @@
 # Decision records
 
-Each record captures one decision (0001 to 0020 from Phase 1, 0021 to 0031 from Phase 2, 0032 to 0042 from Phase 3, 0043 from Phase 7, and 0044 from Phase 8): the context, the decision, the alternatives considered, the consequences, any departure from the proposal or the plans, and the checks that verify it.
+Each record captures one decision (0001 to 0020 from Phase 1, 0021 to 0031 from Phase 2, 0032 to 0042 from Phase 3, 0043 from Phase 7, 0044 from Phase 8, and 0045 from Phases 9 and 10): the context, the decision, the alternatives considered, the consequences, any departure from the proposal or the plans, and the checks that verify it.
 The plans in [`docs/`](../) hold the full reasoning, and [`protocol/spec.md`](../../protocol/spec.md) holds the resulting wire and interface rules.
 A record that changes later is superseded by a new record rather than rewritten.
 
@@ -52,6 +52,7 @@ A record that changes later is superseded by a new record rather than rewritten.
 | [0042](0042-bench-build-and-gate.md) | Bench build and gate harness | Accepted | [Phase 3 plan T11](../phase3-tracker-firmware-plan.md#t11-bench-build-and-gate-harness) | None directly; the Phase 3 gate |
 | [0043](0043-outbox-recovery.md) | Outbox recovery and final acknowledgment window | Accepted | [Phase 7](../plan.md#phase-7-command-outbox) | Command delivery completion and crash recovery |
 | [0044](0044-api-runtime.md) | API runtime and retained change sequence | Accepted | [Phase 8](../plan.md#phase-8-bus-storage-and-api) | API runtime conformance and retention |
+| [0045](0045-demo-deployment.md) | Dashboard and classroom demo deployment | Accepted | [Phase 10](../plan.md#phase-10-end-to-end-integration-and-deployment) | Local demo, deployment and alerts after ID wrap |
 
 ## Proposal open decisions
 

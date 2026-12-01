@@ -1,0 +1,17 @@
+[Unit]
+Description=Fireteam Link database migration
+Before=fireteam-ingest.service fireteam-state.service fireteam-outbox.service fireteam-api.service
+PartOf=fireteam.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=fl-migrate
+Group=fl-db
+UMask=0007
+ExecStart=/opt/fireteam-link/venv/bin/python -m fireteam_link.storage.migrate --db /var/lib/fireteam-link/fireteam.db
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/fireteam-link
+ProtectHome=yes
+PrivateTmp=yes
