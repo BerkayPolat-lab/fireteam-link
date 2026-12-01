@@ -29,7 +29,8 @@ jobs:
 
   commandpost:
     name: Command post (Python)
-    runs-on: ubuntu-latest
+    # The broker fixture reads private temporary files, supported by this LTS runner.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: commandpost
