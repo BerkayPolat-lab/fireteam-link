@@ -353,17 +353,17 @@ State tests feed schema-valid bus messages, recorded from Phase 5, into the stat
 
 Outbox tests use a fake clock, a bus double that captures downlink requests, and a temporary database.
 
-- [ ] Each submitted message creates a delivery record per intended recipient.
+- [x] Each submitted message creates a delivery record per intended recipient.
   - **Test**: a message to three recipients creates three records, and an unknown or empty recipient list is rejected.
-- [ ] Send attempts are recorded and unacknowledged deliveries retry with backoff.
+- [x] Send attempts are recorded and unacknowledged deliveries retry with backoff.
   - **Test**: with a fake clock, attempt times match the decided backoff and jitter bounds, and each attempt is recorded.
-- [ ] Only a matching acknowledgment from the addressed tracker marks its delivery as acknowledged.
+- [x] Only a matching acknowledgment from the addressed tracker marks its delivery as acknowledged.
   - **Test**: acknowledgments from the wrong tracker, with the wrong message ID, or with an old key version are ignored.
-- [ ] Exhausted retries record an unconfirmed delivery, and acknowledged recipients receive no further attempts.
+- [x] Exhausted retries record an unconfirmed delivery, and acknowledged recipients receive no further attempts.
   - **Test**: exhaustion produces exactly one unconfirmed result, and an acknowledgment that arrives between scheduling and sending cancels the send.
-- [ ] Outbox resumes pending deliveries after a restart.
+- [x] Outbox resumes pending deliveries after a restart.
   - **Test**: after a restart, pending deliveries keep their remaining attempts and next send times, and none is sent twice.
-- [ ] Tests cover retry, matching, exhaustion, and restart behavior.
+- [x] Tests cover retry, matching, exhaustion, and restart behavior.
   - **Test**: CI runs `uv run pytest -m phase7`.
 
 ### Phase 7 isolated tests
