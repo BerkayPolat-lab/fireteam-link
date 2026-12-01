@@ -125,6 +125,9 @@ class ApiStore:
         if table not in ("messages", "alerts"):
             raise ValueError("unsupported history table")
         key = "message_id" if table == "messages" else "alert_id"
+        # Every stored SQLite ID is below an unbounded API cursor larger than int64.
+        if before is not None and before > 2**63 - 1:
+            before = None
         rows = self.db.execute(
             f"SELECT * FROM {table} WHERE (? IS NULL OR {key} < ?) ORDER BY {key} DESC LIMIT ?",
             (before, before, limit + 1),
@@ -139,6 +142,8 @@ class ApiStore:
 
     def fence(self, body: GeofenceIn | None, ident: int | None = None) -> tuple[View, int]:
         now = self.clock()
+        if ident is not None and ident > 2**63 - 1:
+            raise NotFound("Unknown geofence")
         with transaction(self.db):
             if (
                 ident is not None

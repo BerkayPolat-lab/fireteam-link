@@ -14,7 +14,7 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Annotated, Any, ParamSpec, TypeVar
 
-from fastapi import FastAPI, Query, Request, Response, WebSocket
+from fastapi import FastAPI, Header, Query, Request, Response, WebSocket
 from fastapi import Path as ApiPath
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
@@ -436,10 +436,21 @@ def create_app(
         return await runtime().fence(None, id)
 
     @app.get("/api/v1/tiles/{name}.pmtiles")
-    async def tiles(name: Annotated[str, ApiPath(pattern=r"^[a-z0-9_-]{1,64}$")]) -> Response:
+    async def tiles(
+        name: Annotated[str, ApiPath(pattern=r"^[a-z0-9_-]{1,64}$")],
+        range_header: Annotated[
+            str | None, Header(alias="Range", pattern=r"^bytes=[0-9]*-[0-9]*$")
+        ] = None,
+    ) -> Response:
         target = config.tiles / f"{name}.pmtiles"
         if not target.is_file() or target.resolve().parent != config.tiles.resolve():
             raise NotFound("Unknown basemap")
+        if range_header == "bytes=-":
+            return problem(
+                416,
+                "An empty byte range is unsatisfiable",
+                headers={"Content-Range": f"bytes */{target.stat().st_size}"},
+            )
         return FileResponse(target, media_type="application/octet-stream")
 
     @app.websocket("/api/v1/live")

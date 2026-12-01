@@ -173,3 +173,10 @@ decision = "0044"
 plan = "FastAPI generated OpenAPI matches the authoritative contract."
 implemented = "Serve a checked packaged copy through app.openapi(), and independently test registered routes and real response shapes."
 reason = "Framework schema generation cannot reproduce all existing component names and WebSocket annotations; the agreed contract stays authoritative."
+
+[[deviation]]
+requirement = "P8-R07"
+decision = "0044"
+plan = "The tile operation listed success and range-error responses without a validation-error response."
+implemented = "Return and document 422 when a tile name or Range header fails its published schema."
+reason = "The API already uses 422 for request validation; the tile operation omitted that response."

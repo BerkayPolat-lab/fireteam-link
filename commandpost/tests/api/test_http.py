@@ -283,6 +283,10 @@ def test_histories_trails_and_tiles_validate_and_paginate(rig: Rig) -> None:
     assert response.status_code == 206
     assert response.content == b"course"
     assert (
+        rig.client.get("/api/v1/tiles/sample.pmtiles", headers={"Range": "bytes=-"}).status_code
+        == 416
+    )
+    assert (
         rig.client.get("/api/v1/tiles/sample.pmtiles", headers={"Range": "bytes=999-"}).status_code
         == 416
     )
@@ -306,3 +310,23 @@ def test_served_contract_matches_authoritative_document_and_registered_routes(ri
         }
         actual = set().union(*(r.methods or set() for r in routes if r.path == path))
         assert actual == expected
+
+
+@pytest.mark.req("P8-R07")
+@pytest.mark.parametrize("range_header", ["bytes=0-1,4-5", "invalid"])
+def test_tiles_validate_the_single_range_header_contract(rig: Rig, range_header: str) -> None:
+    rig.login()
+    (rig.path.parent / "sample.pmtiles").write_bytes(b"course-basemap")
+    response = rig.client.get("/api/v1/tiles/sample.pmtiles", headers={"Range": range_header})
+    assert response.status_code == 422
+    validate("ValidationProblem", response.json())
+
+
+@pytest.mark.req("P8-R07")
+def test_large_resource_ids_do_not_overflow_sqlite(rig: Rig) -> None:
+    rig.login()
+    huge = 10**100
+    response = rig.client.get(f"/api/v1/messages?before_id={huge}")
+    assert response.status_code == 200
+    validate("MessagePage", response.json())
+    assert rig.client.delete(f"/api/v1/geofences/{huge}", headers=HEADERS).status_code == 404

@@ -414,6 +414,8 @@ paths:
               description: For example bytes */371085.
               schema:
                 type: string
+        '422':
+          $ref: '#/components/responses/Unprocessable'
 components:
   securitySchemes:
     sessionCookie:

@@ -27,6 +27,8 @@ The authoritative contract already defines routes, display shapes and access con
 - Match browser origins against an explicit configuration list, without trusting proxy headers.
   Serve the decided security headers and RFC 9457 errors.
   Provision operator credentials through an interactive prompt, exclusive file creation, mode 0600 and fsync.
+- Enforce the published single-byte-range header format for tile requests, using 422 for invalid headers and 416 for unsatisfiable ranges.
+  Handle positive resource IDs beyond SQLite's integer range as unbounded history cursors or nonexistent resources, rather than returning a database error.
 - Validate closed, simple, one-ring WGS 84 polygons with Shapely.
   Calculate square-metre area using a spherical cylindrical equal-area projection with radius 6,371,008.8 m.
   Reject polygons crossing the antimeridian rather than interpreting their longitude discontinuity as a large fence.
@@ -57,6 +59,7 @@ The full Phase 8 gate still requires the Phase 6 state engine, which is not impl
 The original documents did not choose a polygon area projection or specify the antimeridian case.
 The packaged authoritative contract replaces automatic schema generation, with runtime route and response conformance tests.
 The storage schema and version stay unchanged; the sequence fix uses SQLite's existing durable metadata.
+The tile operation now lists 422 for malformed headers, matching the API's existing common validation-error behavior.
 
 ## Verified by
 
