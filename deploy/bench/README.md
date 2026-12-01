@@ -3,7 +3,7 @@
 The Linux Pi hosts two independent USB devices.
 A Pico with male headers carries the Waveshare Pico-LoRa-SX1262 expansion board.
 The ESP development board uses a second USB data cable.
-This bench works on the Pi 3 B+ with its stock Raspbian 11 Python 3.9.
+The USB inventory has been tested on a Pi 3 B+ with Python 3.9 and a Pi 5 Model B with Debian 12 and Python 3.11.
 The command-post package has its own Python 3.13 environment.
 
 ## Physical hookup
@@ -44,6 +44,22 @@ Waveshare Pico-LoRa-SX1262
    The tracker can be connected by itself while the Waveshare module is still unpacked. [Heltec board photos and specifications](https://heltec.org/project/wireless-tracker-v2/)
 
 ## Remote checks
+
+### Pi 5 with one Heltec board
+
+On the Pi 5, the USB bench tools are in `~/fireteam-link/bench`.
+From that directory, run `sh inventory.sh ./esp-usb-port` to check the attached board by its persistent USB identity.
+This command checks that the Linux serial device exists and that the current account can read and write it.
+It returns a nonzero exit status when the device is missing or inaccessible and leaves the serial port closed.
+The `esp-usb-port` symlink was created on this Pi for the board present at setup.
+On another Pi, pass the board's full `/dev/serial/by-id/...` path instead.
+
+The initial Pi 5 inventory is in `pi5-usb-baseline.txt` in the bench directory.
+The ROM identification record in `pi5-esp-identification.txt` shows an ESP32-S3 revision 0.2 with 2 MB embedded PSRAM and 16 MB flash.
+The same USB serial identity was present after the ROM check reset the board.
+The board's printed Heltec revision and the radio have separate identification and test requirements.
+
+### Wireless Tracker V2
 
 For a tracker connected directly to a Mac, use the [tracker USB bench test](../../firmware/CLAUDE.md#heltec-wireless-tracker-v2-usb-bench-test).
 A Pi that sees the tracker can run the same `check_tracker.py` using its bench virtual environment, the ESP32-S3 binary built on the Mac, and the Pi's own USB serial path.
