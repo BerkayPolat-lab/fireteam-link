@@ -64,6 +64,11 @@ Board: Heltec Wireless Tracker V2, ESP32-S3FN8 (8 MB in-package flash, no PSRAM)
 | `FL_PIN_BAT_ADC` | 1 | Battery divider output, ADC1 channel 0 | Analog input | Meshtastic, espboards | High | `bat` reads 0 or a fixed value whatever the supply | `bat` within 50 mV of a meter on the battery pads |
 | `FL_PIN_BAT_ADC_CTRL` | 2 | Connects the battery divider | Pulled up = connected, pulled down = off; never driven | Meshtastic (`ADC_CTRL 2`, `ADC_USE_PULLUP`) | High | `bat` reads near 0 mV (divider never connected), or the battery drains through the divider between readings | `bat` tracks the meter; GPIO2 reads about 3.3 V during a reading and 0 V between readings |
 | `FL_PIN_TFT_BL` | 21 | Display backlight (`TFT_LED_K`) | High = on (assumed, `CONFIG_FL_TFT_BL_ACTIVE_HIGH`) | Meshtastic (`TFT_BL 21`); level not stated there | Low | Backlight lit when it should be off: higher current and shorter battery life; or dark during the 30 s wake | In `mode load` the backlight is off at boot and lights for 30 s every 10 minutes; if inverted, set `FL_TFT_BL_ACTIVE_HIGH=n` in `menuconfig` |
+| `FL_PIN_TFT_CS` | 38 | ST7735S SPI chip select (added in Phase 3) | Low = selected (SPI driver) | Meshtastic (`ST7735_CS 38`, `ST7735_SPI_HOST SPI3_HOST`) | High | The display stays blank or shows noise while everything else works | After boot the display shows the tracker ID, satellites, and battery; `display test` on the bench console fills it with colour bars |
+| `FL_PIN_TFT_RST` | 39 | ST7735S reset (added in Phase 3) | Low = reset | Meshtastic (`ST7735_RESET 39`) | High | Held low: blank display | Same as `TFT_CS` |
+| `FL_PIN_TFT_DC` | 40 | ST7735S data or command select (added in Phase 3) | Low = command, high = data | Meshtastic (`ST7735_RS 40`) | High | Commands read as pixels: noise, or a blank display | Same as `TFT_CS` |
+| `FL_PIN_TFT_SCLK` | 41 | ST7735S SPI clock, on SPI3 (added in Phase 3) | Output | Meshtastic (`ST7735_SCK 41`) | High | Blank display | Same as `TFT_CS` |
+| `FL_PIN_TFT_MOSI` | 42 | ST7735S SPI data (`SDA` on the panel), on SPI3 (added in Phase 3) | Output | Meshtastic (`ST7735_SDA 42`) | High | Blank display or noise | Same as `TFT_CS` |
 | `FL_PIN_USER_BUTTON` | 0 | Onboard user button (cancel, acknowledge) | Low = pressed (internal pull-up) | Meshtastic (`BUTTON_PIN 0`), espboards | High | No `btn` records for the user button | `stream inputs on`, press: `{"t":"btn","button":"user",...}` |
 | `FL_PIN_IMU_SDA` | 15 | MPU-6050 SDA (external) | Open drain, internal pull-up | Chosen | Medium | `imu` gives `"ok":0` and `fault` rises after 25 reads; the WHO_AM_I warning appears at boot | `imu` gives `"ok":1` and `az` near +1000 mg lying flat |
 | `FL_PIN_IMU_SCL` | 16 | MPU-6050 SCL (external) | Open drain, internal pull-up | Chosen | Medium | Same as SDA | Same as SDA |
@@ -115,7 +120,6 @@ These pins are taken by the board or the chip, so no external part goes on them.
 | 18 | Tracker | `LED_POWER` in the Meshtastic variant: drives an on-board LED supply |
 | 19, 20 | Both | Native USB D- and D+: the tracker's console and the gateway's link to the Pi |
 | 26 to 32 | Both | Connected to the in-package flash and PSRAM |
-| 38 to 42 | Tracker | The display: `CS` 38, `RESET` 39, `DC` 40, `SCK` 41, `SDA` 42 |
 | 43, 44 | Both | UART0 TX and RX: the gateway's console and the boot log |
 
 GPIO 0, 3, 45, and 46 are the ESP32-S3's strapping pins.

@@ -36,6 +36,29 @@ static void tone(uint16_t freq_hz)
     ledc_update_duty(BUZZ_MODE, BUZZ_CHANNEL);
 }
 
+/* Plays one request until it ends or a newer request arrives; returns true with the newer one
+ * in `next` if it was interrupted. */
+static bool play(const request_t *req, request_t *next)
+{
+    const fl_buzz_def_t *def = req->pattern < FL_BUZZ_COUNT ? fl_buzz_pattern(req->pattern) : NULL;
+    if (def == NULL) {
+        return false; /* FL_BUZZ_COUNT: stop */
+    }
+    bool forever = def->repeat && req->repeats == 0;
+    unsigned plays = def->repeat && req->repeats > 0 ? req->repeats : 1u;
+    records_emit("\"t\":\"buzz\",\"pattern\":\"%s\",\"plays\":%u", def->name, forever ? 0u : plays);
+    for (unsigned p = 0; forever || p < plays; p++) {
+        for (uint8_t i = 0; i < def->step_count; i++) {
+            tone(def->steps[i].freq_hz);
+            /* Waiting on the queue instead of sleeping lets a stop or a new pattern cut in. */
+            if (xQueueReceive(s_queue, next, pdMS_TO_TICKS(def->steps[i].duration_ms)) == pdTRUE) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 static void buzzer_task(void *arg)
 {
     (void)arg;
@@ -44,17 +67,7 @@ static void buzzer_task(void *arg)
         if (xQueueReceive(s_queue, &req, portMAX_DELAY) != pdTRUE) {
             continue;
         }
-        const fl_buzz_def_t *def = fl_buzz_pattern(req.pattern);
-        if (def == NULL) {
-            continue;
-        }
-        uint8_t plays = def->repeat && req.repeats > 0 ? req.repeats : 1;
-        records_emit("\"t\":\"buzz\",\"pattern\":\"%s\",\"plays\":%u", def->name, plays);
-        for (uint8_t p = 0; p < plays; p++) {
-            for (uint8_t i = 0; i < def->step_count; i++) {
-                tone(def->steps[i].freq_hz);
-                vTaskDelay(pdMS_TO_TICKS(def->steps[i].duration_ms));
-            }
+        while (play(&req, &req)) {
         }
         tone(0);
     }
@@ -89,7 +102,9 @@ esp_err_t buzzer_start(void)
 void buzzer_play(fl_buzz_pattern_t pattern, uint8_t repeats)
 {
     const request_t req = {pattern, repeats};
-    if (s_queue != NULL) {
+    if (s_queue != NULL && xQueueSend(s_queue, &req, 0) != pdTRUE) {
+        /* Full: the newest request wins, so a stop is never lost behind older patterns. */
+        xQueueReset(s_queue);
         xQueueSend(s_queue, &req, 0);
     }
 }

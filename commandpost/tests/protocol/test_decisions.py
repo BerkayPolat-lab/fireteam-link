@@ -15,6 +15,8 @@ REPO = Path(__file__).resolve().parents[3]
 DECISIONS = REPO / "docs/decisions"
 TESTS = Path(__file__).resolve().parents[1]
 HOST_TESTS = REPO / "firmware/common/test"
+CORE_TESTS = REPO / "firmware/tracker/core/test"
+HOST_SUITES = sorted([*HOST_TESTS.glob("p[0-9]_*.c"), *CORE_TESTS.glob("p[0-9]_*.c")])
 RECORDS = sorted(DECISIONS.glob("[0-9][0-9][0-9][0-9]-*.md"))
 SECTIONS = [
     "## Context",
@@ -102,10 +104,17 @@ def test_record_is_verified_by_a_test_marker(record: Path) -> None:
     number = _number(record)
     marker = f'decision("{number}")'
     in_pytest = any(marker in p.read_text() for p in TESTS.rglob("test_*.py"))
+    # A C suite names its decisions in `#define DEC` or per case in FL_TEST(fn, req, "nnnn,...").
     host_tags = (
         tag
-        for p in HOST_TESTS.glob("p2_*.c")
-        for tag in re.findall(r'^#define DEC "([0-9,]+)"', p.read_text(), re.MULTILINE)
+        for p in HOST_SUITES
+        for tag in re.findall(
+            r'^#define DEC "([0-9,]+)"|FL_TEST\(\w+, \S+, "([0-9,]+)"\)',
+            p.read_text(),
+            re.MULTILINE,
+        )
+        for tag in tag
+        if tag
     )
     in_host = any(number in tag.split(",") for tag in host_tags)
     assert in_pytest or in_host
@@ -119,6 +128,10 @@ def test_verified_by_names_existing_tests(record: Path) -> None:
         test_file = REPO / path
         assert test_file.exists(), path
         assert re.search(rf"def {name}\(", test_file.read_text()), f"{path}::{name}"
+    suites = {p.name: p for p in HOST_SUITES}
+    for file, name in re.findall(r"`(?:[\w/]+/)?(p\d_\w+\.c)::(\w+)`", verified):
+        assert file in suites, file
+        assert re.search(rf"static void {name}\(", suites[file].read_text()), f"{file}::{name}"
 
 
 @pytest.mark.req("P1-G3")

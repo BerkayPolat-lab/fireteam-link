@@ -24,9 +24,11 @@ CI runs the same checks in the `commandpost` job of `.github/workflows/ci.yml`.
 | Airtime and channel load table | `uv run python -m fireteam_link.protocol.airtime` |
 | Channel simulation (latency and retry limits) | `uv run python -m fireteam_link.protocol.channel_sim` |
 | Phase 2 tests | `uv run pytest -m phase2` |
+| Phase 3 tests | `uv run pytest -m phase3` |
 | Regenerate the firmware constants header | `uv run python -m fireteam_link.protocol.c_header` |
 | Check the firmware constants header is current | `uv run python -m fireteam_link.protocol.c_header --check` |
 | Re-check recorded bench results | `uv run python -m fireteam_link.bench.verify <check> [...]` (exit 77: not recorded yet) |
+| Load a tracker's copied log folder (the `--out` of `tools/bench/tracker_log.py`) | `uv run python -c "from fireteam_link.analysis.tracker_log import load_dir; print(len(load_dir('<folder>')))"` (prints the number of lines) |
 
 - Never edit `uv.lock` by hand; commit it together with `pyproject.toml`.
 - pytest treats warnings as errors and runs async tests automatically (`asyncio_mode = "auto"`).
@@ -35,6 +37,8 @@ CI runs the same checks in the `commandpost` job of `.github/workflows/ci.yml`.
   After changing it, regenerate the vectors and commit them; `test_vectors.py` fails if they drift.
 - Every test is marked with its phase (`pytest.mark.phase1`), and with `pytest.mark.req("P1-Rxx")` and `pytest.mark.decision("nnnn")` where it verifies a plan requirement or a decision record; the test report (`tools/test-report/`) reads these markers.
 - Ruff also lints and formats the repository scripts in `../tools` (CI runs `uv run ruff check . ../tools`).
-- `src/fireteam_link/bench/` is the Phase 2 bench tooling: the bench packet, the boards' `@{...}` records, the serial links, the pass criteria, and the result files that `tools/bench/` writes ([decision 0031](../docs/decisions/0031-bench-scripts.md)).
-- `tests/firmware/` checks the firmware against the documents: the pin headers against decision 0021 and the wiring document, and the generated constants header.
+- `src/fireteam_link/bench/` is the bench tooling: the bench packet, the boards' `@{...}` records, the serial links, the pass criteria, and the result files that `tools/bench/` writes ([decision 0031](../docs/decisions/0031-bench-scripts.md)).
+  Phase 3 adds `air` (the keystore, uplink decoding, and sealed downlinks), `session` (trackers and the gateway served together), and `phase3` (the Phase 3 criteria); results go to `docs/test-reports/bench/phase-<n>/` by each check's phase ([decision 0042](../docs/decisions/0042-bench-build-and-gate.md)).
+- `src/fireteam_link/analysis/tracker_log.py` loads the trackers' evaluation logs in the format of `protocol/tracker-log.md` and rejects a malformed line with its file and line number ([decision 0041](../docs/decisions/0041-littlefs-log.md)); Phase 12 reuses it.
+- `tests/firmware/` checks the firmware against the documents: the pin headers against decision 0021 and the wiring document, the generated constants header, and that every C host test suite is registered, traced, and run by CI.
 - Run: no services exist yet; each service milestone adds its run command here.

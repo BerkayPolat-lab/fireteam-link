@@ -1,4 +1,4 @@
-"""The firmware's constants header is generated from protocol/constants.json (decision 0022)."""
+"""The firmware's constants header is generated from protocol/constants.json (0022, 0034)."""
 
 import json
 from pathlib import Path
@@ -11,14 +11,19 @@ REPO = Path(__file__).resolve().parents[3]
 
 
 @pytest.mark.phase2
+@pytest.mark.phase3
 @pytest.mark.req("P2-G5")
+@pytest.mark.req("P3-R01")
 @pytest.mark.decision("0022")
+@pytest.mark.decision("0034")
 def test_committed_header_is_current() -> None:
     assert c_header.main(["--check"]) == 0
 
 
 @pytest.mark.phase2
+@pytest.mark.phase3
 @pytest.mark.decision("0022")
+@pytest.mark.decision("0034")
 def test_every_constant_has_a_macro() -> None:
     data = json.loads((REPO / "protocol/constants.json").read_text())
     text = c_header.render(data)

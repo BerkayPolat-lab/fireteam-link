@@ -41,8 +41,13 @@
 #define FL_PIN_BAT_ADC 1
 #define FL_PIN_BAT_ADC_CTRL 2 /* pulled up = divider connected; pulled, never driven */
 
-/* Display backlight (on board); the Phase 2 field load only switches the backlight */
-#define FL_PIN_TFT_BL 21
+/* ST7735S 160x80 display on SPI3 (on board), powered from Vext */
+#define FL_PIN_TFT_CS 38
+#define FL_PIN_TFT_RST 39   /* low = reset */
+#define FL_PIN_TFT_DC 40    /* low = command, high = data */
+#define FL_PIN_TFT_SCLK 41
+#define FL_PIN_TFT_MOSI 42  /* SDA on the panel */
+#define FL_PIN_TFT_BL 21    /* backlight, level set by CONFIG_FL_TFT_BL_ACTIVE_HIGH */
 
 /* Onboard user button (cancel / acknowledge); a strapping pin, see the wiring document */
 #define FL_PIN_USER_BUTTON 0

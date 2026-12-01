@@ -64,6 +64,11 @@ This table must match [`firmware/tracker/main/pin_config.h`](../../firmware/trac
 | `FL_PIN_VEXT` | 3 | Switched 3.3 V rail for the GNSS and the display (on board) |
 | `FL_PIN_BAT_ADC` | 1 | Battery divider output (on board) |
 | `FL_PIN_BAT_ADC_CTRL` | 2 | Battery divider switch (on board) |
+| `FL_PIN_TFT_CS` | 38 | Display chip select (on board) |
+| `FL_PIN_TFT_RST` | 39 | Display reset (on board) |
+| `FL_PIN_TFT_DC` | 40 | Display data or command select (on board) |
+| `FL_PIN_TFT_SCLK` | 41 | Display SPI clock (on board) |
+| `FL_PIN_TFT_MOSI` | 42 | Display SPI data (on board) |
 | `FL_PIN_TFT_BL` | 21 | Display backlight (on board) |
 | `FL_PIN_USER_BUTTON` | 0 | Onboard user button (on board) |
 | `FL_PIN_IMU_SDA` | 15 | MPU-6050 `SDA` (external) |

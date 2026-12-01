@@ -23,6 +23,7 @@ Every tracker runs the same firmware image; its identity lives only in `fl_keys`
 | `dev_id` | `u8` | Tracker ID, `1` to `253` (`0` is the command post, `254` and `255` are reserved) |
 | `key_ver` | `u16` | Incremented on every provisioning run of this device, starting at `1` |
 | `aes_key` | blob, 16 bytes | The device's AES-128 key |
+| `relay` | `u8` | `1` to relay other devices' packets, `0` not to; a missing key means `1` ([decision 0040](../../docs/decisions/0040-relay-by-provisioning.md)) |
 
 A tracker whose `fl_keys` partition is missing, incomplete, or holds an out-of-range `dev_id` shows "Not provisioned" and never transmits.
 
@@ -49,14 +50,19 @@ Without these keys the tracker reports uncorrected readings and `"calibrated":0`
 The tracker's `firmware/tracker/partitions.csv`, with the partition table at the default offset `0x8000`:
 
 ```text
-# Name,   Type, SubType, Offset,   Size,   Flags
-nvs,      data, nvs,     0x9000,   0x6000,
-phy_init, data, phy,     0xf000,   0x1000,
-factory,  app,  factory, 0x10000,  2M,
-fl_keys,  data, nvs,     0x210000, 0x3000, readonly
+# Name,   Type, SubType,  Offset,   Size,     Flags
+nvs,      data, nvs,      0x9000,   0x6000,
+phy_init, data, phy,      0xf000,   0x1000,
+factory,  app,  factory,  0x10000,  2M,
+fl_keys,  data, nvs,      0x210000, 0x3000,   readonly
+fl_state, data, nvs,      0x213000, 0x5000,
+fl_log,   data, littlefs, 0x220000, 0x5E0000,
 ```
 
-- `nvs` holds the counter mark, the event ID mark, and the downlink and command windows, all tied to `key_ver` ([spec 4.3](../../protocol/spec.md#43-counters)).
+- `nvs` is ESP-IDF's default partition (Wi-Fi and PHY data); Fireteam Link keeps nothing there.
+- `fl_state` holds the counter mark, the event ID mark, and the downlink and command windows, all tied to `key_ver` ([spec 4.3](../../protocol/spec.md#43-counters), [decision 0037](../../docs/decisions/0037-fl-state-partition.md)).
+  The firmware never erases it; a tracker that cannot use it shows "State error" and transmits nothing until it is re-provisioned as described below.
+- `fl_log` is the LittleFS evaluation log ([decision 0041](../../docs/decisions/0041-littlefs-log.md), [`protocol/tracker-log.md`](../../protocol/tracker-log.md)).
 - `fl_keys` holds only the identity data and the battery correction above, and its offset is fixed so that field trackers can be re-keyed without reading the partition table.
 - No partition carries the `encrypted` flag; `tools/ci/check_flash_encryption_off.py` rejects it in development files.
 - The layout needs at least 4 MB of flash; the V2's ESP32-S3FN8 has 8 MB, set in `firmware/tracker/sdkconfig.defaults`, and Phase 12 confirms the field bootloader still fits below `0x8000`.
@@ -104,6 +110,7 @@ The tool runs on the Pi as `uv run python -m fireteam_link.provisioning provisio
    dev_id,data,u8,2
    key_ver,data,u16,3
    aes_key,data,hex2bin,<32 hex characters>
+   relay,data,u8,1
    fl_cal,namespace,,
    bat_gain_ppm,data,i32,<from bat cal>
    bat_off_mv,data,i32,<from bat cal>
@@ -129,6 +136,10 @@ The tool runs on the Pi as `uv run python -m fireteam_link.provisioning provisio
 7. Delete the CSV, the partition image, and the read-back copy, and remove the working folder.
 
 The tracker is written before the keystore, so a failed write leaves the old key working on both ends.
+
+A tracker showing "State error" has an unusable `fl_state` partition.
+Erase it with `python $IDF_PATH/components/partition_table/parttool.py --port /dev/ttyACM0 erase_partition --partition-name fl_state` and then run every step above, so the device comes back with a new key and a new `key_ver`.
+Never erase `fl_state` without re-keying: the tracker would restart its counters under a key it has already used, and reuse nonces.
 If the keystore update fails after a successful write, the tool retries it; until then the tracker's traffic is rejected as `auth_failed`, which is safe.
 
 ## Revoking a tracker

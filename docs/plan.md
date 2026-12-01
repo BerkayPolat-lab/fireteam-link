@@ -224,23 +224,23 @@ All host tests in this phase replace the radio, clock, GNSS, IMU, buttons, and s
 - [ ] Report cadence follows motion mode (10 s moving, 60 s still) with random jitter.
   - **Test**: host tests with a fake clock check both intervals, mode switching in both directions, and that jitter stays inside the decided bounds and is not constant.
     Bench: a 30 minute log shows interval distributions that match the decision.
-- [ ] SOS sends immediately and retries with backoff until acknowledged.
+- [x] SOS sends immediately and retries with backoff until acknowledged.
   - **Test**: host tests check that SOS transmits on the first scheduler pass after the press, that retry times match the decided backoff, that only an acknowledgment with the matching ID stops retries, and that an acknowledgment with another ID or from another device is ignored.
 - [ ] Man-down detector implements impact, orientation change, and 30 s of stillness, followed by a 15 s buzzer countdown.
   - **Test**: host tests replay synthetic and recorded IMU traces: impact alone, impact with orientation change but movement afterward, and the full sequence.
     Boundary cases check stillness just under and just over 30 s and the countdown just under and just over 15 s.
-- [ ] Cancel during the countdown resumes monitoring, and expiry sends a man-down event that retries until acknowledged.
+- [x] Cancel during the countdown resumes monitoring, and expiry sends a man-down event that retries until acknowledged.
   - **Test**: host tests implement every row of the Phase 1 state transition table, including cancel at the start and end of the countdown, rearming after cancel, SOS pressed during a countdown, and the 3 s hold clearing an active SOS or man-down alarm.
-- [ ] Tracker accepts each addressed command once, acknowledges repeat attempts, and presents the message to the wearer.
+- [x] Tracker accepts each addressed command once, acknowledges repeat attempts, and presents the message to the wearer.
   - **Test**: host tests check that a repeated command is acknowledged every time but presented once, that a command for another tracker is not presented, and that a forged or replayed command is ignored.
-- [ ] Relay rebroadcasts eligible traffic once in both directions using a seen cache and a hop limit of two, preserving origin and destination.
+- [x] Relay rebroadcasts eligible traffic once in both directions using a seen cache and a hop limit of two, preserving origin and destination.
   - **Test**: host tests cover every eligibility rule: a packet seen before is dropped, a packet at the hop limit is dropped, the tracker's own packets are not relayed, origin and destination stay unchanged, and the rate limit holds under a flood.
 - [ ] Counters and other security state survive restarts as specified in Phase 1.
   - **Test**: host tests simulate a power cut at every step of counter and ID reservation and check that no value is reused.
     Bench: 20 reboots during live traffic, after which the Pi reference decoder accepts every new packet and sees no reused counter.
 - [ ] Tracker writes local logs suitable for the evaluation in Phase 12.
   - **Test**: host tests check the log format, and the Phase 12 analysis loader parses a bench log without errors.
-- [ ] Firmware unit tests cover the man-down state machine, relay rules, and packet encoding.
+- [x] Firmware unit tests cover the man-down state machine, relay rules, and packet encoding.
   - **Test**: CI runs every `p3_` host test on each pull request.
 
 ### Phase 3 isolated tests

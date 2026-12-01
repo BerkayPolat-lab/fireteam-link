@@ -13,8 +13,21 @@ from pathlib import Path
 from typing import Any
 
 REPO = Path(__file__).resolve().parents[4]
-RESULTS_DIR = REPO / "docs/test-reports/bench/phase-2"
 SCHEMA_VERSION = 1
+
+
+def results_dir(phase: int) -> Path:
+    """Where a phase's result files live; the test report re-checks them from there."""
+    return REPO / f"docs/test-reports/bench/phase-{phase}"
+
+
+RESULTS_DIR = results_dir(2)
+
+
+def _default_dir(check: str) -> Path:
+    from fireteam_link.bench.criteria import CHECKS
+
+    return results_dir(CHECKS[check].phase)
 
 
 def firmware_commit() -> str:
@@ -31,8 +44,8 @@ def firmware_commit() -> str:
     return out.stdout.strip()
 
 
-def result_path(check: str, results_dir: Path = RESULTS_DIR) -> Path:
-    return results_dir / f"{check}.json"
+def result_path(check: str, directory: Path | None = None) -> Path:
+    return (directory or _default_dir(check)) / f"{check}.json"
 
 
 def build_result(
@@ -51,6 +64,7 @@ def build_result(
     return {
         "schema_version": SCHEMA_VERSION,
         "check": check,
+        "phase": spec.phase,
         "requirement": spec.requirement,
         "date_utc": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "operator": operator,
@@ -64,15 +78,15 @@ def build_result(
     }
 
 
-def write_result(result: dict[str, Any], results_dir: Path = RESULTS_DIR) -> Path:
-    results_dir.mkdir(parents=True, exist_ok=True)
-    path = result_path(result["check"], results_dir)
+def write_result(result: dict[str, Any], directory: Path | None = None) -> Path:
+    path = result_path(result["check"], directory)
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
     return path
 
 
-def load_result(check: str, results_dir: Path = RESULTS_DIR) -> dict[str, Any] | None:
-    path = result_path(check, results_dir)
+def load_result(check: str, directory: Path | None = None) -> dict[str, Any] | None:
+    path = result_path(check, directory)
     if not path.exists():
         return None
     data: dict[str, Any] = json.loads(path.read_text())

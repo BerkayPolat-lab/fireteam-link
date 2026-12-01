@@ -135,18 +135,30 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - uses: astral-sh/setup-uv@18d369b23da25a81e9458561248e1aafff6a70fa # v10.3.1
+
       - name: Install Ninja
         run: sudo apt-get update && sudo apt-get install --yes ninja-build
 
-      # Decision 0022: the portable firmware code in firmware/common, built for the host with
-      # AddressSanitizer and UndefinedBehaviorSanitizer and every warning an error.
+      # Decisions 0022 and 0033: the portable firmware code in firmware/common and the tracker
+      # core in firmware/tracker/core, built for the host with AddressSanitizer and
+      # UndefinedBehaviorSanitizer and every warning an error.
       - name: Build
         run: |
           cmake -S firmware/common/test -B build/host-tests -G Ninja
           cmake --build build/host-tests
 
       - name: Test
-        run: ctest --test-dir build/host-tests -R '^p2_' --output-on-failure
+        run: ctest --test-dir build/host-tests -R '^p[23]_' --output-on-failure
+
+      # P3-R11: at least 90% line coverage of the host-tested firmware code.
+      - name: Coverage
+        run: |
+          cmake -S firmware/common/test -B build/host-coverage -G Ninja -DFL_COVERAGE=ON -DFL_SANITIZE=OFF
+          cmake --build build/host-coverage
+          ctest --test-dir build/host-coverage -R '^p[23]_' --output-on-failure
+          uvx gcovr@8.3 --root . --filter firmware/common/src/ --filter firmware/tracker/core/src/ \
+            --fail-under-line 90 --print-summary build/host-coverage
 
   firmware:
     name: Firmware (${{ matrix.project }})
@@ -156,7 +168,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [tracker, gateway]
+        project: [tracker, gateway, common/test_apps/crypto_vectors]
     defaults:
       run:
         shell: bash
@@ -183,3 +195,21 @@ jobs:
         run: |
           . "$IDF_PATH/export.sh"
           tools/ci/check_tracker_i2c.sh
+
+      # Decision 0042: the field image has no bench console.
+      - name: Tracker field image has no bench console
+        if: matrix.project == 'tracker'
+        working-directory: .
+        run: |
+          . "$IDF_PATH/export.sh"
+          tools/ci/check_field_build.sh
+
+      # Decision 0042: the bench image (sdkconfig.bench on top of the defaults) still builds and
+      # also links only the legacy I2C driver.
+      - name: Build the tracker bench image
+        if: matrix.project == 'tracker'
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py -C tracker -B tracker/build-bench -D SDKCONFIG=build-bench/sdkconfig \
+            -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.bench" build
+          ../tools/ci/check_tracker_i2c.sh tracker/build-bench/fireteam_tracker.elf

@@ -1,4 +1,6 @@
-"""Pass criteria for every Phase 2 bench check, applied to the raw measurements in a result file.
+"""Pass criteria for every bench check, applied to the raw measurements in a result file.
+
+The Phase 2 checks are here and the Phase 3 checks in phase3.py.
 
 Each criterion quotes its milestone in docs/plan.md or its decision record. The same functions
 judge a run when the bench script writes the result and again when the test report re-checks it.
@@ -10,14 +12,12 @@ import itertools
 import math
 import statistics
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
 from typing import Any
 
+from fireteam_link.bench import phase3
+from fireteam_link.bench.spec import CheckSpec, Evaluation, Measurements
 from fireteam_link.protocol import constants as k
 from fireteam_link.protocol.airtime import time_on_air_ms
-
-Measurements = Mapping[str, Any]
-Evaluation = tuple[bool, list[str]]
 
 BUZZER_PATTERNS = ("sos", "message", "countdown", "error")
 # Health counters that must not move during a stability run (decision 0030). Radio CRC failures
@@ -40,14 +40,6 @@ DECIDED_RADIO: dict[str, Any] = {
 }
 HEAP_BAND_BYTES = 8192
 WARM_UP_MS = 60_000
-
-
-@dataclass(frozen=True)
-class CheckSpec:
-    requirement: str
-    title: str
-    criteria: dict[str, Any]
-    evaluate: Callable[[Measurements], Evaluation]
 
 
 def _ratio(part: int, whole: int) -> float:
@@ -454,4 +446,13 @@ CHECKS: dict[str, CheckSpec] = {
     "smoke": CheckSpec(
         "P2-G2", "5 minute bench smoke test", _stability_criteria(5), _stability(300)
     ),
+    # P3-G2: the same smoke test, rerun on the Phase 3 firmware.
+    "smoke_phase3": CheckSpec(
+        "P3-G2",
+        "5 minute bench smoke test on the Phase 3 firmware",
+        _stability_criteria(5),
+        _stability(300),
+        phase=3,
+    ),
+    **phase3.CHECKS,
 }

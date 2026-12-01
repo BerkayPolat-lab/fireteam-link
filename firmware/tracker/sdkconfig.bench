@@ -1,0 +1,6 @@
+# Bench build overlay (decision 0042), applied on top of sdkconfig.defaults:
+#   idf.py -C tracker -B tracker/build-bench \
+#     -D SDKCONFIG=tracker/build-bench/sdkconfig \
+#     -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.bench" build
+# The field build never includes this file, and CI checks that it leaves the console out.
+CONFIG_FL_BENCH_CONSOLE=y
