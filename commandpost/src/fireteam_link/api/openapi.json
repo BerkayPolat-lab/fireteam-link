@@ -1,0 +1,1715 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Fireteam Link command-post API",
+    "version": "1.0.0",
+    "description": "HTTP contract between the dashboard and the Pi's api service (decision 0016, plan P3).\nAll routes are under /api/v1, exchange JSON, and report errors as RFC 9457 problem details\n(application/problem+json). Every route except POST /session and GET /health requires the\noperator session cookie (decision 0018, plan P5). State-changing requests must be JSON and\ncarry an Origin header that matches the Pi's host; otherwise the API answers 403.\n\nLive changes (WS /api/v1/live): OpenAPI 3.1 cannot model WebSocket messages, so the\nGET /api/v1/live entry below documents only the upgrade handshake. The messages exchanged\nafter the upgrade are defined in live.schema.json, and the client and server rules are\nwritten as cases in sync-cases.md and sync-cases.json. Summary:\n  1. On every connect and reconnect, the client loads GET /snapshot, opens /live, and sends\n     {\"type\": \"subscribe\", \"after_seq\": snapshot.seq}.\n  2. The server replays every change with seq > after_seq from the change log, then streams\n     new ones. Each change carries the entity's full state.\n  3. The client applies a change only if seq == last applied seq + 1; an older or equal seq\n     is ignored, a jump triggers a resync (new snapshot).\n  4. A heartbeat (every 10 s) whose seq is ahead of the last applied seq for two heartbeats\n     in a row triggers a resync.\n  5. No message for 25 s means the connection is dead; the client reconnects with backoff\n     from 0.5 s doubling up to 5 s.\n  6. A client more than 500 changes behind gets {\"type\": \"resync\"} and the server closes.\n  7. An after_seq older than the oldest retained change (24 h) also gets a resync.\nClose codes: 4401 when the handshake has no valid session; 4409 when a newer /live\nconnection replaced this one (one live connection at a time).\n\nEvery successful write returns the seq of its change row; the dashboard treats the write as\nconfirmed once it has applied that seq from the live stream.\n"
+  },
+  "servers": [
+    {
+      "url": "http://fireteam.lan",
+      "description": "The Pi's access point address (10.42.0.1), port 80."
+    }
+  ],
+  "security": [
+    {
+      "sessionCookie": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "session"
+    },
+    {
+      "name": "view"
+    },
+    {
+      "name": "geofences"
+    },
+    {
+      "name": "messages"
+    },
+    {
+      "name": "live"
+    },
+    {
+      "name": "tiles"
+    }
+  ],
+  "paths": {
+    "/api/v1/session": {
+      "post": {
+        "tags": [
+          "session"
+        ],
+        "operationId": "login",
+        "summary": "Log in with the operator passphrase",
+        "description": "Creates a new operator session and ends any previous one (one operator session at a time). After 5 failed logins in 60 s from one address the API answers 429 for 60 s, doubling up to 900 s.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Logged in.",
+            "headers": {
+              "Set-Cookie": {
+                "description": "fl_session=<256-bit random token>; HttpOnly; SameSite=Strict; Path=/. The token is stored only as a SHA-256 hash. Idle expiry 12 h, absolute 24 h.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "description": "Too many failed logins from this address.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the next attempt is allowed (60 to 900).",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 900
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "session"
+        ],
+        "operationId": "logout",
+        "summary": "Log out",
+        "responses": {
+          "204": {
+            "description": "Logged out; the cookie is cleared."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "session"
+        ],
+        "operationId": "getSession",
+        "summary": "Check the current session",
+        "responses": {
+          "200": {
+            "description": "The session is valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "view"
+        ],
+        "operationId": "getHealth",
+        "summary": "Service presence, gateway link, clock skew",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Current health.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/snapshot": {
+      "get": {
+        "tags": [
+          "view"
+        ],
+        "operationId": "getSnapshot",
+        "summary": "Full current view with its seq",
+        "description": "Read in one transaction, so the content matches seq exactly.",
+        "responses": {
+          "200": {
+            "description": "The snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/v1/trackers/{dev_id}/trail": {
+      "get": {
+        "tags": [
+          "view"
+        ],
+        "operationId": "getTrail",
+        "summary": "Trail older than the snapshot window",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DevId"
+          },
+          {
+            "name": "from_ms",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/EpochMs"
+            }
+          },
+          {
+            "name": "to_ms",
+            "in": "query",
+            "required": true,
+            "description": "Must be greater than from_ms; the range may span at most 30 days.",
+            "schema": {
+              "$ref": "#/components/schemas/EpochMs"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Trail points ordered by fix_time.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trail"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          }
+        }
+      }
+    },
+    "/api/v1/alerts": {
+      "get": {
+        "tags": [
+          "view"
+        ],
+        "operationId": "listAlerts",
+        "summary": "Alert history, newest first",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BeforeId"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of alerts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          }
+        }
+      }
+    },
+    "/api/v1/geofences": {
+      "post": {
+        "tags": [
+          "geofences"
+        ],
+        "operationId": "createGeofence",
+        "summary": "Create a geofence",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeofenceIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeofenceWritten"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          }
+        }
+      }
+    },
+    "/api/v1/geofences/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      ],
+      "put": {
+        "tags": [
+          "geofences"
+        ],
+        "operationId": "replaceGeofence",
+        "summary": "Replace a geofence's shape or name",
+        "description": "Increases the geofence's version by one. No version check (one screen, P5).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeofenceIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeofenceWritten"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "geofences"
+        ],
+        "operationId": "deleteGeofence",
+        "summary": "Delete a geofence",
+        "description": "Soft delete, so past alerts keep their reference.",
+        "responses": {
+          "200": {
+            "description": "Deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeqOnly"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/v1/messages": {
+      "post": {
+        "tags": [
+          "messages"
+        ],
+        "operationId": "sendMessage",
+        "summary": "Send a message to one or more trackers",
+        "description": "Idempotent by client_ref: repeating a request with the same client_ref and body returns the original result (201), the same client_ref with a different body returns 409. The API hands the submission to the outbox over fl/v1/rpc/outbox/submit and waits up to 3000 ms; on timeout it answers 503 and the outcome is unknown because a committed reply may have been lost. The draft and its client_ref stay in the browser; retrying with that same client_ref discovers the durable result without creating another message. The API rejects text outside printable ASCII with 422 and never converts it.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created (or the original result of a repeated request).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageWritten"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "The client_ref was already used with a different body.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "503": {
+            "description": "The outbox did not reply within 3000 ms; the outcome is unknown. Retry with the same client_ref.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "operationId": "listMessages",
+        "summary": "Message history with delivery status",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BeforeId"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of messages, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          }
+        }
+      }
+    },
+    "/api/v1/live": {
+      "get": {
+        "tags": [
+          "live"
+        ],
+        "operationId": "live",
+        "summary": "WebSocket of live changes (WS /live)",
+        "description": "WebSocket upgrade. Messages are defined in live.schema.json and the rules in sync-cases.md. The handshake checks the session cookie and Origin; without a valid session the server accepts and immediately closes with code 4401. A newer /live connection closes the older one with code 4409.",
+        "x-websocket": {
+          "messages": "live.schema.json",
+          "close_codes": {
+            "4401": "No valid operator session.",
+            "4409": "Replaced by a newer live connection."
+          }
+        },
+        "responses": {
+          "101": {
+            "description": "Switching Protocols; the WebSocket is open."
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/tiles/{name}.pmtiles": {
+      "get": {
+        "tags": [
+          "tiles"
+        ],
+        "operationId": "getTiles",
+        "summary": "Basemap archive with HTTP range support (P6)",
+        "description": "Served by Starlette's FileResponse from /var/lib/fireteam-link/tiles/<name>.pmtiles. The browser reads only the byte ranges it needs.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9_-]{1,64}$"
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "required": false,
+            "description": "A single byte range, for example bytes=0-16383.",
+            "schema": {
+              "type": "string",
+              "pattern": "^bytes=[0-9]*-[0-9]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The whole archive (no Range header).",
+            "headers": {
+              "Accept-Ranges": {
+                "schema": {
+                  "const": "bytes"
+                }
+              }
+            },
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/octet-stream"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "The requested byte range.",
+            "headers": {
+              "Content-Range": {
+                "description": "For example bytes 0-16383/371085.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^bytes [0-9]+-[0-9]+/[0-9]+$"
+                }
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "const": "bytes"
+                }
+              }
+            },
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/octet-stream"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "416": {
+            "description": "The range lies outside the file.",
+            "headers": {
+              "Content-Range": {
+                "description": "For example bytes */371085.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "fl_session",
+        "description": "HttpOnly, SameSite=Strict, Path=/. Set by POST /api/v1/session."
+      }
+    },
+    "parameters": {
+      "DevId": {
+        "name": "dev_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/DevId"
+        }
+      },
+      "BeforeId": {
+        "name": "before_id",
+        "in": "query",
+        "required": false,
+        "description": "Return items with an ID below this one; omit for the newest page.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "No valid operator session, or a wrong passphrase.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "The Origin header does not match the Pi's host.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "No such resource (a deleted geofence is not found).",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "Unprocessable": {
+        "description": "The request failed validation.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ValidationProblem"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "description": "RFC 9457 problem details.",
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference",
+            "default": "about:blank"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference"
+          }
+        }
+      },
+      "ValidationProblem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Problem"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "errors": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "pointer",
+                    "detail"
+                  ],
+                  "properties": {
+                    "pointer": {
+                      "type": "string",
+                      "description": "JSON Pointer (RFC 6901) to the invalid member."
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "EpochMs": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "Seq": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "DevId": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 253
+      },
+      "MessageText": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 48,
+        "pattern": "^[\\x20-\\x7E]{1,48}$",
+        "description": "Printable ASCII (0x20 to 0x7E), 1 to 48 characters."
+      },
+      "ClientRef": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{16,64}$",
+        "description": "Generated in the browser with crypto.getRandomValues."
+      },
+      "LoginIn": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "passphrase"
+        ],
+        "properties": {
+          "passphrase": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      },
+      "SessionInfo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "created_at_ms",
+          "idle_expires_at_ms",
+          "expires_at_ms"
+        ],
+        "properties": {
+          "created_at_ms": {
+            "$ref": "#/components/schemas/EpochMs"
+          },
+          "idle_expires_at_ms": {
+            "$ref": "#/components/schemas/EpochMs"
+          },
+          "expires_at_ms": {
+            "$ref": "#/components/schemas/EpochMs"
+          }
+        }
+      },
+      "Services": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ingest",
+          "state",
+          "outbox",
+          "api"
+        ],
+        "properties": {
+          "ingest": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "boolean"
+          },
+          "outbox": {
+            "type": "boolean"
+          },
+          "api": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Gateway": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "connected",
+          "radio_profile"
+        ],
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "radio_profile": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Radio profile name from HELLO, for example FL1."
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "server_time_ms",
+          "services",
+          "gateway",
+          "clock_skew_s"
+        ],
+        "properties": {
+          "server_time_ms": {
+            "$ref": "#/components/schemas/EpochMs"
+          },
+          "services": {
+            "$ref": "#/components/schemas/Services"
+          },
+          "gateway": {
+            "$ref": "#/components/schemas/Gateway"
+          },
+          "clock_skew_s": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Median of receive time minus fix_time; the dashboard warns above 5 s."
+          }
+        }
+      },
+      "SnapshotConfig": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "trail_window_minutes",
+          "max_text_chars",
+          "comms_loss_moving_s",
+          "comms_loss_still_s"
+        ],
+        "properties": {
+          "trail_window_minutes": {
+            "const": 60
+          },
+          "max_text_chars": {
+            "const": 48
+          },
+          "comms_loss_moving_s": {
+            "const": 35,
+            "description": "3 x 10 s x 1.1 + 2 s."
+          },
+          "comms_loss_still_s": {
+            "const": 200,
+            "description": "3 x 60 s x 1.1 + 2 s."
+          }
+        }
+      },
+      "Device": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dev_id",
+          "label",
+          "enabled"
+        ],
+        "properties": {
+          "dev_id": {
+            "$ref": "#/components/schemas/DevId"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Fix": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "valid",
+          "fix_time",
+          "lat",
+          "lon",
+          "speed_mps",
+          "hdop",
+          "sats"
+        ],
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "fix_time": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lon": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "speed_mps": {
+            "type": "number",
+            "minimum": 0
+          },
+          "hdop": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sats": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "TrackerFlags": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sos_active",
+          "man_down_countdown",
+          "man_down_active",
+          "low_battery",
+          "relay_enabled",
+          "imu_fault"
+        ],
+        "properties": {
+          "sos_active": {
+            "type": "boolean"
+          },
+          "man_down_countdown": {
+            "type": "boolean"
+          },
+          "man_down_active": {
+            "type": "boolean"
+          },
+          "low_battery": {
+            "type": "boolean"
+          },
+          "relay_enabled": {
+            "type": "boolean"
+          },
+          "imu_fault": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Tracker": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dev_id",
+          "last_seen_at_ms",
+          "fix",
+          "battery_v",
+          "moving",
+          "flags",
+          "comms_lost"
+        ],
+        "properties": {
+          "dev_id": {
+            "$ref": "#/components/schemas/DevId"
+          },
+          "last_seen_at_ms": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EpochMs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fix": {
+            "description": "Marker position; null until the first valid fix.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Fix"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "battery_v": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "moving": {
+            "type": "boolean"
+          },
+          "flags": {
+            "$ref": "#/components/schemas/TrackerFlags"
+          },
+          "comms_lost": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TrailPoint": {
+        "type": "array",
+        "description": "[fix_time, lat, lon]",
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": 0
+          },
+          {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          }
+        ],
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "TrailPointChange": {
+        "type": "object",
+        "description": "The data of a live trail_point change (live.schema.json).",
+        "additionalProperties": false,
+        "required": [
+          "dev_id",
+          "point"
+        ],
+        "properties": {
+          "dev_id": {
+            "$ref": "#/components/schemas/DevId"
+          },
+          "point": {
+            "$ref": "#/components/schemas/TrailPoint"
+          }
+        }
+      },
+      "Trail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dev_id",
+          "points"
+        ],
+        "properties": {
+          "dev_id": {
+            "$ref": "#/components/schemas/DevId"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrailPoint"
+            }
+          }
+        }
+      },
+      "Alert": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "alert_id",
+          "kind",
+          "dev_id",
+          "raised_at_ms",
+          "cleared_at_ms",
+          "key_ver",
+          "event_id",
+          "geofence_id",
+          "fix_time",
+          "lat",
+          "lon"
+        ],
+        "properties": {
+          "alert_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "kind": {
+            "enum": [
+              "sos",
+              "man_down",
+              "comms_loss",
+              "geofence_enter",
+              "geofence_exit"
+            ]
+          },
+          "dev_id": {
+            "$ref": "#/components/schemas/DevId"
+          },
+          "raised_at_ms": {
+            "$ref": "#/components/schemas/EpochMs"
+          },
+          "cleared_at_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "key_ver": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "event_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "geofence_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "fix_time": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "lat": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lon": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      },
+      "AlertPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "alerts",
+          "next_before_id"
+        ],
+        "properties": {
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            }
+          },
+          "next_before_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "Position": {
+        "type": "array",
+        "description": "[lon, lat] in WGS 84.",
+        "prefixItems": [
+          {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "Polygon": {
+        "type": "object",
+        "description": "GeoJSON Polygon with one closed ring of 4 to 200 positions, valid and simple according to Shapely, with an area between 100 m2 and 100 km2 (checked by the API, 422 otherwise). Area uses a spherical cylindrical equal-area projection; polygons must not cross the antimeridian.",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "coordinates"
+        ],
+        "x-fl-area-min-m2": 100,
+        "x-fl-area-max-m2": 100000000,
+        "properties": {
+          "type": {
+            "const": "Polygon"
+          },
+          "coordinates": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 200,
+              "items": {
+                "$ref": "#/components/schemas/Position"
+              }
+            }
+          }
+        }
+      },
+      "GeofenceName": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      },
+      "GeofenceIn": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "polygon"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/GeofenceName"
+          },
+          "polygon": {
+            "$ref": "#/components/schemas/Polygon"
+          }
+        }
+      },
+      "Geofence": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "geofence_id",
+          "name",
+          "polygon",
+          "version",
+          "created_at_ms",
+          "updated_at_ms"
+        ],
+        "properties": {
+          "geofence_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "$ref": "#/components/schemas/GeofenceName"
+          },
+          "polygon": {
+            "$ref": "#/components/schemas/Polygon"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "created_at_ms": {
+            "$ref": "#/components/schemas/EpochMs"
+          },
+          "updated_at_ms": {
+            "$ref": "#/components/schemas/EpochMs"
+          }
+        }
+      },
+      "GeofenceWritten": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "geofence",
+          "seq"
+        ],
+        "properties": {
+          "geofence": {
+            "$ref": "#/components/schemas/Geofence"
+          },
+          "seq": {
+            "$ref": "#/components/schemas/Seq"
+          }
+        }
+      },
+      "SeqOnly": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "seq"
+        ],
+        "properties": {
+          "seq": {
+            "$ref": "#/components/schemas/Seq"
+          }
+        }
+      },
+      "Recipients": {
+        "description": "\"all\" (one delivery per enabled tracker) or explicit tracker IDs.",
+        "oneOf": [
+          {
+            "const": "all"
+          },
+          {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 253,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/components/schemas/DevId"
+            }
+          }
+        ]
+      },
+      "MessageIn": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "client_ref",
+          "text",
+          "recipients"
+        ],
+        "properties": {
+          "client_ref": {
+            "$ref": "#/components/schemas/ClientRef"
+          },
+          "text": {
+            "$ref": "#/components/schemas/MessageText"
+          },
+          "recipients": {
+            "$ref": "#/components/schemas/Recipients"
+          }
+        }
+      },
+      "Delivery": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "delivery_id",
+          "dev_id",
+          "key_ver",
+          "cmd_id",
+          "status",
+          "attempts",
+          "next_attempt_at_ms",
+          "acked_at_ms",
+          "ack_result"
+        ],
+        "properties": {
+          "delivery_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "dev_id": {
+            "$ref": "#/components/schemas/DevId"
+          },
+          "key_ver": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "cmd_id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "sent",
+              "acknowledged",
+              "unconfirmed"
+            ]
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8
+          },
+          "next_attempt_at_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "acked_at_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ack_result": {
+            "enum": [
+              0,
+              1,
+              null
+            ]
+          }
+        }
+      },
+      "Message": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "message_id",
+          "client_ref",
+          "text",
+          "recipients",
+          "created_at_ms",
+          "deliveries"
+        ],
+        "properties": {
+          "message_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "client_ref": {
+            "$ref": "#/components/schemas/ClientRef"
+          },
+          "text": {
+            "$ref": "#/components/schemas/MessageText"
+          },
+          "recipients": {
+            "$ref": "#/components/schemas/Recipients"
+          },
+          "created_at_ms": {
+            "$ref": "#/components/schemas/EpochMs"
+          },
+          "deliveries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Delivery"
+            }
+          }
+        }
+      },
+      "MessageWritten": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "message",
+          "seq"
+        ],
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/Message"
+          },
+          "seq": {
+            "$ref": "#/components/schemas/Seq"
+          }
+        }
+      },
+      "MessagePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "messages",
+          "next_before_id"
+        ],
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            }
+          },
+          "next_before_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "Snapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "seq",
+          "server_time_ms",
+          "config",
+          "devices",
+          "trackers",
+          "trails",
+          "alerts",
+          "geofences",
+          "messages",
+          "gateway",
+          "services"
+        ],
+        "properties": {
+          "seq": {
+            "$ref": "#/components/schemas/Seq"
+          },
+          "server_time_ms": {
+            "$ref": "#/components/schemas/EpochMs"
+          },
+          "config": {
+            "$ref": "#/components/schemas/SnapshotConfig"
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Device"
+            }
+          },
+          "trackers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tracker"
+            }
+          },
+          "trails": {
+            "type": "object",
+            "description": "Last 60 minutes of each trail, keyed by decimal dev_id.",
+            "propertyNames": {
+              "pattern": "^([1-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-3])$"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/TrailPoint"
+              }
+            }
+          },
+          "alerts": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "active",
+              "recent"
+            ],
+            "properties": {
+              "active": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Alert"
+                }
+              },
+              "recent": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Alert"
+                }
+              }
+            }
+          },
+          "geofences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Geofence"
+            }
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            }
+          },
+          "gateway": {
+            "$ref": "#/components/schemas/Gateway"
+          },
+          "services": {
+            "$ref": "#/components/schemas/Services"
+          }
+        },
+        "examples": [
+          {
+            "seq": 18234,
+            "server_time_ms": 1794787260000,
+            "config": {
+              "trail_window_minutes": 60,
+              "max_text_chars": 48,
+              "comms_loss_moving_s": 35,
+              "comms_loss_still_s": 200
+            },
+            "devices": [
+              {
+                "dev_id": 2,
+                "label": "T2",
+                "enabled": true
+              }
+            ],
+            "trackers": [
+              {
+                "dev_id": 2,
+                "last_seen_at_ms": 1794787255120,
+                "fix": {
+                  "valid": true,
+                  "fix_time": 1794787254,
+                  "lat": 40.5000123,
+                  "lon": -74.0000456,
+                  "speed_mps": 1.4,
+                  "hdop": 0.9,
+                  "sats": 11
+                },
+                "battery_v": 4.012,
+                "moving": true,
+                "flags": {
+                  "sos_active": false,
+                  "man_down_countdown": false,
+                  "man_down_active": false,
+                  "low_battery": false,
+                  "relay_enabled": false,
+                  "imu_fault": false
+                },
+                "comms_lost": false
+              }
+            ],
+            "trails": {
+              "2": [
+                [
+                  1794787194,
+                  40.4999801,
+                  -74.0000102
+                ]
+              ]
+            },
+            "alerts": {
+              "active": [],
+              "recent": []
+            },
+            "geofences": [],
+            "messages": [],
+            "gateway": {
+              "connected": true,
+              "radio_profile": "FL1"
+            },
+            "services": {
+              "ingest": true,
+              "state": true,
+              "outbox": true,
+              "api": true
+            }
+          }
+        ]
+      }
+    }
+  }
+}

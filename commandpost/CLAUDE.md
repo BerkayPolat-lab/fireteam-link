@@ -30,6 +30,13 @@ CI runs the same checks in the `commandpost` job of `.github/workflows/ci.yml`.
 | Phase 7 complete suite, including the broker | `FL_REQUIRE_BROKER=1 uv run pytest -m phase7` |
 | Phase 7 outbox coverage | `FL_REQUIRE_BROKER=1 uv run pytest -m phase7 --cov=fireteam_link.outbox --cov-report=term-missing` |
 | Outbox command-line options | `uv run python -m fireteam_link.outbox --help` |
+| Phase 8 API, bus and storage tests | `FL_REQUIRE_BROKER=1 uv run pytest -m phase8` |
+| Phase 8 API coverage | `FL_REQUIRE_BROKER=1 uv run pytest -m phase8 --cov=fireteam_link.api --cov=fireteam_link.storage.views --cov=fireteam_link.state.retention --cov-fail-under=95` |
+| Generate the packaged API contract | `uv run python ../tools/ci/generate_api_contract.py` |
+| Check the packaged API contract | `uv run python ../tools/ci/generate_api_contract.py --check` |
+| API command-line options | `uv run python -m fireteam_link.api --help` |
+| Create an operator hash file with an interactive prompt | `uv run python -m fireteam_link.api --set-passphrase --operator-config <private-directory>/api.toml` |
+| Purge expired trail points through the state owner | `uv run python -m fireteam_link.state.retention --db <database>` |
 | Ingest command-line options | `uv run python -m fireteam_link.ingest --help` |
 | Regenerate the firmware constants header | `uv run python -m fireteam_link.protocol.c_header` |
 | Check the firmware constants header is current | `uv run python -m fireteam_link.protocol.c_header --check` |
@@ -54,8 +61,17 @@ CI runs the same checks in the `commandpost` job of `.github/workflows/ci.yml`.
   ingest supplies enabled-device metadata. The outbox reads no device keys and opens no serial port.
   Use `--mqtt-port 18884` with the current isolated Pi bench broker.
   The API submission topic is `fl/v1/rpc/outbox/submit`, with MQTT v5 response topic
-  `fl/v1/rpc/reply/api` and nonempty correlation data. No HTTP API is implemented until Phase 8.
+  `fl/v1/rpc/reply/api` and nonempty correlation data. Phase 8 exposes it through `POST /api/v1/messages`.
   Decision 0043 defines the last reply window, idempotent timeout recovery and crash boundaries.
+- The Phase 8 API runs with `uv run python -m fireteam_link.api --db <database> --operator-config <private-directory>/api.toml --mqtt-user fl-api --mqtt-password-file <broker-secret-file> --origin http://localhost:8080`.
+  The default bind address is `127.0.0.1:8080`; set `--host` and repeat `--origin` for explicit additional browser origins.
+  Migrate the database before starting services, and create the operator hash file once with the command above.
+  The file must have mode `0600`; provisioning refuses to overwrite it and never accepts a plaintext passphrase as a command-line argument.
+  All API routes except login and health need the session cookie; writes also require JSON and the configured Origin.
+  The API uses one database worker, serves the packaged copy of the authoritative OpenAPI contract, and reads committed SQLite rows for snapshots, submission results and WebSocket frames.
+  Mosquitto is required for the broker tests; on macOS use `brew install mosquitto`, without starting a permanent broker service.
+  The state-owned trail purger processes all expired rows in batches of 1,000; Phase 6 must call the same helper hourly.
+  Phase 6 is still missing, so full-stack state/geofence evaluation remains an explicit gate dependency even though the API, outbox and fake-tracker integration runs without hardware.
 - Broker integration tests need both `mosquitto` and `mosquitto_passwd` installed.
   On Debian 12 or Ubuntu 24.04, `sudo apt-get install mosquitto` supplies both tools.
   `FL_REQUIRE_BROKER=1` makes a missing broker fail the tests and is set by CI.

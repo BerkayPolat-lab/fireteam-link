@@ -305,7 +305,7 @@ paths:
         '422':
           $ref: '#/components/responses/Unprocessable'
         '503':
-          description: The outbox did not reply within 3000 ms; nothing was created.
+          description: The outbox did not reply within 3000 ms; the outcome is unknown. Retry with the same client_ref.
           headers:
             Retry-After:
               schema:
@@ -414,6 +414,8 @@ paths:
               description: For example bytes */371085.
               schema:
                 type: string
+        '422':
+          $ref: '#/components/responses/Unprocessable'
 components:
   securitySchemes:
     sessionCookie:
@@ -773,6 +775,7 @@ components:
       description: >-
         GeoJSON Polygon with one closed ring of 4 to 200 positions, valid and simple according
         to Shapely, with an area between 100 m2 and 100 km2 (checked by the API, 422 otherwise).
+        Area uses a spherical cylindrical equal-area projection; polygons must not cross the antimeridian.
       additionalProperties: false
       required: [type, coordinates]
       x-fl-area-min-m2: 100

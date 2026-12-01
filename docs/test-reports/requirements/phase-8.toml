@@ -1,0 +1,182 @@
+phase = 8
+title = "Bus, storage, and API"
+plan = "docs/plan.md#phase-8-bus-storage-and-api"
+report = "docs/test-reports/phase-8.md"
+pytest_dir = "commandpost"
+pytest_args = ["-m", "phase8"]
+
+
+[[check]]
+id = "ruff"
+name = "Command post lint"
+cwd = "commandpost"
+command = "uv run ruff check . ../tools"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "ruff-format"
+name = "Command post format"
+cwd = "commandpost"
+command = "uv run ruff format --check . ../tools"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "mypy"
+name = "Strict type check"
+cwd = "commandpost"
+command = "uv run mypy"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "pytest-all"
+name = "Full Python regression with required broker"
+cwd = "commandpost"
+command = "FL_REQUIRE_BROKER=1 uv run pytest -q"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "phase8-broker"
+name = "Phase 8 with required real Mosquitto"
+cwd = "commandpost"
+command = "FL_REQUIRE_BROKER=1 uv run pytest -q -m phase8"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "integration"
+name = "API, outbox, ingest and fake trackers over Mosquitto"
+cwd = "commandpost"
+command = "FL_REQUIRE_BROKER=1 uv run pytest -q tests/api/test_integration.py"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "coverage"
+name = "API and storage view coverage, at least 95 percent"
+cwd = "commandpost"
+command = "FL_REQUIRE_BROKER=1 uv run pytest -q -m phase8 --cov=fireteam_link.api --cov=fireteam_link.storage.views --cov=fireteam_link.state.retention --cov-fail-under=95"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "contract"
+name = "Packaged API contract matches source"
+cwd = "commandpost"
+command = "uv run python ../tools/ci/generate_api_contract.py --check"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "build"
+name = "Build wheel and sdist"
+cwd = "commandpost"
+command = "uv build"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "phase6"
+name = "Phase 6 state-engine prerequisite"
+cwd = "commandpost"
+command = "uv run pytest -q -m phase6; result=$?; if [ \"$result\" -eq 5 ]; then echo \"Phase 6 state engine is not implemented; full state/geofence integration is pending\"; exit 77; fi; exit \"$result\""
+requires = ["cmd:uv"]
+
+[[check]]
+id = "ci"
+name = "GitHub CI status"
+cwd = "commandpost"
+command = "../tools/test-report/ci_status.sh"
+requires = ["cmd:uv"]
+
+[[requirement]]
+id = "P8-R01"
+area = "Bus, storage, and API"
+plan = "Mosquitto is configured in `deploy/mosquitto/` according to the Phase 1 decisions."
+expect = "a test starts Mosquitto with the committed configuration and checks that each client can publish and subscribe only where the decision allows, and that QoS and retained messages behave as decided."
+decisions = ["0014"]
+checks = ["ruff", "ruff-format", "mypy", "contract"]
+
+[[requirement]]
+id = "P8-R02"
+area = "Bus, storage, and API"
+plan = "Storage layer implements the agreed schema with a migration approach."
+expect = "migrating an empty database and a database at every earlier schema version with fixture data reaches the latest schema with no data loss, and the result matches the decided schema exactly."
+decisions = ["0013", "0015"]
+checks = ["ruff", "ruff-format", "mypy", "contract"]
+
+[[requirement]]
+id = "P8-R03"
+area = "Bus, storage, and API"
+plan = "FastAPI serves a team snapshot."
+expect = "after a seeded scenario, the snapshot matches the state service and validates against the OpenAPI document."
+decisions = ["0013", "0016", "0044"]
+checks = ["ruff", "ruff-format", "mypy", "contract"]
+
+[[requirement]]
+id = "P8-R04"
+area = "Bus, storage, and API"
+plan = "FastAPI accepts geofence changes and message submissions and hands commands to the outbox."
+expect = "valid requests succeed and reach the state service or outbox, invalid requests (including message text outside printable ASCII) return validation errors, and requests without operator access are refused as decided."
+decisions = ["0016", "0018", "0043", "0044"]
+checks = ["ruff", "ruff-format", "mypy", "contract"]
+
+[[requirement]]
+id = "P8-R05"
+area = "Bus, storage, and API"
+plan = "WebSockets push state changes only after the corresponding commit."
+expect = "no update is sent before its commit, a failed transaction sends nothing, sequence numbers strictly increase, and a client that applies the snapshot and then every update ends with a state equal to a fresh snapshot."
+decisions = ["0013", "0016", "0044"]
+checks = ["ruff", "ruff-format", "mypy", "contract"]
+
+[[requirement]]
+id = "P8-R06"
+area = "Bus, storage, and API"
+plan = "Trail retention policy is enforced."
+expect = "with a fake clock, trail points older than the policy are removed, and current positions, alerts, and command records are not."
+decisions = ["0020", "0044"]
+checks = ["ruff", "ruff-format", "mypy", "contract"]
+later = ["Phase 6: call the tested state-owned trail purger hourly from the state service."]
+
+[[requirement]]
+id = "P8-R07"
+area = "Bus, storage, and API"
+plan = "API tests cover snapshots, operator actions, and live update ordering."
+expect = "CI runs `uv run pytest -m phase8`."
+decisions = ["0016", "0018"]
+checks = ["ruff", "ruff-format", "mypy", "contract"]
+
+[[gate]]
+id = "P8-G1"
+plan = "Full-phase test: the full Pi stack (Mosquitto, ingest, state, outbox, API) runs locally with fake-tracker, and a scripted HTTP and WebSocket client converges with the snapshot after random disconnects, round-trips geofence edits and messages to fake-tracker and back, and sees live updates within the latency budget recorded in the decision."
+checks = ["phase6", "integration"]
+
+[[gate]]
+id = "P8-G2"
+plan = "Regression: Phase 1 to Phase 7 suites pass and CI is green."
+checks = ["pytest-all", "phase6", "ci", "build"]
+
+[[gate]]
+id = "P8-G3"
+plan = "Decision conformance: contract tests confirm the routes and WebSocket messages match the OpenAPI document, the broker matches the MQTT decision, the schema matches the SQLite decision, and retention matches the decided policy."
+checks = ["phase8-broker", "coverage", "contract"]
+
+[[gate]]
+id = "P8-G4"
+plan = "Gate report written to `docs/test-reports/phase-8.md`."
+evidence = "docs/test-reports/phase-8.md"
+
+[[deviation]]
+requirement = "P8-R04"
+decision = "0044"
+plan = "Valid simple one-ring WGS 84 geofences with area between 100 square metres and 100 square km."
+implemented = "Compute area in a spherical cylindrical equal-area projection; reject antimeridian crossings."
+reason = "The original contract did not choose an area projection or define longitude discontinuities."
+
+[[deviation]]
+requirement = "P8-R07"
+decision = "0044"
+plan = "FastAPI generated OpenAPI matches the authoritative contract."
+implemented = "Serve a checked packaged copy through app.openapi(), and independently test registered routes and real response shapes."
+reason = "Framework schema generation cannot reproduce all existing component names and WebSocket annotations; the agreed contract stays authoritative."
+
+[[deviation]]
+requirement = "P8-R07"
+decision = "0044"
+plan = "The tile operation listed success and range-error responses without a validation-error response."
+implemented = "Return and document 422 when a tile name or Range header fails its published schema."
+reason = "The API already uses 422 for request validation; the tile operation omitted that response."
