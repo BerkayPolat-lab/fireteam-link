@@ -26,6 +26,10 @@ CI runs the same checks in the `commandpost` job of `.github/workflows/ci.yml`.
 | Phase 2 tests | `uv run pytest -m phase2` |
 | Phase 3 tests | `uv run pytest -m phase3` |
 | Phase 5 tests, including the broker | `FL_REQUIRE_BROKER=1 uv run pytest -m phase5` |
+| Phase 7 outbox isolated tests | `uv run pytest tests/outbox/test_core.py tests/outbox/test_service.py -m phase7` |
+| Phase 7 complete suite, including the broker | `FL_REQUIRE_BROKER=1 uv run pytest -m phase7` |
+| Phase 7 outbox coverage | `FL_REQUIRE_BROKER=1 uv run pytest -m phase7 --cov=fireteam_link.outbox --cov-report=term-missing` |
+| Outbox command-line options | `uv run python -m fireteam_link.outbox --help` |
 | Ingest command-line options | `uv run python -m fireteam_link.ingest --help` |
 | Regenerate the firmware constants header | `uv run python -m fireteam_link.protocol.c_header` |
 | Check the firmware constants header is current | `uv run python -m fireteam_link.protocol.c_header --check` |
@@ -45,6 +49,13 @@ CI runs the same checks in the `commandpost` job of `.github/workflows/ci.yml`.
 - `tests/firmware/` checks the firmware against the documents: the pin headers against decision 0021 and the wiring document, the generated constants header, and that every C host test suite is registered, traced, and run by CI.
 - The ingest service has a command-line entry point at `python -m fireteam_link.ingest`.
   Use `--help` for its required serial port, network ID, database, keystore, and MQTT settings.
+- The Phase 7 outbox runs with `uv run python -m fireteam_link.outbox --db <database> --mqtt-user fl-outbox --mqtt-password-file <secret-file>`.
+  Migrate the database first with `uv run python -m fireteam_link.storage.migrate --db <database>`;
+  ingest supplies enabled-device metadata. The outbox reads no device keys and opens no serial port.
+  Use `--mqtt-port 18884` with the current isolated Pi bench broker.
+  The API submission topic is `fl/v1/rpc/outbox/submit`, with MQTT v5 response topic
+  `fl/v1/rpc/reply/api` and nonempty correlation data. No HTTP API is implemented until Phase 8.
+  Decision 0043 defines the last reply window, idempotent timeout recovery and crash boundaries.
 - Broker integration tests need both `mosquitto` and `mosquitto_passwd` installed.
   On Debian 12 or Ubuntu 24.04, `sudo apt-get install mosquitto` supplies both tools.
   `FL_REQUIRE_BROKER=1` makes a missing broker fail the tests and is set by CI.

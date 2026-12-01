@@ -1,0 +1,152 @@
+phase = 7
+title = "Command outbox"
+plan = "docs/plan.md#phase-7-command-outbox"
+report = "docs/test-reports/phase-7.md"
+pytest_dir = "commandpost"
+pytest_args = ["-m", "phase7"]
+
+
+[[check]]
+id = "ruff"
+name = "Command post lint"
+cwd = "commandpost"
+command = "uv run ruff check . ../tools"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "ruff-format"
+name = "Command post format"
+cwd = "commandpost"
+command = "uv run ruff format --check . ../tools"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "mypy"
+name = "Command post strict type check"
+cwd = "commandpost"
+command = "uv run mypy"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "pytest-all"
+name = "Python regression, including available Phases 1 to 5"
+cwd = "commandpost"
+command = "uv run pytest -q"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "phase7-broker"
+name = "Phase 7 gate with a required real broker"
+cwd = "commandpost"
+command = "FL_REQUIRE_BROKER=1 uv run pytest -q -m phase7"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "coverage"
+name = "Outbox branch coverage (at least 95 percent)"
+cwd = "commandpost"
+command = "FL_REQUIRE_BROKER=1 uv run pytest -q -m phase7 --cov=fireteam_link.outbox --cov-fail-under=95"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "build"
+name = "Build wheel and sdist"
+cwd = "commandpost"
+command = "uv build"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "phase6"
+name = "Phase 6 prerequisite suite"
+cwd = "commandpost"
+command = "uv run pytest -q -m phase6; result=$?; if [ \"$result\" -eq 5 ]; then echo \"Phase 6 is not implemented yet\"; exit 77; fi; exit \"$result\""
+requires = ["cmd:uv"]
+
+[[check]]
+id = "ci"
+name = "CI status"
+cwd = "commandpost"
+command = "../tools/test-report/ci_status.sh"
+requires = ["cmd:uv"]
+
+[[requirement]]
+id = "P7-R01"
+area = "Command outbox"
+plan = "Each submitted message creates a delivery record per intended recipient."
+expect = "a message to three recipients creates three records, and an unknown or empty recipient list is rejected."
+decisions = ["0015", "0016"]
+checks = ["ruff", "ruff-format", "mypy"]
+
+[[requirement]]
+id = "P7-R02"
+area = "Command outbox"
+plan = "Send attempts are recorded and unacknowledged deliveries retry with backoff."
+expect = "with a fake clock, attempt times match the decided backoff and jitter bounds, and each attempt is recorded."
+decisions = ["0005", "0043"]
+checks = ["ruff", "ruff-format", "mypy"]
+
+[[requirement]]
+id = "P7-R03"
+area = "Command outbox"
+plan = "Only a matching acknowledgment from the addressed tracker marks its delivery as acknowledged."
+expect = "acknowledgments from the wrong tracker, with the wrong message ID, or with an old key version are ignored."
+decisions = ["0011"]
+checks = ["ruff", "ruff-format", "mypy"]
+
+[[requirement]]
+id = "P7-R04"
+area = "Command outbox"
+plan = "Exhausted retries record an unconfirmed delivery, and acknowledged recipients receive no further attempts."
+expect = "exhaustion produces exactly one unconfirmed result, and an acknowledgment that arrives between scheduling and sending cancels the send."
+decisions = ["0005", "0043"]
+checks = ["ruff", "ruff-format", "mypy"]
+
+[[requirement]]
+id = "P7-R05"
+area = "Command outbox"
+plan = "Outbox resumes pending deliveries after a restart."
+expect = "after a restart, pending deliveries keep their remaining attempts and next send times, and none is sent twice."
+decisions = ["0015", "0043"]
+checks = ["ruff", "ruff-format", "mypy"]
+
+[[requirement]]
+id = "P7-R06"
+area = "Command outbox"
+plan = "Tests cover retry, matching, exhaustion, and restart behavior."
+expect = "CI runs `uv run pytest -m phase7`."
+decisions = ["0013", "0014"]
+checks = ["ruff", "ruff-format", "mypy"]
+
+[[gate]]
+id = "P7-G1"
+plan = "Full-phase test: the outbox, Phase 5 ingest, and fake-tracker run with acknowledgment loss of 0%, 50%, and 100% and one tracker offline, with a restart mid-run, and every delivery ends in the expected state."
+checks = ["phase7-broker"]
+
+[[gate]]
+id = "P7-G2"
+plan = "Regression: Phase 1 to Phase 6 suites pass and CI is green."
+checks = ["pytest-all", "phase6", "ci", "build"]
+
+[[gate]]
+id = "P7-G3"
+plan = "Decision conformance: every decision-tagged test for command retry values, command message IDs, and delivery semantics passes."
+checks = ["coverage"]
+
+[[gate]]
+id = "P7-G4"
+plan = "Gate report written to `docs/test-reports/phase-7.md`."
+evidence = "docs/test-reports/phase-7.md"
+
+[[deviation]]
+requirement = "P7-R04"
+decision = "0043"
+plan = "The original timing table has no reply window after attempt 8."
+implemented = "Allow a final 30 second reply window with 20 percent jitter, then mark unconfirmed."
+reason = "Ingest must see a live delivery while sending the final attempt; its reply needs time to arrive."
+
+[[deviation]]
+requirement = "P7-R05"
+decision = "0043"
+plan = "Resume pending deliveries without sending an attempt twice."
+implemented = "Commit attempts before publication; a crash in the gap consumes an attempt and recovery waits for the next deadline."
+reason = "SQLite and MQTT cannot commit atomically. MQTT itself can redeliver; logical commands remain deduplicated by the tracker."
