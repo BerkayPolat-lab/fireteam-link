@@ -29,7 +29,8 @@ jobs:
 
   commandpost:
     name: Command post (Python)
-    runs-on: ubuntu-latest
+    # The broker fixture reads private temporary files, supported by this LTS runner.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: commandpost
@@ -42,6 +43,9 @@ jobs:
 
       - name: Install dependencies
         run: uv sync --locked
+
+      - name: Install MQTT test broker
+        run: sudo apt-get update && sudo apt-get install -y mosquitto
 
       # ../tools holds the repository's Python scripts (CI guards, test report); they use the
       # command post's ruff settings.
@@ -59,6 +63,8 @@ jobs:
         run: uv run python -m fireteam_link.protocol.c_header --check
 
       - name: Test
+        env:
+          FL_REQUIRE_BROKER: "1"
         run: uv run pytest --cov
 
       - name: Build
