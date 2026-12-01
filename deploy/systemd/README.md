@@ -19,14 +19,15 @@ Use the fake tracker procedure first to verify the checkout without hardware.
    sudo install -d -o fl-migrate -g fl-db -m 2770 /var/lib/fireteam-link
    sudo install -d -o root -g fl-db -m 0750 /etc/fireteam-link
    sudo install -d -m 0755 /opt/fireteam-link /opt/fireteam-link/dashboard
-   sudo uv venv --python 3.13 /opt/fireteam-link/venv
+   sudo env UV_PYTHON_INSTALL_DIR=/opt/fireteam-link/python uv python install 3.13 --no-bin
+   sudo env UV_PYTHON_INSTALL_DIR=/opt/fireteam-link/python uv venv --python 3.13 /opt/fireteam-link/venv
    sudo uv pip install --python /opt/fireteam-link/venv/bin/python commandpost/dist/*.whl
    sudo cp -R dashboard/dist/. /opt/fireteam-link/dashboard/
    ```
 
    Run the installation commands from the repository root.
    The interpreter must resolve from the system service environment.
-   Install Python 3.13 system-wide or use uv's `--relocatable` virtual environment with a system-readable interpreter.
+   These commands install the runtime under `/opt/fireteam-link/python`, which is readable by the service accounts.
    A uv-managed interpreter under a user's home is not accessible to these units.
 3.
    Install the broker ACL and config as described in [Mosquitto setup](../mosquitto/README.md).
