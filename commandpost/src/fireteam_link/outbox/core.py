@@ -27,6 +27,7 @@ from fireteam_link.protocol.constants import COMMAND_MAX_ATTEMPTS, COMMAND_STAGG
 from fireteam_link.protocol.ids import CMD_ID_MAX, CMD_ID_WARN_REMAINING
 from fireteam_link.protocol.timing import command_wait_ms
 from fireteam_link.storage import now_ms, record_change, transaction
+from fireteam_link.storage.changes import current_seq
 
 log = logging.getLogger(__name__)
 _CLIENT_REF = re.compile(r"[A-Za-z0-9_-]{16,64}")
@@ -437,7 +438,7 @@ class Outbox:
         )
 
     def _seq(self) -> int:
-        return int(self.db.execute("SELECT coalesce(max(seq), 0) FROM changes").fetchone()[0])
+        return current_seq(self.db)
 
     def _notify(self) -> None:
         try:

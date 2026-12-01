@@ -72,6 +72,14 @@ jobs:
           FL_REQUIRE_BROKER: "1"
         run: uv run pytest -m phase7
 
+      - name: Packaged API contract is current
+        run: uv run python ../tools/ci/generate_api_contract.py --check
+
+      - name: Phase 8 API gate
+        env:
+          FL_REQUIRE_BROKER: "1"
+        run: uv run pytest -m phase8
+
       - name: USB bench host checks
         run: uv run python -m unittest discover -s ../deploy/bench -p 'test_*.py'
 

@@ -15,6 +15,12 @@ ENTITIES: Final = frozenset(
 )
 
 
+def current_seq(db: sqlite3.Connection) -> int:
+    """Committed high-water mark, including when retention removed every change row."""
+    row = db.execute("SELECT seq FROM sqlite_sequence WHERE name = 'changes'").fetchone()
+    return int(row[0]) if row else 0
+
+
 def record_change(
     db: sqlite3.Connection,
     entity: Entity,
