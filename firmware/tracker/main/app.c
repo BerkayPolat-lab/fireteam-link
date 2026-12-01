@@ -497,7 +497,7 @@ esp_err_t app_start(const fl_core_config_t *cfg)
         }
         fl_health_watch(s_radio_task);
     }
-    if (xTaskCreate(health_task, "health", 4096, NULL, 3, &s_health_task) != pdPASS) {
+    if (xTaskCreate(health_task, "health", 6144, NULL, 3, &s_health_task) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
     fl_health_watch(s_health_task);

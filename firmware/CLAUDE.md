@@ -64,6 +64,10 @@ CI builds both projects in the `firmware` job of `.github/workflows/ci.yml`, ins
 - The tracker uses the custom partition table `tracker/partitions.csv`: the read-only `fl_keys` partition of decision 0007, the `fl_state` NVS partition for counters and replay windows ([decision 0037](../docs/decisions/0037-fl-state-partition.md)), and the `fl_log` LittleFS partition for the evaluation log ([decision 0041](../docs/decisions/0041-littlefs-log.md)).
 - Legacy I2C only on the tracker: `espressif/mpu6050` uses ESP-IDF's legacy I2C driver, which aborts at boot if the new `i2c_master` driver is linked too, so every I2C user in the tracker image must use the legacy driver ([decision 0006](../docs/decisions/0006-tracker-interaction.md)).
   Check every new tracker component against this rule; CI runs `tools/ci/check_tracker_i2c.sh` on the tracker ELF after the build.
+- Tracker records use a mutex-protected 1 KiB buffer shared across tasks.
+  Records that exceed it produce a complete error record.
+  The health task has a 6 KiB stack for sensor snapshots, health formatting, and standard I/O.
+  `uv run pytest tests/firmware/test_records.py` from `commandpost/` checks the production formatter's long-record and overflow behavior.
 - Flash encryption, NVS encryption, and secure boot stay off on every board until the Phase 12 field build ([decision 0007](../docs/decisions/0007-key-provisioning.md)), because enabling them burns eFuses.
   CI runs `python3 tools/ci/check_flash_encryption_off.py` (from the repository root) on every `sdkconfig*` and partition table; only files ending in `.field` are exempt.
 
