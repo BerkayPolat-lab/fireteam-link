@@ -1,0 +1,7 @@
+[Unit]
+Description=Fireteam Link classroom tracker services
+Wants=fireteam-state.service fireteam-outbox.service fireteam-ingest.service fireteam-api.service
+After=fireteam-state.service fireteam-outbox.service fireteam-ingest.service fireteam-api.service
+
+[Install]
+WantedBy=multi-user.target

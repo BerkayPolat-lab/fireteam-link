@@ -18,6 +18,7 @@ from fastapi import FastAPI, Header, Query, Request, Response, WebSocket
 from fastapi import Path as ApiPath
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.websockets import WebSocketDisconnect
 
@@ -60,6 +61,7 @@ class ApiConfig:
     poll_s: float = PI_API_CHANGE_POLL_MS / 1000
     heartbeat_s: float = PI_WS_HEARTBEAT_MS / 1000
     rpc_timeout_s: float = PI_RPC_TIMEOUT_MS / 1000
+    dashboard: Path | None = None
 
     def __post_init__(self) -> None:
         from urllib.parse import urlsplit
@@ -294,12 +296,14 @@ def create_app(
         public = (request.method == "GET" and request.url.path == "/api/v1/health") or (
             request.method == "POST" and request.url.path == "/api/v1/session"
         )
-        if writing and (
+        if config.dashboard is not None and not request.url.path.startswith("/api/"):
+            response: Response = await call_next(request)
+        elif writing and (
             request.headers.get("origin") not in config.origins
             or request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
             != "application/json"
         ):
-            response: Response = problem(403, "Writes require JSON and an allowed Origin")
+            response = problem(403, "Writes require JSON and an allowed Origin")
         elif (
             not public
             and await rt.call(auth.session, rt.store.db, request.cookies.get("fl_session"), clock())
@@ -458,5 +462,8 @@ def create_app(
         from fireteam_link.api.live import serve_live
 
         await serve_live(ws, runtime())
+
+    if config.dashboard is not None:
+        app.mount("/", StaticFiles(directory=config.dashboard, html=True), name="dashboard")
 
     return app

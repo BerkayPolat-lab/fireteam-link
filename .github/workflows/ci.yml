@@ -80,6 +80,12 @@ jobs:
           FL_REQUIRE_BROKER: "1"
         run: uv run pytest -m phase8
 
+      - name: Phase 10 indoor replay and provisioning
+        run: uv run pytest -m phase10
+
+      - name: Verify deployment units
+        run: ../tools/ci/check_systemd.sh
+
       - name: USB bench host checks
         run: uv run python -m unittest discover -s ../deploy/bench -p 'test_*.py'
 
@@ -120,8 +126,8 @@ jobs:
         run: npm run build
 
   basemap:
-    name: Offline basemap (Chromium)
-    runs-on: ubuntu-latest
+    name: Offline basemap and demo (Chromium)
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -146,10 +152,25 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
+      - name: Install local MQTT test broker
+        run: sudo apt-get update && sudo apt-get install -y mosquitto
+
       # Decision 0019: the sample basemap renders with every outside request blocked.
       - name: Offline basemap check
         working-directory: dashboard
         run: npm run check:basemap
+
+      - name: Production dashboard with fake trackers
+        working-directory: dashboard
+        run: npm run check:demo
+
+      - name: Upload demo viewport screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-demo
+          path: dashboard/test-results/**/dashboard-*.png
+          if-no-files-found: ignore
 
   firmware-host-tests:
     name: Firmware host tests

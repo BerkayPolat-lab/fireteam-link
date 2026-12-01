@@ -25,6 +25,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--origin", action="append", help="allowed browser origin; may be repeated")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument(
+        "--dashboard", type=Path, help="directory containing the production dashboard build"
+    )
     parser.add_argument("--tiles", type=Path, default=Path("/var/lib/fireteam-link/tiles"))
     parser.add_argument("--mqtt-host", default=PI_MQTT_HOST)
     parser.add_argument("--mqtt-port", type=int, default=PI_MQTT_PORT)
@@ -51,6 +54,7 @@ def main(argv: list[str] | None = None) -> int:
         tuple(args.origin or ["http://fireteam.lan"]),
         MqttSettings(args.mqtt_host, args.mqtt_port, args.mqtt_user, password),
         args.tiles,
+        dashboard=args.dashboard,
     )
     uvicorn.run(create_app(config), host=args.host, port=args.port, proxy_headers=False)
     return 0

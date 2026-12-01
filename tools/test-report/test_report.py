@@ -527,7 +527,7 @@ def main(argv: list[str] | None = None) -> int:
     log_dir.mkdir(parents=True)
 
     print(f"Phase {args.phase} test report")
-    results = run_pytest(cfg, log_dir)
+    results = run_pytest(cfg, log_dir) if "pytest_dir" in cfg else {}
     checks = {c["id"]: run_check(c, set(args.skip), log_dir) for c in cfg.get("check", [])}
     native = load_native_results(cfg, checks)
     (log_dir / "native.json").write_text(json.dumps(native, indent=2, sort_keys=True) + "\n")
@@ -540,7 +540,7 @@ def main(argv: list[str] | None = None) -> int:
             r["id"],
             dict(by_req.get(r["id"], {})),
             [checks[c] for c in r.get("checks", [])],
-            tests_required=True,
+            tests_required=r.get("pytest_required", True),
         )
         for r in cfg["requirement"]
     ]

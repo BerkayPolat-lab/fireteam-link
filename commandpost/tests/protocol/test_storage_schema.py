@@ -137,7 +137,7 @@ def tables(db: sqlite3.Connection) -> dict[str, str]:
 
 def test_schema_applies_to_empty_database(db: sqlite3.Connection) -> None:
     assert set(tables(db)) == set(OWNERS)
-    assert db.execute("PRAGMA user_version").fetchone() == (1,)
+    assert db.execute("PRAGMA user_version").fetchone() == (2,)
     assert db.execute("PRAGMA foreign_key_check").fetchall() == []
     assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
 
@@ -150,7 +150,7 @@ def test_schema_applies_to_file_database_with_pragmas(tmp_path: Path) -> None:
         assert conn.execute("PRAGMA synchronous").fetchone() == (2,)  # FULL
         assert conn.execute("PRAGMA foreign_keys").fetchone() == (1,)
         assert conn.execute("PRAGMA busy_timeout").fetchone() == (5000,)
-        assert conn.execute("PRAGMA user_version").fetchone() == (1,)
+        assert conn.execute("PRAGMA user_version").fetchone() == (2,)
     finally:
         conn.close()
 
