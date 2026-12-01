@@ -36,6 +36,12 @@ Any text on that port would corrupt the binary stream.
 
 ## Consequences
 
+- A radio configuration dump exceeds the 255-byte LOG payload limit.
+  The gateway emits two complete `radio_part` JSON records with a shared `id` and `part` values 1 and 2.
+  Part 1 carries the configured modulation parameters and part 2 carries hardware and airtime diagnostics.
+  The bench host combines a matching pair into its existing `radio` dictionary and discards unmatched parts across reconnects or HELLO frames.
+  Existing complete `radio` records from older firmware remain accepted by the host.
+  An oversized gateway record increments the serial error counter instead of emitting truncated JSON.
 - The Pi's ingest reads only frames, and every gateway diagnostic arrives in the same stream.
 - A pulled cable at the command post never restarts the gateway.
 - The ESP32-S3's ROM still prints a few lines of boot text on USB at every reset; the Pi's decoder counts them as bad frames and synchronizes on the first frame delimiter.

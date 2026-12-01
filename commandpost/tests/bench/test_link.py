@@ -1,5 +1,7 @@
 """The bench links decode what the firmware sends, using pyserial's loopback port."""
 
+import json
+
 import pytest
 
 from fireteam_link.bench.link import GatewayLink, TrackerConsole
@@ -42,4 +44,54 @@ def test_gateway_link_keeps_every_frame_kind() -> None:
     assert link.results[42].airtime_ms == 77
     assert link.records == [{"t": "health", "uptime_ms": 10000}]
     assert link.logs == ["I (5) gateway: ready"]
+    link.close()
+
+
+def test_gateway_radio_dump_reassembles_bounded_log_frames() -> None:
+    from fireteam_link.bench.criteria import DECIDED_RADIO
+
+    link = GatewayLink("loop://")
+    configuration = {"t": "radio_part", "id": 4294967295, "part": 1, **DECIDED_RADIO}
+    details = {
+        "t": "radio_part",
+        "id": 4294967295,
+        "part": 2,
+        "chip_power_dbm": 9,
+        "tcxo_mv": 1800,
+        "fem": 1,
+        "sync_regs": [20, 36],
+        "measured_airtime_ms": 65535,
+        "last_tx_len": 255,
+    }
+    for seq, record in enumerate((configuration, {"t": "health", "uptime_ms": 10}, details)):
+        payload = ("@" + json.dumps(record, separators=(",", ":"))).encode()
+        assert len(payload) <= 255
+        link.serial.write(encode_frame(FrameType.LOG, seq, payload))
+    link.poll(0.2)
+    expected = {
+        k: v
+        for record in (configuration, details)
+        for k, v in record.items()
+        if k not in ("t", "id", "part")
+    }
+    assert link.records == [{"t": "health", "uptime_ms": 10}, {"t": "radio", **expected}]
+    assert link.logs == []
+    link.close()
+
+
+@pytest.mark.parametrize("reset", ["mismatched_id", "hello", "reopen"])
+def test_gateway_radio_dump_rejects_unmatched_parts(reset: str) -> None:
+    link = GatewayLink("loop://")
+    link.serial.write(encode_frame(FrameType.LOG, 1, b'@{"t":"radio_part","id":1,"part":1}'))
+    link.poll(0.1)
+    identity = 2 if reset == "mismatched_id" else 1
+    if reset == "hello":
+        link.serial.write(encode_frame(FrameType.HELLO, 2, Hello(1, 0, 2, 0, 1).encode()))
+    elif reset == "reopen":
+        link.close()
+        link.reopen()
+    payload = f'@{{"t":"radio_part","id":{identity},"part":2}}'.encode()
+    link.serial.write(encode_frame(FrameType.LOG, 3, payload))
+    link.poll(0.1)
+    assert link.records == []
     link.close()

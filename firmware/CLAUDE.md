@@ -59,6 +59,8 @@ CI builds both projects in the `firmware` job of `.github/workflows/ci.yml`, ins
 - The gateway's front end depends on the board revision: choose V4.3 (default) or V4.2 under "Fireteam Link gateway" in `idf.py -C gateway menuconfig`, and check the `"revision"` in its boot record.
 - The SX1262 output power is `CONFIG_FL_RADIO_CHIP_POWER_DBM` on each board; it is set so the antenna port measures 20 dBm, and the calibrated values are recorded in decision 0028.
 - The gateway's USB port carries only frames; its console and boot log are on UART0 (GPIO43 and GPIO44), and its logs reach the Pi as `LOG` frames ([decision 0029](../docs/decisions/0029-gateway-modem.md)).
+  Radio dumps use two correlated `radio_part` LOG records to fit the 255-byte payload limit.
+  The Python bench link combines them into the same `radio` record returned for tracker dumps.
 - The tracker uses the custom partition table `tracker/partitions.csv`: the read-only `fl_keys` partition of decision 0007, the `fl_state` NVS partition for counters and replay windows ([decision 0037](../docs/decisions/0037-fl-state-partition.md)), and the `fl_log` LittleFS partition for the evaluation log ([decision 0041](../docs/decisions/0041-littlefs-log.md)).
 - Legacy I2C only on the tracker: `espressif/mpu6050` uses ESP-IDF's legacy I2C driver, which aborts at boot if the new `i2c_master` driver is linked too, so every I2C user in the tracker image must use the legacy driver ([decision 0006](../docs/decisions/0006-tracker-interaction.md)).
   Check every new tracker component against this rule; CI runs `tools/ci/check_tracker_i2c.sh` on the tracker ELF after the build.

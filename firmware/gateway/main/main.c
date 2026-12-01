@@ -143,7 +143,8 @@ static void send_record(const char *fmt, ...)
     va_start(args, fmt);
     int n = vsnprintf(text + 2, sizeof(text) - 3, fmt, args);
     va_end(args);
-    if (n < 0) {
+    if (n < 0 || (size_t)n >= sizeof(text) - 3) {
+        s_serial_errors++;
         return;
     }
     size_t len = strnlen(text, sizeof(text) - 2);
@@ -238,16 +239,22 @@ static uint32_t decoder_errors(void)
 
 static void emit_radio_dump(void)
 {
+    static uint32_t dump_id;
+    dump_id++;
     fl_radio_dump_t d;
     fl_radio_dump(&d);
-    send_record("\"t\":\"radio\",\"frequency_hz\":%lu,\"bandwidth_hz\":%lu,\"spreading_factor\":%u,"
+    send_record("\"t\":\"radio_part\",\"id\":%lu,\"part\":1,"
+                "\"frequency_hz\":%lu,\"bandwidth_hz\":%lu,\"spreading_factor\":%u,"
                 "\"coding_rate_denominator\":%u,\"preamble_symbols\":%u,\"sync_word\":%u,"
-                "\"explicit_header\":%d,\"phy_crc\":%d,\"low_data_rate_optimize\":%d,"
+                "\"explicit_header\":%d,\"phy_crc\":%d,\"low_data_rate_optimize\":%d",
+                (unsigned long)dump_id, (unsigned long)d.frequency_hz,
+                (unsigned long)d.bandwidth_hz, d.spreading_factor,
+                d.coding_rate_denominator, d.preamble_symbols, d.sync_word,
+                d.explicit_header, d.phy_crc, d.low_data_rate_optimize);
+    send_record("\"t\":\"radio_part\",\"id\":%lu,\"part\":2,"
                 "\"chip_power_dbm\":%d,\"tcxo_mv\":%u,\"fem\":%u,\"sync_regs\":[%u,%u],"
                 "\"measured_airtime_ms\":%u,\"last_tx_len\":%u",
-                (unsigned long)d.frequency_hz, (unsigned long)d.bandwidth_hz, d.spreading_factor,
-                d.coding_rate_denominator, d.preamble_symbols, d.sync_word, d.explicit_header,
-                d.phy_crc, d.low_data_rate_optimize, d.chip_power_dbm, d.tcxo_mv, d.fem,
+                (unsigned long)dump_id, d.chip_power_dbm, d.tcxo_mv, d.fem,
                 d.sync_word_regs[0], d.sync_word_regs[1], d.measured_airtime_ms, d.last_tx_len);
 }
 
