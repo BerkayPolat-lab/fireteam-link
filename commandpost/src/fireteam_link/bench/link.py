@@ -104,6 +104,7 @@ class GatewayLink:
         self.rx: list[RadioRx] = []
         self.results: dict[int, TxResult] = {}
         self.seq = 0
+        self._radio_part: tuple[int, Record] | None = None
 
     def close(self) -> None:
         self.serial.close()
@@ -111,6 +112,7 @@ class GatewayLink:
     def reopen(self) -> None:
         self.serial = serial.serial_for_url(self.port, baudrate=self.baud, timeout=0.05)
         self.decoder = FrameDecoder()
+        self._radio_part = None
 
     def send(self, frame_type: FrameType, payload: bytes = b"") -> None:
         self.serial.write(encode_frame(frame_type, self.seq, payload))
@@ -133,6 +135,7 @@ class GatewayLink:
         kind = frame.type
         if kind == FrameType.HELLO:
             self.hello = Hello.decode(frame.payload)
+            self._radio_part = None
         elif kind == FrameType.HEARTBEAT:
             self.heartbeat = Heartbeat.decode(frame.payload)
         elif kind == FrameType.RADIO_RX:
@@ -143,6 +146,18 @@ class GatewayLink:
         elif kind == FrameType.LOG:
             text = decode_log(frame.payload)
             record = parse_record(text)
+            if record is not None and record["t"] == "radio_part":
+                identity = record.get("id")
+                part = record.get("part")
+                fields = {k: v for k, v in record.items() if k not in ("t", "id", "part")}
+                if part == 1 and isinstance(identity, int):
+                    self._radio_part = (identity, fields)
+                elif part == 2 and self._radio_part is not None:
+                    previous_id, previous_fields = self._radio_part
+                    self._radio_part = None
+                    if identity == previous_id:
+                        self.records.append({"t": "radio", **previous_fields, **fields})
+                return
             if record is not None:
                 self.records.append(record)
             else:
