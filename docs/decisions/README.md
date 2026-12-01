@@ -1,6 +1,6 @@
 # Decision records
 
-Each record captures one decision (0001 to 0020 from Phase 1, 0021 to 0031 from Phase 2, 0032 to 0042 from Phase 3): the context, the decision, the alternatives considered, the consequences, any departure from the proposal or the plans, and the checks that verify it.
+Each record captures one decision (0001 to 0020 from Phase 1, 0021 to 0031 from Phase 2, 0032 to 0042 from Phase 3, and 0043 from Phase 7): the context, the decision, the alternatives considered, the consequences, any departure from the proposal or the plans, and the checks that verify it.
 The plans in [`docs/`](../) hold the full reasoning, and [`protocol/spec.md`](../../protocol/spec.md) holds the resulting wire and interface rules.
 A record that changes later is superseded by a new record rather than rewritten.
 
@@ -50,6 +50,7 @@ A record that changes later is superseded by a new record rather than rewritten.
 | [0040](0040-relay-by-provisioning.md) | Relay enabled by provisioning | Accepted | [Phase 3 plan T9](../phase3-tracker-firmware-plan.md#t9-relay-enabled-by-provisioning) | None directly; the Phase 3 relay milestone |
 | [0041](0041-littlefs-log.md) | Evaluation log in LittleFS | Accepted | [Phase 3 plan T10](../phase3-tracker-firmware-plan.md#t10-evaluation-log-in-littlefs) | None directly; the Phase 3 local log milestone |
 | [0042](0042-bench-build-and-gate.md) | Bench build and gate harness | Accepted | [Phase 3 plan T11](../phase3-tracker-firmware-plan.md#t11-bench-build-and-gate-harness) | None directly; the Phase 3 gate |
+| [0043](0043-outbox-recovery.md) | Outbox recovery and final acknowledgment window | Accepted | [Phase 7](../plan.md#phase-7-command-outbox) | Command delivery completion and crash recovery |
 
 ## Proposal open decisions
 

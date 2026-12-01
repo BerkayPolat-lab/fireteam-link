@@ -216,6 +216,8 @@ The additional authenticated data is the first 8 header bytes (`ver_type`, `net_
 - The outbox allocates `cmd_id` per recipient and `key_ver`, starting at `1`, one per command; every attempt repeats it, and the outbox warns when fewer than 1,024 IDs remain.
 - A tracker keeps a 64-entry window over accepted `cmd_id` values: a new one is shown and acknowledged with result `0`; a repeat or an ID below the window is acknowledged with result `1` and not shown again.
 - The outbox marks a delivery acknowledged only for an authenticated `COMMAND_ACK` from the addressed tracker with the matching `cmd_id`.
+- After command attempt 8, the outbox allows a final 30,000 ms reply window with ±20% jitter before marking the delivery unconfirmed.
+  Pending deadlines and consumed attempts survive restart; [0043](../docs/decisions/0043-outbox-recovery.md) defines crash recovery and late acknowledgments.
 
 ### 4.7 Sample ordering
 

@@ -275,8 +275,10 @@ paths:
         Idempotent by client_ref: repeating a request with the same client_ref and body returns
         the original result (201), the same client_ref with a different body returns 409. The
         API hands the submission to the outbox over fl/v1/rpc/outbox/submit and waits up to
-        3000 ms; on timeout it answers 503, nothing was created, and the draft stays in the
-        browser. The API rejects text outside printable ASCII with 422 and never converts it.
+        3000 ms; on timeout it answers 503 and the outcome is unknown because a committed reply
+        may have been lost. The draft and its client_ref stay in the browser; retrying with
+        that same client_ref discovers the durable result without creating another message.
+        The API rejects text outside printable ASCII with 422 and never converts it.
       requestBody:
         required: true
         content:
