@@ -67,6 +67,9 @@ jobs:
           FL_REQUIRE_BROKER: "1"
         run: uv run pytest --cov
 
+      - name: USB bench host checks
+        run: uv run python -m unittest discover -s ../deploy/bench -p 'test_*.py'
+
       - name: Build
         run: uv build
 

@@ -11,6 +11,29 @@
 #include "gnss_bench.h"
 #include "pin_config.h"
 
+static bool usb_read_exact(uint8_t *buffer, size_t length) {
+  const int64_t deadline = esp_timer_get_time() + 1000000;
+  size_t offset = 0;
+  while (offset < length && esp_timer_get_time() < deadline) {
+    int count = usb_serial_jtag_read_bytes(buffer + offset, length - offset, pdMS_TO_TICKS(20));
+    if (count > 0) offset += (size_t)count;
+  }
+  return offset == length;
+}
+
+static void echo_usb_payload(void) {
+  uint8_t header[2];
+  uint8_t payload[256];
+  if (!usb_read_exact(header, sizeof(header))) return;
+  size_t length = (size_t)header[0] | ((size_t)header[1] << 8);
+  if (length > sizeof(payload)) return;
+  if (!usb_read_exact(payload, length)) return;
+  usb_serial_jtag_write_bytes(header, sizeof(header), pdMS_TO_TICKS(1000));
+  if (length > 0) {
+    usb_serial_jtag_write_bytes(payload, length, pdMS_TO_TICKS(1000));
+  }
+}
+
 static esp_err_t read_standby_status(uint8_t *status) {
   const spi_bus_config_t bus = {
       .sclk_io_num = FL_PIN_LORA_SCK, .mosi_io_num = FL_PIN_LORA_MOSI, .miso_io_num = FL_PIN_LORA_MISO,
@@ -57,6 +80,8 @@ void app_main(void) {
     if (usb_serial_jtag_read_bytes(&request, 1, portMAX_DELAY) != 1) continue;
     if (request == '?') {
       usb_serial_jtag_write_bytes(reply, length, pdMS_TO_TICKS(1000));
+    } else if (request == 'E') {
+      echo_usb_payload();
     } else if (request == 'G' || request == 'F') {
       char sample[320];
       gnss_bench_sample(sample, sizeof(sample), request == 'F');
