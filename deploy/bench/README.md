@@ -57,6 +57,8 @@ On another Pi, pass the board's full `/dev/serial/by-id/...` path instead.
 The initial Pi 5 inventory is in `pi5-usb-baseline.txt` in the bench directory.
 The ROM identification record in `pi5-esp-identification.txt` shows an ESP32-S3 revision 0.2 with 2 MB embedded PSRAM and 16 MB flash.
 The same USB serial identity was present after the ROM check reset the board.
+The user confirmed the gateway's printed V4 marking and attached LoRa antenna during the Pi 5 setup.
+The Wireless Tracker V2 connected to the Mac has USB serial identity `44:1B:F6:F7:85:A8` and 8 MB flash.
 The board's printed Heltec revision and the radio have separate identification and test requirements.
 
 ### Wireless Tracker V2

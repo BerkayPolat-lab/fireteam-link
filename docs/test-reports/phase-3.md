@@ -8,14 +8,14 @@ Rerunning the command on the same commit reproduces every result below; only the
 
 | Item | Value |
 | --- | --- |
-| Commit | `24388414cae1` |
-| Branch | `feat/phase3-tracker-firmware` |
-| Generated (UTC) | 2026-11-27 16:17 |
-| Host | Darwin 25.5.0 (arm64) |
-| Python (command post) | Python 3.13.12 |
-| uv | uv 0.13.8 (Homebrew 2026-11-12 aarch64-apple-darwin) |
-| Node | v24.22.3 |
-| ESP-IDF | v5.5 |
+| Commit | `44e81108f7c7` with uncommitted changes |
+| Branch | `master` |
+| Generated (UTC) | 2026-12-01 03:37 |
+| Host | Linux 6.12.20+rpt-rpi-2712 (aarch64) |
+| Python (command post) | Python 3.13.18 |
+| uv | uv 0.13.8 (aarch64-unknown-linux-gnu) |
+| Node | not available |
+| ESP-IDF | not available |
 | Command | `tools/test-report/run.sh 3` |
 
 ## Summary
@@ -94,7 +94,7 @@ Evidence:
 - Test `tests/firmware/test_c_header.py::test_committed_header_is_current`: 1 passed.
 - Check `host-tests`, firmware host tests (p2_ and p3_ suites, sanitizers on): Pass.
 - Check `c-header`, firmware constants header matches constants.json: Pass.
-- Check `firmware-crypto-app`, on-board crypto vector app build: Pass.
+- Check `firmware-crypto-app`, on-board crypto vector app build: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
 - Check `bench-crypto`, bench result: crypto vectors on the hardware aes path: Not run (crypto_vectors: no result recorded yet (run tools/bench/crypto_vectors.py)).
 
 ### P3-R02
@@ -122,7 +122,7 @@ Evidence:
 - Test `firmware/tracker/core/test/p3_status.c::test_no_fix_nothing_set_battery_unavailable`: 1 passed.
 - Test `firmware/tracker/core/test/p3_status.c::test_not_provisioned_never_transmits`: 1 passed.
 - Check `host-tests`, firmware host tests (p2_ and p3_ suites, sanitizers on): Pass.
-- Check `firmware-tracker`, tracker field image build: Pass.
+- Check `firmware-tracker`, tracker field image build: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
 - Check `bench-gate`, bench result: one hour full-phase run with three trackers: Not run (phase3_gate: no result recorded yet (run tools/bench/phase3_gate.py)).
 
 ### P3-R03
@@ -153,7 +153,7 @@ Evidence:
 - Test `tests/bench/test_phase3.py::test_state_changes_and_reboots_split_the_intervals`: 1 passed.
 - Test `tests/bench/test_phase3.py::test_status_intervals_from_the_sample_log_fall_inside_the_decided_bounds`: 1 passed.
 - Check `host-tests`, firmware host tests (p2_ and p3_ suites, sanitizers on): Pass.
-- Check `firmware-tracker`, tracker field image build: Pass.
+- Check `firmware-tracker`, tracker field image build: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
 - Check `bench-gate`, bench result: one hour full-phase run with three trackers: Not run (phase3_gate: no result recorded yet (run tools/bench/phase3_gate.py)).
 
 ### P3-R04
@@ -185,7 +185,7 @@ Evidence:
 - Test `tests/bench/test_phase3.py::test_downlinks_open_with_the_tracker_key_and_counters_rise`: 1 passed.
 - Test `tests/bench/test_phase3.py::test_the_session_acknowledges_urgent_events`: 1 passed.
 - Check `host-tests`, firmware host tests (p2_ and p3_ suites, sanitizers on): Pass.
-- Check `firmware-tracker`, tracker field image build: Pass.
+- Check `firmware-tracker`, tracker field image build: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
 - Check `bench-gate`, bench result: one hour full-phase run with three trackers: Not run (phase3_gate: no result recorded yet (run tools/bench/phase3_gate.py)).
 
 ### P3-R05
@@ -220,7 +220,7 @@ Evidence:
 - Test `firmware/tracker/core/test/p3_man_down_detector.c::test_rotation_alone_counts_as_movement`: 1 passed.
 - Test `firmware/tracker/core/test/p3_man_down_detector.c::test_stillness_boundary_1499_and_1500_samples`: 1 passed.
 - Check `host-tests`, firmware host tests (p2_ and p3_ suites, sanitizers on): Pass.
-- Check `firmware-tracker`, tracker field image build: Pass.
+- Check `firmware-tracker`, tracker field image build: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
 - Check `bench-gate`, bench result: one hour full-phase run with three trackers: Not run (phase3_gate: no result recorded yet (run tools/bench/phase3_gate.py)).
 - Verified later, phase 11: the thresholds are tuned on labeled recordings replayed through this detector, and recorded traces join the fixtures.
 
@@ -256,7 +256,7 @@ Evidence:
 - Test `firmware/tracker/core/test/p3_state_table.c::test_sos_rows_s1_to_s6`: 1 passed.
 - Test `firmware/tracker/core/test/p3_state_table.c::test_user_hold_without_an_alarm_changes_nothing`: 1 passed.
 - Check `host-tests`, firmware host tests (p2_ and p3_ suites, sanitizers on): Pass.
-- Check `firmware-tracker`, tracker field image build: Pass.
+- Check `firmware-tracker`, tracker field image build: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
 - Check `bench-gate`, bench result: one hour full-phase run with three trackers: Not run (phase3_gate: no result recorded yet (run tools/bench/phase3_gate.py)).
 
 ### P3-R07
@@ -287,7 +287,7 @@ Evidence:
 - Test `firmware/tracker/core/test/p3_commands.c::test_unprintable_bytes_are_shown_as_question_marks`: 1 passed.
 - Test `firmware/tracker/core/test/p3_commands.c::test_wrong_network_and_uplink_types_are_rejected`: 1 passed.
 - Check `host-tests`, firmware host tests (p2_ and p3_ suites, sanitizers on): Pass.
-- Check `firmware-tracker`, tracker field image build: Pass.
+- Check `firmware-tracker`, tracker field image build: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
 - Check `bench-gate`, bench result: one hour full-phase run with three trackers: Not run (phase3_gate: no result recorded yet (run tools/bench/phase3_gate.py)).
 
 ### P3-R08
@@ -319,7 +319,7 @@ Evidence:
 - Test `firmware/tracker/core/test/p3_relay.c::test_relay_waits_spread_over_100_to_400_ms`: 1 passed.
 - Test `tests/bench/test_phase3.py::test_relay_only_keeps_relayed_copies_and_discards_direct_ones`: 1 passed.
 - Check `host-tests`, firmware host tests (p2_ and p3_ suites, sanitizers on): Pass.
-- Check `firmware-tracker`, tracker field image build: Pass.
+- Check `firmware-tracker`, tracker field image build: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
 - Check `bench-gate`, bench result: one hour full-phase run with three trackers: Not run (phase3_gate: no result recorded yet (run tools/bench/phase3_gate.py)).
 - Verified later, phase 4: the gateway applies the same relay rules and duty-cycle handling.
 
@@ -349,7 +349,7 @@ Evidence:
 - Test `tests/bench/test_phase3.py::test_a_relayed_copy_is_not_a_reused_counter_but_a_new_body_is`: 1 passed.
 - Test `tests/bench/test_phase3.py::test_reboot_criteria`: 8 passed.
 - Check `host-tests`, firmware host tests (p2_ and p3_ suites, sanitizers on): Pass.
-- Check `firmware-tracker`, tracker field image build: Pass.
+- Check `firmware-tracker`, tracker field image build: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
 - Check `bench-reboots`, bench result: 20 reboots during live traffic: Not run (reboot_persistence: no result recorded yet (run tools/bench/reboot_persistence.py)).
 
 ### P3-R10
@@ -387,7 +387,7 @@ Evidence:
 - Test `tests/analysis/test_tracker_log.py::test_utc_time_adds_the_age_of_the_fix`: 1 passed.
 - Test `tests/bench/test_phase3.py::test_log_criteria`: 1 passed.
 - Check `host-tests`, firmware host tests (p2_ and p3_ suites, sanitizers on): Pass.
-- Check `firmware-tracker`, tracker field image build: Pass.
+- Check `firmware-tracker`, tracker field image build: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
 - Check `bench-log`, bench result: evaluation log copied over usb and loaded: Not run (tracker_log: no result recorded yet (run tools/bench/tracker_log.py)).
 - Verified later, phase 12: the evaluation computes its metrics from these logs with the same loader.
 
@@ -413,7 +413,7 @@ Evidence:
 - Test `tests/firmware/test_host_tests.py::test_the_tracker_core_is_portable_c`: 1 passed.
 - Check `host-tests`, firmware host tests (p2_ and p3_ suites, sanitizers on): Pass.
 - Check `coverage`, host test line coverage of firmware/common and firmware/tracker/core (at least 90%): Pass.
-- Check `ci`, github actions ci for this commit: Not run (not run: no CI run for 2438841; push the branch first).
+- Check `ci`, github actions ci for this commit: Not run (`gh` is not on PATH).
 
 ## Gate details
 
@@ -451,13 +451,13 @@ Evidence:
 - Check `pytest-all`: Pass.
 - Check `host-tests`: Pass.
 - Check `encryption-off`: Pass.
-- Check `firmware-tracker`: Pass.
-- Check `firmware-tracker-bench`: Pass.
-- Check `firmware-gateway`: Pass.
-- Check `firmware-crypto-app`: Pass.
-- Check `tracker-i2c`: Pass.
-- Check `field-build`: Pass.
-- Check `ci`: Not run (not run: no CI run for 2438841; push the branch first).
+- Check `firmware-tracker`: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
+- Check `firmware-tracker-bench`: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
+- Check `firmware-gateway`: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
+- Check `firmware-crypto-app`: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
+- Check `tracker-i2c`: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist; `firmware/tracker/build/fireteam_tracker.elf` does not exist).
+- Check `field-build`: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist; `firmware/tracker/build/fireteam_tracker.elf` does not exist).
+- Check `ci`: Not run (`gh` is not on PATH).
 - Check `bench-smoke`: Not run (smoke_phase3: no result recorded yet (run tools/bench/smoke.py --phase3)).
 
 ### P3-G3
@@ -520,18 +520,18 @@ Every decision record must be verified by at least one passing test that carries
 | `coverage` | `set -o pipefail; cmake -S firmware/common/test -B build/host-coverage -G Ninja -DFL_COV...` | `.` | Pass | None |
 | `c-header` | `uv run python -m fireteam_link.protocol.c_header --check` | `commandpost` | Pass | None |
 | `encryption-off` | `python3 tools/ci/check_flash_encryption_off.py` | `.` | Pass | None |
-| `firmware-tracker` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && idf.py -C tracker build...` | `firmware` | Pass | None |
-| `firmware-tracker-bench` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && idf.py -C tracker -B tr...` | `firmware` | Pass | None |
-| `firmware-gateway` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && idf.py -C gateway build...` | `firmware` | Pass | None |
-| `firmware-crypto-app` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && idf.py -C common/test_a...` | `firmware` | Pass | None |
-| `tracker-i2c` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && tools/ci/check_tracker_...` | `.` | Pass | None |
-| `field-build` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && tools/ci/check_field_bu...` | `.` | Pass | None |
+| `firmware-tracker` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && idf.py -C tracker build...` | `firmware` | Not run | `${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist |
+| `firmware-tracker-bench` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && idf.py -C tracker -B tr...` | `firmware` | Not run | `${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist |
+| `firmware-gateway` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && idf.py -C gateway build...` | `firmware` | Not run | `${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist |
+| `firmware-crypto-app` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && idf.py -C common/test_a...` | `firmware` | Not run | `${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist |
+| `tracker-i2c` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && tools/ci/check_tracker_...` | `.` | Not run | `${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist; `firmware/tracker/build/fireteam_tracker.elf` does not exist |
+| `field-build` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && tools/ci/check_field_bu...` | `.` | Not run | `${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist; `firmware/tracker/build/fireteam_tracker.elf` does not exist |
 | `bench-crypto` | `uv run python -m fireteam_link.bench.verify crypto_vectors` | `commandpost` | Not run | crypto_vectors: no result recorded yet (run tools/bench/crypto_vectors.py) |
 | `bench-reboots` | `uv run python -m fireteam_link.bench.verify reboot_persistence` | `commandpost` | Not run | reboot_persistence: no result recorded yet (run tools/bench/reboot_persistence.py) |
 | `bench-log` | `uv run python -m fireteam_link.bench.verify tracker_log` | `commandpost` | Not run | tracker_log: no result recorded yet (run tools/bench/tracker_log.py) |
 | `bench-gate` | `uv run python -m fireteam_link.bench.verify phase3_gate` | `commandpost` | Not run | phase3_gate: no result recorded yet (run tools/bench/phase3_gate.py) |
 | `bench-smoke` | `uv run python -m fireteam_link.bench.verify smoke_phase3` | `commandpost` | Not run | smoke_phase3: no result recorded yet (run tools/bench/smoke.py --phase3) |
-| `ci` | `tools/test-report/ci_status.sh` | `.` | Not run | not run: no CI run for 2438841; push the branch first |
+| `ci` | `tools/test-report/ci_status.sh` | `.` | Not run | `gh` is not on PATH |
 
 ## Measurements
 
@@ -540,19 +540,9 @@ Every decision record must be verified by at least one passing test that carries
 Output of `set -o pipefail; rm -rf build/host-tests/results && cmake -S firmware/common/test -B build/host-tests -G Ninja >/dev/null && cmake --build build/host-tests >/dev/null && FL_TEST_RESULTS_DIR="$PWD/build/host-tests/results" ctest --test-dir build/host-tests -R '^p[23]_' --output-on-failure | tail -n 3` in `.`:
 
 ```text
-CMake Warning (deprecated) at /Users/berkaypolat/Desktop/fireteam_link/build/host-tests/_deps/mbedtls-src/CMakeLists.txt:21 (cmake_minimum_required):
-  Compatibility with CMake < 3.10 will be removed from a future version of
-  CMake.
+100% tests passed, 0 tests failed out of 19
 
-  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
-  to tell CMake that the project requires at least <min> but has been updated
-  to work with policies introduced by <max> or earlier.
-This warning is for project developers.  Use -Wno-author or -Wno-deprecated
-to suppress it.
-
-100% tests passed out of 19
-
-Total Test time (real) =   5.48 sec
+Total Test time (real) =  92.85 sec
 ```
 
 ### Host test line coverage of firmware/common and firmware/tracker/core (at least 90%)
@@ -560,20 +550,13 @@ Total Test time (real) =   5.48 sec
 Output of `set -o pipefail; cmake -S firmware/common/test -B build/host-coverage -G Ninja -DFL_COVERAGE=ON -DFL_SANITIZE=OFF >/dev/null && cmake --build build/host-coverage >/dev/null && find build/host-coverage -name '*.gcda' -delete && ctest --test-dir build/host-coverage -R '^p[23]_' >/dev/null && uvx gcovr@8.3 --root . --filter firmware/common/src/ --filter firmware/tracker/core/src/ --fail-under-line 90 --print-summary build/host-coverage | grep -E '^(lines|branches):'` in `.`:
 
 ```text
-CMake Warning (deprecated) at /Users/berkaypolat/Desktop/fireteam_link/build/host-coverage/_deps/mbedtls-src/CMakeLists.txt:21 (cmake_minimum_required):
-  Compatibility with CMake < 3.10 will be removed from a future version of
-  CMake.
-
-  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
-  to tell CMake that the project requires at least <min> but has been updated
-  to work with policies introduced by <max> or earlier.
-This warning is for project developers.  Use -Wno-author or -Wno-deprecated
-to suppress it.
-
+Downloading lxml (4.8MiB)
+ Downloaded lxml
+Installed 6 packages in 11ms
 (INFO) Reading coverage data...
 (INFO) Writing coverage report...
-lines: 95.9% (2048 out of 2135)
-branches: 84.0% (1074 out of 1278)
+lines: 95.7% (1858 out of 1941)
+branches: 83.8% (1152 out of 1374)
 ```
 
 ## Departures from the plan
