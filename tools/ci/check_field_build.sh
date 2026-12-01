@@ -26,7 +26,11 @@ if [[ ! -f "$elf" ]]; then
   echo "field build check: $elf not found; build the tracker first" >&2
   exit 2
 fi
-if xtensa-esp32s3-elf-nm "$elf" | grep -qE ' [Tt] (console_start|cmd_btn|esp_console_init)$'; then
+if ! symbols=$(xtensa-esp32s3-elf-nm "$elf") || [[ -z "$symbols" ]]; then
+  echo "field build check: could not read the symbol table from $elf" >&2
+  exit 2
+fi
+if grep -qE ' [Tt] (console_start|cmd_btn|esp_console_init)$' <<< "$symbols"; then
   echo "field build check: the field image links the bench console" >&2
   status=1
 fi

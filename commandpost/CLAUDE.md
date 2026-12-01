@@ -25,6 +25,8 @@ CI runs the same checks in the `commandpost` job of `.github/workflows/ci.yml`.
 | Channel simulation (latency and retry limits) | `uv run python -m fireteam_link.protocol.channel_sim` |
 | Phase 2 tests | `uv run pytest -m phase2` |
 | Phase 3 tests | `uv run pytest -m phase3` |
+| Phase 5 tests, including the broker | `FL_REQUIRE_BROKER=1 uv run pytest -m phase5` |
+| Ingest command-line options | `uv run python -m fireteam_link.ingest --help` |
 | Regenerate the firmware constants header | `uv run python -m fireteam_link.protocol.c_header` |
 | Check the firmware constants header is current | `uv run python -m fireteam_link.protocol.c_header --check` |
 | Re-check recorded bench results | `uv run python -m fireteam_link.bench.verify <check> [...]` (exit 77: not recorded yet) |
@@ -41,4 +43,9 @@ CI runs the same checks in the `commandpost` job of `.github/workflows/ci.yml`.
   Phase 3 adds `air` (the keystore, uplink decoding, and sealed downlinks), `session` (trackers and the gateway served together), and `phase3` (the Phase 3 criteria); results go to `docs/test-reports/bench/phase-<n>/` by each check's phase ([decision 0042](../docs/decisions/0042-bench-build-and-gate.md)).
 - `src/fireteam_link/analysis/tracker_log.py` loads the trackers' evaluation logs in the format of `protocol/tracker-log.md` and rejects a malformed line with its file and line number ([decision 0041](../docs/decisions/0041-littlefs-log.md)); Phase 12 reuses it.
 - `tests/firmware/` checks the firmware against the documents: the pin headers against decision 0021 and the wiring document, the generated constants header, and that every C host test suite is registered, traced, and run by CI.
-- Run: no services exist yet; each service milestone adds its run command here.
+- The ingest service has a command-line entry point at `python -m fireteam_link.ingest`.
+  Use `--help` for its required serial port, network ID, database, keystore, and MQTT settings.
+- Broker integration tests need both `mosquitto` and `mosquitto_passwd` installed.
+  On Debian 12 or Ubuntu 24.04, `sudo apt-get install mosquitto` supplies both tools.
+  `FL_REQUIRE_BROKER=1` makes a missing broker fail the tests and is set by CI.
+  The tests start temporary brokers on localhost with disposable credentials and isolated databases.

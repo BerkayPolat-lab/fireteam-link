@@ -71,7 +71,8 @@ void fl_test_run(UnityTestFunction fn, const char *name, int line, const char *r
     write_list(req);
     fputs(", \"decision\": ", results);
     write_list(decisions);
-    fputs(", \"phase\": [\"phase2\"]}\n", results);
+    /* CMake names each suite p<phase>_<name>, including the Phase 3 suites. */
+    fprintf(results, ", \"phase\": [\"phase%lu\"]}\n", strtoul(suite_name + 1, NULL, 10));
     fflush(results);
 }
 

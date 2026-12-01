@@ -15,7 +15,11 @@ if [[ ! -f "$elf" ]]; then
   echo "tracker I2C check: $elf not found; build the tracker first" >&2
   exit 2
 fi
-if xtensa-esp32s3-elf-nm "$elf" | grep -qE ' [Tt] i2c_acquire_bus_handle$'; then
+if ! symbols=$(xtensa-esp32s3-elf-nm "$elf") || [[ -z "$symbols" ]]; then
+  echo "tracker I2C check: could not read the symbol table from $elf" >&2
+  exit 2
+fi
+if grep -qE ' [Tt] i2c_acquire_bus_handle$' <<< "$symbols"; then
   echo "tracker I2C check: the new I2C driver is linked; it aborts at boot next to espressif/mpu6050" >&2
   exit 1
 fi

@@ -174,7 +174,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [tracker, gateway, common/test_apps/crypto_vectors]
+        project: [tracker, gateway, common/test_apps/crypto_vectors, examples/tracker_usb_bench]
     defaults:
       run:
         shell: bash
@@ -219,3 +219,11 @@ jobs:
           idf.py -C tracker -B tracker/build-bench -D SDKCONFIG=build-bench/sdkconfig \
             -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.bench" build
           ../tools/ci/check_tracker_i2c.sh tracker/build-bench/fireteam_tracker.elf
+
+      - name: Test GNSS status decoder on host
+        if: matrix.project == 'examples/tracker_usb_bench'
+        working-directory: firmware/examples/tracker_usb_bench
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -I main main/nmea_status.c tests/p2_nmea_status.c -o build/p2_nmea_status
+          ./build/p2_nmea_status
+          python3 -m unittest discover -s ../../../deploy/bench -p test_gnss_accuracy.py

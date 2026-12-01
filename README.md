@@ -9,6 +9,8 @@ The leader watches a live map in a local browser and sends short messages back t
 The source of truth for scope and behavior is the [implementation proposal](docs/Fireteam_Link_Implementation_Proposal.pdf).
 If code and proposal disagree, raise it with the team and record the outcome in [`docs/decisions/`](docs/decisions/).
 
+For the Pi 3 B+ lab setup, see the [USB hookup and hardware identification guide](deploy/bench/README.md).
+
 ## Architecture at a glance
 
 ```

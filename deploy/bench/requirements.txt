@@ -1,0 +1,4 @@
+# esptool 4.x supports the bench Pi's stock Python 3.9.
+esptool==4.14.0
+mpremote==1.29.0
+pyserial==3.5

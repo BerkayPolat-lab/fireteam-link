@@ -64,3 +64,38 @@ CI builds both projects in the `firmware` job of `.github/workflows/ci.yml`, ins
   Check every new tracker component against this rule; CI runs `tools/ci/check_tracker_i2c.sh` on the tracker ELF after the build.
 - Flash encryption, NVS encryption, and secure boot stay off on every board until the Phase 12 field build ([decision 0007](../docs/decisions/0007-key-provisioning.md)), because enabling them burns eFuses.
   CI runs `python3 tools/ci/check_flash_encryption_off.py` (from the repository root) on every `sdkconfig*` and partition table; only files ending in `.field` are exempt.
+
+## Heltec Wireless Tracker V2 USB bench test
+
+From `firmware/` with ESP-IDF v5.5 active, build the RAM diagnostic and run it on the tracker's USB serial port. The host uses the esptool 4.x and pyserial packages in the ESP-IDF environment.
+
+```sh
+idf.py -C examples/tracker_usb_bench build
+python ../deploy/bench/check_tracker.py /dev/cu.usbmodem1101 examples/tracker_usb_bench/build/tracker_usb_bench.bin
+```
+
+Substitute the actual port shown by `python -m serial.tools.list_ports -v`. The script temporarily runs the diagnostic in RAM. The diagnostic resets the onboard SX1262 and reads its status over SPI once. A USB query retrieves the recorded result. A successful response starts with `tracker-bench ESP_OK` and includes the raw status byte. The script then reboots the tracker into its installed firmware. To recover after physical disconnection, reconnect USB or tap RST.
+
+On the Mac bench, the Rev 2.0 board returned `tracker-bench ESP_OK status=0x2a`. Bits 6–4 were 2 (RC standby). This exercises two-way USB and the onboard SPI command path. An over-the-air link test requires a second radio. [Heltec board schematic](https://resource.heltec.cn/download/Wireless_Tracker_V2/Schematic/HTIT-Tracker-FEM_V2.2.pdf) · [Espressif RAM loader](https://docs.espressif.com/projects/esptool/en/release-v4/esp32s3/esptool/advanced-commands.html)
+
+### GNSS bench sample
+
+Add `--gnss` to the USB bench command to enable the UC6580 power rail (GPIO3) and read its output on GPIO33 (ESP32 UART1 RX, 115200 baud, 8N1). Over 12 seconds the diagnostic counts all received bytes and RMC sentences with valid checksums. `active` counts status A and `void` counts status V. A nonzero void count with zero active reports is a successful receiver communication check with no reported fix. Zero recognized reports fails the check. The runner restores the installed app after sampling.
+
+Run the isolated decoder cases from `firmware/examples/tracker_usb_bench/` after building the example.
+
+```sh
+cc -std=c11 -Wall -Wextra -Werror -I main main/nmea_status.c tests/p2_nmea_status.c -o build/p2_nmea_status
+./build/p2_nmea_status
+```
+
+### Stationary GNSS accuracy check
+
+From `firmware/`, run the following with the tracker stationary. For the outdoor comparison, put a phone beside the tracker, obtain a current decimal-degree reading, and append `--reference LAT LON` using the phone's latitude and longitude. Record the phone's reported uncertainty and whether the receiver had been running before the test.
+
+```sh
+python ../deploy/bench/check_tracker.py --acquisition /dev/cu.usbmodem1101 examples/tracker_usb_bench/build/tracker_usb_bench.bin
+python -m unittest discover -s ../deploy/bench -p test_gnss_accuracy.py
+```
+
+The 60-second observation begins when the bench configures the receiver power and UART. The result gives the time to the first observed active RMC and the time and status of the last recognized RMC. An active final report provides speed in m/s and, with a phone reference, horizontal separation in meters. A final void report clears the position used for comparison. A run with only void reports confirms receiver communication and leaves the 10 m test open. Receiver startup history affects acquisition time. [RMC field definitions](https://help.fieldsystems.trimble.com/mps566/nmea0183-messages-rmc.htm)

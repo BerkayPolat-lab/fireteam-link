@@ -8,22 +8,22 @@ Rerunning the command on the same commit reproduces every result below; only the
 
 | Item | Value |
 | --- | --- |
-| Commit | `c6fcdacf3dab` |
-| Branch | `feat/phase2-hardware-bringup` |
-| Generated (UTC) | 2026-11-26 15:20 |
-| Host | Darwin 25.5.0 (arm64) |
-| Python (command post) | Python 3.13.12 |
-| uv | uv 0.13.8 (Homebrew 2026-11-12 aarch64-apple-darwin) |
-| Node | v24.22.3 |
-| ESP-IDF | v5.5 |
+| Commit | `44e81108f7c7` |
+| Branch | `master` |
+| Generated (UTC) | 2026-12-01 03:33 |
+| Host | Linux 6.12.20+rpt-rpi-2712 (aarch64) |
+| Python (command post) | Python 3.13.18 |
+| uv | uv 0.13.8 (aarch64-unknown-linux-gnu) |
+| Node | not available |
+| ESP-IDF | not available |
 | Command | `tools/test-report/run.sh 2` |
 
 ## Summary
 
 | Result | Requirements and gate items |
 | --- | --- |
-| Pass | 2 |
-| Incomplete | 13 |
+| Pass | 1 |
+| Incomplete | 14 |
 
 The requirement tests ran 113 test cases.
 Pass means every linked test and check passed.
@@ -51,7 +51,7 @@ Gap means the plan expects evidence that does not exist.
 | [P2-G1](#p2-g1) | Full-phase test: one tracker, powered from the LiPo pack, runs all peripherals at once for 30 minutes (GNSS, IMU at its target rate, battery, buttons, buzzer, and a LoRa packet every 10 s to the gateway, which forwards to the Pi) with no resets, no watchdog triggers, no bus errors, and stable free heap. | Incomplete |
 | [P2-G2](#p2-g2) | Define the bench smoke test: a scripted 5 minute version of the full-phase test that later gates reuse whenever firmware changes. | Incomplete |
 | [P2-G3](#p2-g3) | Battery assumption: both battery milestones pass, or the proposal and the battery-life metric are updated before Phase 3 starts. | Incomplete |
-| [P2-G4](#p2-g4) | Regression: the Phase 1 suite passes and CI is green. | Pass |
+| [P2-G4](#p2-g4) | Regression: the Phase 1 suite passes and CI is green. | Incomplete |
 | [P2-G5](#p2-g5) | Decision conformance: the radio configuration dump matches the LoRa decision, the framer passes every Phase 1 framing vector, and firmware pins match the wiring document. | Incomplete |
 | [P2-G6](#p2-g6) | Gate report written to `docs/test-reports/phase-2.md`. | Pass |
 
@@ -96,7 +96,7 @@ Evidence:
 - Test `tests/bench/test_bench.py::test_each_criterion_fails_on_its_own`: 5 passed.
 - Test `tests/bench/test_bench.py::test_passing_measurements_pass`: 1 passed.
 - Check `host-tests`, firmware host tests (p2_ suites, sanitizers on): Pass.
-- Check `firmware-tracker`, tracker firmware build: Pass.
+- Check `firmware-tracker`, tracker firmware build: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
 - Check `bench-gnss`, bench result: gnss: Not run (gnss: no result recorded yet (run tools/bench/gnss.py)).
 - Verified later, phase 3: STATUS carries the fix, and the bound for time to first fix is checked again with the full firmware.
 
@@ -127,8 +127,8 @@ Evidence:
 - Test `tests/bench/test_bench.py::test_each_criterion_fails_on_its_own`: 6 passed.
 - Test `tests/bench/test_bench.py::test_passing_measurements_pass`: 1 passed.
 - Check `host-tests`, firmware host tests (p2_ suites, sanitizers on): Pass.
-- Check `firmware-tracker`, tracker firmware build: Pass.
-- Check `tracker-i2c`, tracker links only the legacy i2c driver: Pass.
+- Check `firmware-tracker`, tracker firmware build: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
+- Check `tracker-i2c`, tracker links only the legacy i2c driver: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist; `firmware/tracker/build/fireteam_tracker.elf` does not exist).
 - Check `bench-imu`, bench result: imu: Not run (imu: no result recorded yet (run tools/bench/imu.py)).
 - Verified later, phase 11: the man-down detector is tuned on recorded falls read through this driver.
 
@@ -181,7 +181,7 @@ Evidence:
 - Test `tests/bench/test_bench.py::test_each_criterion_fails_on_its_own`: 2 passed.
 - Test `tests/bench/test_bench.py::test_passing_measurements_pass`: 1 passed.
 - Check `host-tests`, firmware host tests (p2_ suites, sanitizers on): Pass.
-- Check `firmware-tracker`, tracker firmware build: Pass.
+- Check `firmware-tracker`, tracker firmware build: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
 - Check `bench-battery`, bench result: battery reading: Not run (battery: no result recorded yet (run tools/bench/battery.py)).
 - Verified later, phase 2 battery-life run: the provisional mapping table and LOW_BATTERY threshold are replaced by the measured discharge curve.
 
@@ -240,7 +240,7 @@ Evidence:
 - Test `tests/bench/test_bench.py::test_each_criterion_fails_on_its_own`: 2 passed.
 - Test `tests/bench/test_bench.py::test_passing_measurements_pass`: 1 passed.
 - Check `host-tests`, firmware host tests (p2_ suites, sanitizers on): Pass.
-- Check `firmware-tracker`, tracker firmware build: Pass.
+- Check `firmware-tracker`, tracker firmware build: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
 - Check `bench-inputs`, bench result: inputs and buzzer: Not run (inputs: no result recorded yet (run tools/bench/inputs.py)).
 
 ### P2-R07
@@ -271,8 +271,8 @@ Evidence:
 - Test `tests/bench/test_bench.py::test_passing_measurements_pass`: 1 passed.
 - Test `tests/bench/test_bench.py::test_sync_word_registers_for_fl1`: 1 passed.
 - Check `host-tests`, firmware host tests (p2_ suites, sanitizers on): Pass.
-- Check `firmware-tracker`, tracker firmware build: Pass.
-- Check `firmware-gateway`, gateway firmware build: Pass.
+- Check `firmware-tracker`, tracker firmware build: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
+- Check `firmware-gateway`, gateway firmware build: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
 - Check `bench-radio`, bench result: point-to-point radio, configuration dumps, and conducted power: Not run (radio_p2p: no result recorded yet (run tools/bench/radio_p2p.py)).
 
 ### P2-R08
@@ -301,7 +301,7 @@ Evidence:
 - Test `tests/bench/test_bench.py::test_each_criterion_fails_on_its_own`: 4 passed.
 - Test `tests/bench/test_bench.py::test_passing_measurements_pass`: 1 passed.
 - Check `host-tests`, firmware host tests (p2_ suites, sanitizers on): Pass.
-- Check `firmware-gateway`, gateway firmware build: Pass.
+- Check `firmware-gateway`, gateway firmware build: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
 - Check `bench-loopback`, bench result: gateway loopback and usb replug: Not run (gateway_loopback: no result recorded yet (run tools/bench/gateway_loopback.py)).
 - Verified later, phase 4: the gateway firmware adds relay and duty-cycle handling on this modem.
 
@@ -377,7 +377,7 @@ Evidence:
 
 ### P2-G4
 
-- **Result:** Pass
+- **Result:** Incomplete
 
 Plan item:
 
@@ -392,10 +392,10 @@ Evidence:
 - Check `pytest-all`: Pass.
 - Check `host-tests`: Pass.
 - Check `encryption-off`: Pass.
-- Check `firmware-tracker`: Pass.
-- Check `firmware-gateway`: Pass.
-- Check `tracker-i2c`: Pass.
-- Check `ci`: Pass.
+- Check `firmware-tracker`: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
+- Check `firmware-gateway`: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist).
+- Check `tracker-i2c`: Not run (`${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist; `firmware/tracker/build/fireteam_tracker.elf` does not exist).
+- Check `ci`: Not run (`gh` is not on PATH).
 
 ### P2-G5
 
@@ -455,9 +455,9 @@ Every decision record must be verified by at least one passing test that carries
 | `host-tests` | `set -o pipefail; rm -rf build/host-tests/results && cmake -S firmware/common/test -B bu...` | `.` | Pass | None |
 | `c-header` | `uv run python -m fireteam_link.protocol.c_header --check` | `commandpost` | Pass | None |
 | `encryption-off` | `python3 tools/ci/check_flash_encryption_off.py` | `.` | Pass | None |
-| `firmware-tracker` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && idf.py -C tracker build...` | `firmware` | Pass | None |
-| `firmware-gateway` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && idf.py -C gateway build...` | `firmware` | Pass | None |
-| `tracker-i2c` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && tools/ci/check_tracker_...` | `.` | Pass | None |
+| `firmware-tracker` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && idf.py -C tracker build...` | `firmware` | Not run | `${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist |
+| `firmware-gateway` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && idf.py -C gateway build...` | `firmware` | Not run | `${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist |
+| `tracker-i2c` | `. "${IDF_PATH:-$HOME/esp/esp-idf}/export.sh" >/dev/null 2>&1 && tools/ci/check_tracker_...` | `.` | Not run | `${IDF_PATH:-$HOME/esp/esp-idf}/export.sh` does not exist; `firmware/tracker/build/fireteam_tracker.elf` does not exist |
 | `bench-gnss` | `uv run python -m fireteam_link.bench.verify gnss` | `commandpost` | Not run | gnss: no result recorded yet (run tools/bench/gnss.py) |
 | `bench-imu` | `uv run python -m fireteam_link.bench.verify imu` | `commandpost` | Not run | imu: no result recorded yet (run tools/bench/imu.py) |
 | `bench-lipo` | `uv run python -m fireteam_link.bench.verify lipo` | `commandpost` | Not run | lipo: no result recorded yet (run tools/bench/lipo.py) |
@@ -469,7 +469,7 @@ Every decision record must be verified by at least one passing test that carries
 | `bench-wiring` | `uv run python -m fireteam_link.bench.verify wiring_rebuild` | `commandpost` | Not run | wiring_rebuild: no result recorded yet (run tools/bench/wiring_rebuild.py) |
 | `bench-full-run` | `uv run python -m fireteam_link.bench.verify full_run` | `commandpost` | Not run | full_run: no result recorded yet (run tools/bench/full_run.py) |
 | `bench-smoke` | `uv run python -m fireteam_link.bench.verify smoke` | `commandpost` | Not run | smoke: no result recorded yet (run tools/bench/smoke.py) |
-| `ci` | `tools/test-report/ci_status.sh` | `.` | Pass | None |
+| `ci` | `tools/test-report/ci_status.sh` | `.` | Not run | `gh` is not on PATH |
 
 ## Measurements
 
@@ -478,9 +478,9 @@ Every decision record must be verified by at least one passing test that carries
 Output of `set -o pipefail; rm -rf build/host-tests/results && cmake -S firmware/common/test -B build/host-tests -G Ninja >/dev/null && cmake --build build/host-tests >/dev/null && FL_TEST_RESULTS_DIR="$PWD/build/host-tests/results" ctest --test-dir build/host-tests -R '^p2_' --output-on-failure | tail -n 3` in `.`:
 
 ```text
-100% tests passed out of 8
+100% tests passed, 0 tests failed out of 8
 
-Total Test time (real) =   0.33 sec
+Total Test time (real) =  35.96 sec
 ```
 
 ## Departures from the plan
