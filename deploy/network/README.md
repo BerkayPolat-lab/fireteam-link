@@ -49,7 +49,7 @@ Multicast DNS (`.local`) is not relied on, so the name works the same on every l
 ## Firewall
 
 The API listens on port 80 on all interfaces, and this nftables policy decides what can reach it.
-`wlan0` accepts only DHCP, DNS, and HTTP, `eth0` accepts only SSH and its own DHCP replies, and nothing is forwarded between interfaces.
+`wlan0` accepts DHCP and allows DNS and HTTP at the hotspot address. `eth0` accepts SSH and its own DHCP replies. Nothing is forwarded between interfaces.
 NetworkManager's shared mode adds its own NAT and forwarding table, but a packet must be accepted by every base chain on a hook, so the `forward` chain below keeps Wi-Fi clients off the `eth0` network.
 
 Install this as `/etc/nftables.conf` and enable it with `sudo systemctl enable --now nftables`.
@@ -71,9 +71,8 @@ table inet fireteam {
 
         # Access point: DHCP, DNS, and the dashboard only.
         iifname "wlan0" udp dport 67 accept
-        iifname "wlan0" udp dport 53 accept
-        iifname "wlan0" tcp dport 53 accept
-        iifname "wlan0" tcp dport 80 accept
+        iifname "wlan0" ip daddr 10.42.0.1 udp dport 53 accept
+        iifname "wlan0" ip daddr 10.42.0.1 tcp dport { 53, 80 } accept
 
         # Maintenance: SSH, DHCP client replies, and IPv6 neighbor discovery.
         iifname "eth0" tcp dport 22 accept
