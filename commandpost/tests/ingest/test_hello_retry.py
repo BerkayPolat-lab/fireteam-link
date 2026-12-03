@@ -11,6 +11,8 @@ import serial
 
 from fireteam_link.ingest.core import HELLO_RETRY_MS
 from fireteam_link.ingest.serial_link import SerialLink
+from fireteam_link.protocol.constants import FrameType
+from fireteam_link.protocol.framing import FrameDecoder, encode_frame
 from tests.ingest.conftest import Rig
 
 pytestmark = pytest.mark.phase5
@@ -113,15 +115,6 @@ def test_a_second_answer_to_a_retried_request_is_not_a_change(rig: Rig) -> None:
 
 @pytest.mark.req("P5-R01")
 @pytest.mark.decision("0029")
-def test_a_partial_frame_does_not_swallow_the_first_hello_req(rig: Rig) -> None:
-    rig.gateway.feed(b"\x05\x01\x02")  # what a failed write left behind
-    rig.ingest.link_up()
-    rig.pump()
-    assert rig.ingest.gateway_ready
-
-
-@pytest.mark.req("P5-R01")
-@pytest.mark.decision("0029")
 def test_a_port_without_write_timeouts_still_opens(monkeypatch: pytest.MonkeyPatch) -> None:
     real = serial.serial_for_url
 
@@ -142,21 +135,27 @@ def test_a_port_without_write_timeouts_still_opens(monkeypatch: pytest.MonkeyPat
 
 @pytest.mark.req("P5-R01")
 @pytest.mark.decision("0029")
-def test_only_the_reader_thread_closes_the_port(monkeypatch: pytest.MonkeyPatch) -> None:
-    port = serial.serial_for_url("loop://", timeout=0.05)
-    closers: list[str] = []
-    real_close = port.close
+def test_a_partial_frame_costs_only_itself() -> None:
+    class Port:
+        def __init__(self) -> None:
+            self.out = b""
+            self.stuck = True
 
-    def close() -> None:
-        closers.append(threading.current_thread().name)
-        real_close()
+        def write(self, data: bytes) -> None:
+            if self.stuck:
+                self.out += data[: len(data) // 2]
+                raise serial.SerialTimeoutException("Write timeout")
+            self.out += data
 
-    monkeypatch.setattr(port, "close", close)
-    monkeypatch.setattr(serial, "serial_for_url", lambda *a, **k: port)
-    up, down = threading.Event(), threading.Event()
-    link = SerialLink("loop://", lambda _: None, up.set, down.set)
-    link.start()
-    assert up.wait(5)
-    link.stop()
-    assert down.is_set()
-    assert closers == ["serial-link"]
+    link = SerialLink("unused", lambda _: None, lambda: None, lambda: None)
+    port = Port()
+    link._port = port
+    first, second = (encode_frame(FrameType.HELLO_REQ, seq, b"") for seq in (1, 2))
+    link.write(first)
+    assert link.is_open
+    port.stuck = False
+    link.write(second)
+    assert [f.seq for f in FrameDecoder().feed(port.out)] == [2]
+    port.out = b""
+    link.write(second)
+    assert port.out == second  # the extra delimiter is sent once
