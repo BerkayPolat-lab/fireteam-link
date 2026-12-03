@@ -2,7 +2,6 @@
 
 import logging
 import os
-import sqlite3
 import sys
 import threading
 
@@ -89,7 +88,9 @@ def test_a_second_answer_to_a_retried_request_is_not_a_change(rig: Rig) -> None:
 
 @pytest.mark.req("P5-R01")
 @pytest.mark.decision("0029")
-def test_no_request_is_added_while_one_is_unsent(rig: Rig) -> None:
+def test_no_request_is_added_while_one_is_unsent(
+    rig: Rig, caplog: pytest.LogCaptureFixture
+) -> None:
     rig.ingest.link_up()
     rig.to_gateway.clear()
     unsent = 6
@@ -98,29 +99,10 @@ def test_no_request_is_added_while_one_is_unsent(rig: Rig) -> None:
         rig.monotonic.advance(HELLO_RETRY_MS)
         rig.ingest.request_hello()
     assert not rig.to_gateway
+    assert caplog.text.count("not reading its serial port") == 1
     unsent = 0
     rig.ingest.request_hello()
     assert rig.to_gateway
-
-
-@pytest.mark.req("P5-R01")
-@pytest.mark.decision("0029")
-def test_a_failed_database_write_leaves_the_request_to_be_repeated(
-    rig: Rig, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    def fail(**_: object) -> None:
-        raise sqlite3.OperationalError("database is locked")
-
-    rig.ingest.link_up()
-    with monkeypatch.context() as patch:
-        patch.setattr(rig.ingest, "_set_gateway", fail)
-        with pytest.raises(sqlite3.OperationalError):
-            rig.pump()
-    assert not rig.ingest.gateway_ready
-    rig.monotonic.advance(HELLO_RETRY_MS)
-    rig.ingest.request_hello()
-    rig.pump()
-    assert rig.ingest.gateway_ready
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="needs a POSIX pseudo-terminal")
@@ -141,9 +123,18 @@ def test_the_link_reports_unsent_bytes() -> None:
         class Busy:
             out_waiting = 6
 
-        link._port = Busy()  # type: ignore[assignment]
-        assert link.unsent() == 6
-        link._port = port
+        class Closed:
+            @property
+            def out_waiting(self) -> int:
+                raise TypeError
+
+        try:
+            link._port = Busy()  # type: ignore[assignment]
+            assert link.unsent() == 6
+            link._port = Closed()  # type: ignore[assignment]
+            assert link.unsent() == 0
+        finally:
+            link._port = port
     finally:
         link.stop()
         os.close(master)

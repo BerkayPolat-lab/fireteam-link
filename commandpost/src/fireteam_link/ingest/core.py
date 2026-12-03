@@ -158,6 +158,7 @@ class Ingest:
         self.stats = IngestStats()
         self.gateway_ready = False  # a HELLO arrived on the current link
         self.link_open = False
+        self._unsent_logged = False
         self._hello_req_at = 0
         self._link_hello_retries = 0
         self.boot_id: int | None = None
@@ -178,15 +179,19 @@ class Ingest:
         self.gateway_ready = False
         self.link_open = True
         self._link_hello_retries = 0
+        self._unsent_logged = False
         self._send_hello_req()
 
     def request_hello(self) -> None:
         """Called periodically: repeats HELLO_REQ while the link is open and no HELLO has come."""
         if not self.link_open or self.gateway_ready:
             return
-        if self._unsent():
-            return  # the gateway is not reading: one waiting request is enough
         if self._monotonic() - self._hello_req_at >= HELLO_RETRY_MS:
+            if self._unsent():  # the gateway is not reading: one waiting request is enough
+                if not self._unsent_logged:
+                    self._unsent_logged = True
+                    log.warning("the gateway is not reading its serial port; waiting for it")
+                return
             self.stats.hello_retries += 1
             self._link_hello_retries += 1
             level = logging.INFO if self._link_hello_retries == 1 else logging.DEBUG
@@ -252,6 +257,8 @@ class Ingest:
             return
         restarted = self.boot_id is not None and hello.boot_id != self.boot_id
         repeated = self.gateway_ready and not restarted  # it answered a retried HELLO_REQ twice
+        self.boot_id = hello.boot_id
+        self.gateway_ready = True
         if hello.radio_profile_id != RADIO_PROFILE_ID:
             log.error(
                 "gateway runs radio profile %d, expected %d (%s)",
@@ -267,9 +274,6 @@ class Ingest:
                 (hello.boot_id, firmware, hello.radio_profile_id, now, now),
             )
             seq = self._set_gateway(connected=True, now=now, force=not repeated)
-        # Only after the commit, so a failed write leaves the request to be repeated.
-        self.boot_id = hello.boot_id
-        self.gateway_ready = True
         self._hint([seq] if seq else [])
         log.log(
             logging.DEBUG if repeated else logging.INFO,
