@@ -21,7 +21,7 @@ from fireteam_link.protocol.constants import STATUS_MOVING_MS, MsgType
 from fireteam_link.protocol.ids import UrgentEventRegistry, UrgentVerdict
 from tests.ingest.conftest import KEY_VER, Rig, assert_valid, seed_delivery, seed_urgent_event
 
-pytestmark = [pytest.mark.phase5, pytest.mark.req("P5-G01")]
+pytestmark = [pytest.mark.phase5, pytest.mark.req("P5-G1")]
 
 MISSION_MS = 30 * 60_000
 TICK_MS = 1000

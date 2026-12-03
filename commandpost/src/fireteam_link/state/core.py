@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -21,11 +22,31 @@ from fireteam_link.storage.changes import current_seq
 ACTIVE = {"sos": StatusFlag.SOS_ACTIVE, "man_down": StatusFlag.MAN_DOWN_ACTIVE}
 
 
+def monotonic_ms() -> int:
+    return time.monotonic_ns() // 1_000_000
+
+
 class State:
-    def __init__(self, db: sqlite3.Connection, bus: Bus, clock: Callable[[], int] = now_ms):
+    """`clock` gives stored times; `monotonic` times communications loss (decision 0017).
+
+    With the default wall clock, intervals use `monotonic_ms`, so a step of the wall clock
+    neither raises nor delays the alert; a test that injects one fake clock drives both. The
+    monotonic time a tracker was last heard is kept in memory; until a restarted service hears a
+    tracker again, the stored wall-clock last-seen stands in for it.
+    """
+
+    def __init__(
+        self,
+        db: sqlite3.Connection,
+        bus: Bus,
+        clock: Callable[[], int] = now_ms,
+        monotonic: Callable[[], int] | None = None,
+    ):
         self.db = db
         self.bus = bus
         self.clock = clock
+        self.monotonic = monotonic or (monotonic_ms if clock is now_ms else clock)
+        self._heard: dict[int, int] = {}  # dev_id -> monotonic ms when last heard
 
     def uplink(self, message: Message) -> None:
         p = message.payload
@@ -62,9 +83,10 @@ class State:
             if accepted is None:
                 return
             before = current_seq(self.db)
-            self._update_tracker(
+            last_seen = self._update_tracker(
                 p["dev_id"], p["key_ver"], p["counter"], p["received_at_ms"], kind, body, now
             )
+        self._heard[p["dev_id"]] = self.monotonic() - max(now - last_seen, 0)
         if kind != "STATUS":
             self.bus.publish(
                 DOWN_EVENT_ACK,
@@ -90,7 +112,8 @@ class State:
         kind: str,
         body: dict[str, Any],
         now: int,
-    ) -> None:
+    ) -> int:
+        """Applies one accepted message and returns the tracker's new last-seen time."""
         db = self.db
         previous = db.execute("SELECT * FROM trackers WHERE dev_id = ?", (dev,)).fetchone()
         row: dict[str, Any] = (
@@ -166,6 +189,7 @@ class State:
                 row,
             )
             self._tracker_change(dev, now)
+        return int(row["last_seen_at_ms"])
 
     def _urgent(
         self,
@@ -295,15 +319,17 @@ class State:
                 self._fences(row["dev_id"], dict(row), self.clock(), transitions=False)
 
     def tick(self) -> None:
-        now = self.clock()
+        now, monotonic = self.clock(), self.monotonic()
         with transaction(self.db):
             before = current_seq(self.db)
             for row in self.db.execute(
                 "SELECT t.* FROM trackers t JOIN devices d USING (dev_id) WHERE d.enabled = 1 "
                 "AND t.key_ver = d.key_ver AND t.comms_lost = 0 AND t.last_seen_at_ms IS NOT NULL"
             ).fetchall():
-                if now - row["last_seen_at_ms"] >= comms_loss_threshold_ms(bool(row["moving"])):
-                    dev = row["dev_id"]
+                dev = row["dev_id"]
+                heard = self._heard.get(dev)
+                silent = now - row["last_seen_at_ms"] if heard is None else monotonic - heard
+                if silent >= comms_loss_threshold_ms(bool(row["moving"])):
                     self.db.execute("UPDATE trackers SET comms_lost=1 WHERE dev_id=?", (dev,))
                     self._alert("comms_loss", dev, now, dict(row))
                     self._tracker_change(dev, now)

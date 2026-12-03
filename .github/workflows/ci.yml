@@ -67,6 +67,16 @@ jobs:
           FL_REQUIRE_BROKER: "1"
         run: uv run pytest --cov
 
+      - name: Phase 5 ingest gate
+        env:
+          FL_REQUIRE_BROKER: "1"
+        run: uv run pytest -m phase5
+
+      - name: Phase 6 team state gate
+        env:
+          FL_REQUIRE_BROKER: "1"
+        run: uv run pytest -m phase6 --cov=fireteam_link.state.core --cov-branch --cov-fail-under=100
+
       - name: Phase 7 command outbox gate
         env:
           FL_REQUIRE_BROKER: "1"

@@ -80,6 +80,7 @@ def _results(rig: Rig) -> list[Any]:
 # Encoding --------------------------------------------------------------------------------
 
 
+@pytest.mark.req("P5-R08")
 @pytest.mark.req("P5-R06")
 @pytest.mark.decision("0008")
 @pytest.mark.parametrize("name", ["event_ack_sos", "event_ack_man_down_min", "event_ack_max"])
@@ -100,6 +101,7 @@ def test_event_ack_matches_the_vector_byte_for_byte(linked: Rig, db_path: Path, 
     assert _results(linked) == []  # EVENT_ACK outcomes are logged, never published
 
 
+@pytest.mark.req("P5-R08")
 @pytest.mark.req("P5-R06")
 @pytest.mark.decision("0008")
 @pytest.mark.parametrize("name", ["command_typical", "command_max_48_chars"])

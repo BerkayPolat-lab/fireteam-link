@@ -61,6 +61,7 @@ class FakeTracker:
     counter: int = 1
     next_event_id: int = 1
     battery_mv: int = 3900
+    no_fix_hdop_x10: int = 0xFF  # spec section 2: 0xFF is unknown; 0 is also legal
     flags: StatusFlag = field(default_factory=lambda: StatusFlag(0))
     last_fix: Fix | None = None
     downlink_window: ReplayWindow = field(default_factory=ReplayWindow)
@@ -108,7 +109,7 @@ class FakeTracker:
                 flags,
             )
         else:
-            body = StatusBody(0, 0, 0, 0, 0xFF, 0, self.battery_mv, flags)
+            body = StatusBody(0, 0, 0, 0, self.no_fix_hdop_x10, 0, self.battery_mv, flags)
         self.flags = flags
         return encode_packet(self._header(MsgType.STATUS), body, self.key)
 

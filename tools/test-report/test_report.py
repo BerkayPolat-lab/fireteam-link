@@ -353,6 +353,7 @@ def render(
         out += ["", "Plan expectation:", ""]
         out += [f"> {s}" for s in sentences(r["expect"])]
         out += ["", "Evidence:", ""]
+        start = len(out)
         for fn, cases in v.tests.items():
             out.append(f"- Test `{fn}`: {outcome_summary(cases)}.")
         for c in v.checks:
@@ -361,6 +362,8 @@ def render(
         out += [f"- {n}" for n in v.notes]
         for later in r.get("later", []):
             out.append(f"- Verified later, {later[0].lower() + later[1:]}")
+        if len(out) == start:
+            out.append("- None: no test, check, or document is linked yet.")
         out.append("")
 
     out += ["## Gate details", ""]
@@ -369,6 +372,7 @@ def render(
         out += [f"### {v.id}", "", f"- **Result:** {ICON[v.status]}", "", "Plan item:", ""]
         out += [f"> {s}" for s in sentences(g["plan"])]
         out += ["", "Evidence:", ""]
+        start = len(out)
         if g.get("evidence"):
             rel = os.path.relpath(REPO / g["evidence"], REPO / Path(cfg["report"]).parent)
             out.append(f"- Document [`{g['evidence']}`]({rel}).")
@@ -378,6 +382,8 @@ def render(
             detail = f" ({c.detail})" if c.detail else ""
             out.append(f"- Check `{c.id}`: {ICON[c.status]}{detail}.")
         out += [f"- {n}" for n in v.notes]
+        if len(out) == start:
+            out.append("- None: no test, check, or document is linked yet.")
         out.append("")
 
     out += [

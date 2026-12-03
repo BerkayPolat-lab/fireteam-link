@@ -285,19 +285,19 @@ All host tests in this phase replace the radio, clock, GNSS, IMU, buttons, and s
 
 Ingest tests use a virtual serial port pair, `tools/fake-tracker/`, a broker test fixture, and a temporary database, so they need no hardware.
 
-- [ ] Ingest reads gateway frames over serial and recovers from disconnects.
+- [x] Ingest reads gateway frames over serial and recovers from disconnects.
   - **Test**: integration tests write frames to a virtual serial port in single bytes, whole frames, and bursts, close and reopen the port mid-frame, and check every complete frame is read once.
-- [ ] Ingest authenticates and decrypts packets and rejects unknown senders and invalid message types.
+- [x] Ingest authenticates and decrypts packets and rejects unknown senders and invalid message types.
   - **Test**: every negative vector (changed header byte, changed body, changed tag, wrong key, wrong direction, unknown sender, invalid type, disabled device) is rejected with a logged reason and publishes nothing.
-- [ ] Ingest tracks counters and duplicate IDs so invalid or stale replay traffic produces no update.
+- [x] Ingest tracks counters and duplicate IDs so invalid or stale replay traffic produces no update.
   - **Test**: window vectors run through ingest, and replaying captured traffic before and after an ingest restart publishes nothing new.
-- [ ] Ingest re-acknowledges recognized retries of already recorded urgent events.
+- [x] Ingest re-acknowledges recognized retries of already recorded urgent events.
   - **Test**: five copies of one SOS produce five acknowledgments and one published event.
-- [ ] Ingest publishes validated, receive-timestamped telemetry, urgent events, and command acknowledgments on the bus.
+- [x] Ingest publishes validated, receive-timestamped telemetry, urgent events, and command acknowledgments on the bus.
   - **Test**: a subscriber validates every published message against the Phase 1 schemas and checks topic, QoS, retain flag, and receive timestamps.
-- [ ] Ingest encodes and sends authorized downlinks (commands and urgent-event acknowledgments) over serial.
+- [x] Ingest encodes and sends authorized downlinks (commands and urgent-event acknowledgments) over serial.
   - **Test**: encoded downlinks match the vectors byte for byte, and a downlink request from a source the decision does not authorize is refused.
-- [ ] `tools/fake-tracker/` can drive ingest without hardware.
+- [x] `tools/fake-tracker/` can drive ingest without hardware.
   - **Test**: fake-tracker output matches the shared vectors, and it can simulate several trackers, relayed traffic, retries, replays, and tampering on demand.
 - [ ] Tests cover decryption, validation, replay rejection, and downlink encoding using the shared test vectors.
   - **Test**: CI runs `uv run pytest -m phase5` on each pull request.
@@ -318,23 +318,23 @@ Ingest tests use a virtual serial port pair, `tools/fake-tracker/`, a broker tes
 
 State tests feed schema-valid bus messages, recorded from Phase 5, into the state service with a fake clock and a temporary database.
 
-- [ ] Fresh traffic refreshes last-seen, and accepted status updates battery and motion mode.
+- [x] Fresh traffic refreshes last-seen, and accepted status updates battery and motion mode.
   - **Test**: any accepted message updates last-seen, a status message updates battery and motion mode, and a rejected message changes nothing.
-- [ ] Valid fixes update position and append trail points, without older fixes replacing newer ones.
+- [x] Valid fixes update position and append trail points, without older fixes replacing newer ones.
   - **Test**: every row of the Phase 1 ordering table passes, including a late relayed status and an urgent event carrying an older fix.
-- [ ] No-fix updates preserve the last valid map position.
+- [x] No-fix updates preserve the last valid map position.
   - **Test**: a no-fix status after a valid fix keeps the position and updates the fix state and last-seen.
-- [ ] Each SOS and man-down event is recorded once and triggers an acknowledgment request.
+- [x] Each SOS and man-down event is recorded once and triggers an acknowledgment request.
   - **Test**: repeated copies of one event produce one alert, every copy produces an acknowledgment request, and a new event after ID wrap is recorded as new.
-- [ ] Communications loss is raised after three missed intervals at the last reported cadence, allowing for jitter, and cleared by fresh traffic.
+- [x] Communications loss is raised after three missed intervals at the last reported cadence, allowing for jitter, and cleared by fresh traffic.
   - **Test**: with a fake clock, the alert is not raised just inside the threshold and is raised just outside it, at both the 10 s and 60 s cadences, across a cadence change, and fresh traffic clears it once.
-- [ ] Geofences are evaluated on valid position updates, and entry or exit is recorded when membership changes.
+- [x] Geofences are evaluated on valid position updates, and entry or exit is recorded when membership changes.
   - **Test**: positions inside, outside, and on the boundary of convex and concave fences give the decided results, and no-fix updates never change membership.
-- [ ] The first valid position and geofence edits establish membership without raising spurious alerts.
+- [x] The first valid position and geofence edits establish membership without raising spurious alerts.
   - **Test**: the first fix inside a fence, a new fence drawn around a tracker, and an edited fence produce no entry or exit alert.
-- [ ] State is persisted and restored correctly after a service restart.
+- [x] State is persisted and restored correctly after a service restart.
   - **Test**: a snapshot taken before a restart equals the snapshot after it, and a process killed mid-transaction restores the last committed state.
-- [ ] pytest covers every rule and state transition above.
+- [x] pytest covers every rule and state transition above.
   - **Test**: CI runs `uv run pytest -m phase6`, and coverage reports every rule branch as covered.
 
 ### Phase 6 isolated tests
