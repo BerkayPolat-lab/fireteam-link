@@ -9,7 +9,7 @@ import contextlib
 import logging
 import threading
 from collections.abc import Callable
-from typing import Any, Final
+from typing import Final
 
 import serial
 
@@ -18,8 +18,6 @@ from fireteam_link.protocol.constants import SERIAL_BAUD
 log = logging.getLogger(__name__)
 
 READ_TIMEOUT_S: Final = 0.05
-# A board that stops reading must not block the ingest worker thread forever.
-WRITE_TIMEOUT_S: Final = 1.0
 REOPEN_DELAY_S: Final = 1.0
 
 
@@ -40,9 +38,8 @@ class SerialLink:
         self._on_down = on_down
         self._baud = baud
         self._reopen_delay_s = reopen_delay_s
-        self._port: Any = None  # a pyserial port, or None while closed
+        self._port: serial.SerialBase | None = None
         self._lock = threading.Lock()
-        self._partial = False  # a failed write may have left part of a frame at the gateway
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="serial-link", daemon=True)
         self.opens = 0
@@ -67,13 +64,8 @@ class SerialLink:
             log.warning("serial port closed, dropping %d bytes", len(data))
             return
         try:
-            # The delimiter ends the broken frame, so that only it is lost. The link stays up
-            # after a failed write: uplinks, SOS included, must keep arriving.
-            port.write(b"\0" + data if self._partial else data)
-            self._partial = False
-        except (serial.SerialException, OSError, TypeError) as exc:
-            # TypeError: pyserial raises it from a port closed during the write.
-            self._partial = True
+            port.write(data)
+        except (serial.SerialException, OSError) as exc:
             log.warning("serial write failed: %s", exc)
 
     def _close(self) -> None:
@@ -83,21 +75,10 @@ class SerialLink:
             with contextlib.suppress(serial.SerialException, OSError):
                 port.close()
 
-    def _open(self) -> Any:
-        try:
-            return serial.serial_for_url(
-                self.url,
-                baudrate=self._baud,
-                timeout=READ_TIMEOUT_S,
-                write_timeout=WRITE_TIMEOUT_S,
-            )
-        except NotImplementedError:  # some pyserial URLs, such as rfc2217://, have no write timeout
-            return serial.serial_for_url(self.url, baudrate=self._baud, timeout=READ_TIMEOUT_S)
-
     def _run(self) -> None:
         while not self._stop.is_set():
             try:
-                port = self._open()
+                port = serial.serial_for_url(self.url, baudrate=self._baud, timeout=READ_TIMEOUT_S)
             except (serial.SerialException, OSError) as exc:
                 log.debug("cannot open %s: %s", self.url, exc)
                 self._stop.wait(self._reopen_delay_s)

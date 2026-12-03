@@ -87,8 +87,10 @@ TX_RESULT_TIMEOUT_MS: Final = 10_000
 SKEW_SAMPLES: Final = 101
 DAY_MS: Final = 86_400_000
 # The gateway can miss a HELLO_REQ written the moment the USB port opens (seen on the bench with
-# the WiFi LoRa 32 V4), so ingest repeats it until a HELLO arrives.
+# the WiFi LoRa 32 V4), so ingest repeats it until a HELLO arrives. The wait doubles up to
+# the maximum, so requests do not pile up quickly in front of a board that reads nothing.
 HELLO_RETRY_MS: Final = 2_000
+HELLO_RETRY_MAX_MS: Final = 30_000
 
 Clock = Callable[[], int]
 Send = Callable[[bytes], None]
@@ -182,7 +184,8 @@ class Ingest:
         """Called periodically: repeats HELLO_REQ while the link is open and no HELLO has come."""
         if not self.link_open or self.gateway_ready:
             return
-        if self._monotonic() - self._hello_req_at >= HELLO_RETRY_MS:
+        wait = min(HELLO_RETRY_MS << min(self._link_hello_retries, 8), HELLO_RETRY_MAX_MS)
+        if self._monotonic() - self._hello_req_at >= wait:
             self.stats.hello_retries += 1
             self._link_hello_retries += 1
             level = logging.INFO if self._link_hello_retries == 1 else logging.DEBUG

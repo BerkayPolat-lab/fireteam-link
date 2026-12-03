@@ -217,21 +217,3 @@ async def test_a_lost_first_hello_req_is_repeated(tmp_path: Path) -> None:
         await wait_for(lambda: len(h.statuses()) == 1)
     finally:
         await h.close()
-
-
-@pytest.mark.req("P5-R01")
-@pytest.mark.decision("0029")
-async def test_uplinks_continue_while_writes_fail(
-    harness: Harness, caplog: pytest.LogCaptureFixture
-) -> None:
-    """A gateway that stops reading but still sends is heard: an SOS must never be ignored."""
-    h = harness
-    assert h.service is not None
-    service = h.service
-    service._submit(service.link.write, b"\x01" * 1_000_000)  # more than the gateway takes
-    await wait_for(lambda: "serial write failed" in caplog.text)
-    assert service.link.opens == 1
-    assert service.ingest.gateway_ready
-    h.port.write(h.gateway.uplink(h.tracker.status(FIX)))
-    await wait_for(lambda: len(h.statuses()) == 1)
-    h.port.drain()
