@@ -85,6 +85,9 @@ U64: Final = 1 << 64
 TX_RESULT_TIMEOUT_MS: Final = 10_000
 SKEW_SAMPLES: Final = 101
 DAY_MS: Final = 86_400_000
+# The gateway can miss a HELLO_REQ written the moment the USB port opens (seen on the bench with
+# the WiFi LoRa 32 V4), so ingest repeats it until a HELLO arrives.
+HELLO_RETRY_MS: Final = 2_000
 
 Clock = Callable[[], int]
 Send = Callable[[bytes], None]
@@ -121,6 +124,7 @@ class IngestStats:
     downlinks_sent: Counter[str] = field(default_factory=Counter)
     downlinks_refused: Counter[str] = field(default_factory=Counter)
     frames_ignored_before_hello: int = 0
+    hello_retries: int = 0
     gateway_restarts: int = 0
 
 
@@ -143,6 +147,8 @@ class Ingest:
         self.decoder = FrameDecoder()
         self.stats = IngestStats()
         self.gateway_ready = False  # a HELLO arrived on the current link
+        self.link_open = False
+        self._hello_req_at = 0
         self.boot_id: int | None = None
         self.inflight: dict[int, Inflight] = {}
         self._tx_seq = 0
@@ -159,12 +165,28 @@ class Ingest:
         """The serial port (re)opened: ask the gateway to identify itself."""
         self.decoder = FrameDecoder()
         self.gateway_ready = False
+        self.link_open = True
+        self._send_hello_req()
+
+    def request_hello(self) -> None:
+        """Called periodically: repeats HELLO_REQ while the link is open and no HELLO has come."""
+        if not self.link_open or self.gateway_ready:
+            return
+        if self.clock() - self._hello_req_at >= HELLO_RETRY_MS:
+            self.stats.hello_retries += 1
+            level = logging.INFO if self.stats.hello_retries == 1 else logging.DEBUG
+            log.log(level, "no HELLO from the gateway yet; sending HELLO_REQ again")
+            self._send_hello_req()
+
+    def _send_hello_req(self) -> None:
+        self._hello_req_at = self.clock()
         self._write(FrameType.HELLO_REQ, b"")
 
     def link_down(self) -> None:
         """The serial port closed: partial frames are lost and pending attempts fail."""
         self.decoder = FrameDecoder()
         self.gateway_ready = False
+        self.link_open = False
         now = self.clock()
         for ref in list(self.inflight):
             self._finish(self.inflight.pop(ref), None, now)
