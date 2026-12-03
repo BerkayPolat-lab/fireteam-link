@@ -67,8 +67,14 @@ class SerialLink:
             return
         try:
             port.write(data)
-        except (serial.SerialException, OSError) as exc:
-            log.warning("serial write failed: %s", exc)
+        except (serial.SerialException, OSError, TypeError) as exc:
+            # TypeError: pyserial raises it from a port closed during the write.
+            # Part of the frame may be out, so the link is unusable: drop later writes and let
+            # the reader thread, the only one using the port, close and reopen it.
+            log.warning("serial write failed, reopening the port: %s", exc)
+            with self._lock:
+                if self._port is port:
+                    self._port = None
 
     def _close(self) -> None:
         with self._lock:
@@ -96,7 +102,7 @@ class SerialLink:
             log.info("serial port %s open", self.url)
             self._on_up()
             try:
-                while not self._stop.is_set():
+                while not self._stop.is_set() and self._port is port:
                     data = port.read(max(1, port.in_waiting))
                     if data:
                         self._on_bytes(bytes(data))
@@ -104,7 +110,11 @@ class SerialLink:
                 # TypeError: pyserial raises it from a port closed under the reader.
                 if not self._stop.is_set():
                     log.warning("serial port %s lost: %s", self.url, exc)
+            with contextlib.suppress(Exception):  # best effort; termios.error is not an OSError
+                port.reset_output_buffer()  # unsent bytes must not delay the close
             self._close()
+            with contextlib.suppress(serial.SerialException, OSError):
+                port.close()  # after a failed write, `_close` no longer holds it
             self._on_down()
             if not self._stop.is_set():
                 self._stop.wait(self._reopen_delay_s)

@@ -42,9 +42,10 @@ Any text on that port would corrupt the binary stream.
   The bench host combines a matching pair into its existing `radio` dictionary and discards unmatched parts across reconnects or HELLO frames.
   Existing complete `radio` records from older firmware remain accepted by the host.
   An oversized gateway record increments the serial error counter instead of emitting truncated JSON.
-- The gateway can miss a `HELLO_REQ` sent the moment the port opens, so ingest repeats it every 2 s until a `HELLO` arrives.
+- The gateway can miss a `HELLO_REQ` sent the moment the port opens, so ingest repeats it at least 2 s apart until a `HELLO` arrives.
   The 2 s wait is a local ingest choice, not a spec value, and uses a monotonic clock.
-  Serial writes time out after 1 s, so a board that stops reading cannot block ingest.
+  Serial writes time out after 1 s, and a failed write closes and reopens the port.
+  The reopened link starts with a new `HELLO_REQ`, so a partly sent frame cannot leave the two sides out of step.
 - The Pi's ingest reads only frames, and every gateway diagnostic arrives in the same stream.
 - A pulled cable at the command post never restarts the gateway.
 - The ESP32-S3's ROM still prints a few lines of boot text on USB at every reset; the Pi's decoder counts them as bad frames and synchronizes on the first frame delimiter.
@@ -58,6 +59,6 @@ Any text on that port would corrupt the binary stream.
 
 - Phase 2: `firmware/common/test/p2_framing.c`: `test_encode_vectors` and `test_stream_vectors` run every Phase 1 framing vector, plus `test_crc_check_value`, `test_cobs_canonical_run_of_254`, `test_cobs_rejects_zero_and_overrun`, and `test_payload_too_long_is_refused`.
 - Phase 2: `commandpost/tests/bench/test_link.py::test_gateway_link_keeps_every_frame_kind`
-- Phase 5: every test in `commandpost/tests/ingest/test_hello_retry.py`, and `commandpost/tests/ingest/test_service_serial.py::test_a_lost_first_hello_req_is_repeated`
+- Phase 5: every test in `commandpost/tests/ingest/test_hello_retry.py`, and `test_a_lost_first_hello_req_is_repeated` and `test_a_stuck_gateway_is_reopened_and_recovers` in `commandpost/tests/ingest/test_service_serial.py`
 - CI: the Firmware host tests job; the Firmware job builds the gateway.
 - Phase 2 bench: `tools/bench/gateway_loopback.py`: 1,000 frames echoed over the air, and a USB unplug and replug.

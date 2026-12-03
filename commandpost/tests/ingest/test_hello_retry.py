@@ -97,3 +97,13 @@ def test_a_board_that_stops_reading_does_not_block_writes_forever(
         os.close(master)
         os.close(slave)
         link.stop()
+
+
+@pytest.mark.req("P5-R01")
+@pytest.mark.decision("0029")
+def test_a_second_answer_to_a_retried_request_is_not_a_change(rig: Rig) -> None:
+    rig.connect_link()
+    before = rig.count("changes")
+    rig.ingest._send_hello_req()
+    rig.pump()
+    assert rig.count("changes") == before

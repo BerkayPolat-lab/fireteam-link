@@ -247,6 +247,7 @@ class Ingest:
             log.warning("malformed HELLO: %s", exc)
             return
         restarted = self.boot_id is not None and hello.boot_id != self.boot_id
+        repeated = self.gateway_ready and not restarted  # it answered a retried HELLO_REQ twice
         self.boot_id = hello.boot_id
         self.gateway_ready = True
         if hello.radio_profile_id != RADIO_PROFILE_ID:
@@ -263,7 +264,7 @@ class Ingest:
                 "hello_at_ms = ?, updated_at_ms = ? WHERE id = 1",
                 (hello.boot_id, firmware, hello.radio_profile_id, now, now),
             )
-            seq = self._set_gateway(connected=True, now=now, force=True)
+            seq = self._set_gateway(connected=True, now=now, force=not repeated)
         self._hint([seq] if seq else [])
         log.info(
             "gateway %s boot_id %08x profile %d", firmware, hello.boot_id, hello.radio_profile_id
