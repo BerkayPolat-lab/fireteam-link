@@ -35,6 +35,7 @@ def _uplink_messages(rig: Rig) -> list[Any]:
     return rig.published("fl/v1/up/#")
 
 
+@pytest.mark.req("P5-R08")
 @pytest.mark.req("P5-R02")
 @pytest.mark.req("P5-R05")
 @pytest.mark.decision("0002")
@@ -72,6 +73,7 @@ def test_every_uplink_vector_is_published_once_and_valid(linked: Rig, vector: An
     assert linked.count("rejections") == 0
 
 
+@pytest.mark.req("P5-R08")
 @pytest.mark.req("P5-R02")
 @pytest.mark.decision("0007")
 @pytest.mark.decision("0009")
@@ -129,6 +131,7 @@ def test_a_failed_tag_does_not_consume_the_counter(linked: Rig) -> None:
     assert len(_uplink_messages(linked)) == 1
 
 
+@pytest.mark.req("P5-R08")
 @pytest.mark.req("P5-R03")
 @pytest.mark.decision("0009")
 @pytest.mark.parametrize("case", REPLAY["cases"], ids=[c["name"] for c in REPLAY["cases"]])

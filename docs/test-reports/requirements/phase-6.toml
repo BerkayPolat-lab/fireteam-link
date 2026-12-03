@@ -1,0 +1,238 @@
+# Phase 6 requirements for the test report (tools/test-report/).
+#
+# Each requirement is one milestone of docs/plan.md Phase 6. `plan` quotes the milestone and
+# `expect` quotes its Test line. Tests are linked by the pytest marker req("<id>"); checks by
+# their id. The isolated suite feeds schema-valid bus messages into the state service through a
+# bus double, with a fake clock and a temporary database; the integration gate adds fake-tracker,
+# the Phase 5 ingest, and a real Mosquitto broker.
+
+phase = 6
+title = "Team state and alert engine"
+plan = "docs/plan.md#phase-6-team-state-and-alert-engine"
+report = "docs/test-reports/phase-6.md"
+pytest_dir = "commandpost"
+pytest_args = ["-m", "phase6"]
+
+# ---------------------------------------------------------------------------------------------
+# Checks: commands run from `cwd` (relative to the repository root). Exit code 0 passes, 77 means
+# "not run here", anything else fails. A check whose `requires` are missing is reported as not
+# run.
+
+[[check]]
+id = "ruff"
+name = "Command post lint"
+cwd = "commandpost"
+command = "uv run ruff check . ../tools"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "ruff-format"
+name = "Command post format"
+cwd = "commandpost"
+command = "uv run ruff format --check . ../tools"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "mypy"
+name = "Command post strict type check"
+cwd = "commandpost"
+command = "uv run mypy"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "phase6-broker"
+name = "Phase 6 suite with a required real broker"
+cwd = "commandpost"
+command = "FL_REQUIRE_BROKER=1 uv run pytest -q -p no:cacheprovider -m phase6"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "coverage"
+name = "State rule branch coverage (every branch of state/core.py)"
+cwd = "commandpost"
+command = "set -o pipefail; FL_REQUIRE_BROKER=1 uv run pytest -q -p no:cacheprovider -m phase6 --cov=fireteam_link.state.core --cov-branch --cov-report=term-missing --cov-fail-under=100 | tail -n 6"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "ci-phase6"
+name = "CI workflow runs the Phase 6 suite"
+cwd = "."
+command = "grep -q 'run: uv run pytest -m phase6' .github/workflows/ci.yml && echo 'ci.yml runs uv run pytest -m phase6'"
+
+[[check]]
+id = "phase6-decisions"
+name = "Decision-tagged tests for message IDs, ordering, communications loss, geofences, and the schema"
+cwd = "commandpost"
+command = "FL_REQUIRE_BROKER=1 uv run pytest -q -p no:cacheprovider -m decision tests/state tests/protocol/test_ordering.py tests/protocol/test_windows_ids_relay.py tests/protocol/test_storage_schema.py tests/api/test_storage.py"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "decision-records"
+name = "Decision records complete, each verified by a tagged test that exists"
+cwd = "commandpost"
+command = "uv run pytest tests/protocol/test_decisions.py -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "pytest-all"
+name = "Python regression, every phase"
+cwd = "commandpost"
+command = "FL_REQUIRE_BROKER=1 uv run pytest -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "phase1-suite"
+name = "Phase 1 suite"
+cwd = "commandpost"
+command = "uv run pytest -m phase1 -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "phase2-suite"
+name = "Phase 2 suite"
+cwd = "commandpost"
+command = "uv run pytest -m phase2 -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "phase3-suite"
+name = "Phase 3 suite"
+cwd = "commandpost"
+command = "uv run pytest -m phase3 -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "host-tests"
+name = "Firmware host tests (p2_ and p3_ suites, sanitizers on)"
+cwd = "."
+command = "set -o pipefail; cmake -S firmware/common/test -B build/host-tests -G Ninja >/dev/null && cmake --build build/host-tests >/dev/null && ctest --test-dir build/host-tests -R '^p[23]_' --output-on-failure | tail -n 3"
+requires = ["cmd:cmake", "cmd:ninja"]
+
+[[check]]
+id = "phase4-suite"
+name = "Phase 4 gateway suite"
+cwd = "."
+command = "echo 'Phase 4 has no suite yet: its gateway milestones are open'; exit 77"
+
+[[check]]
+id = "phase5-broker"
+name = "Phase 5 suite with a required real broker"
+cwd = "commandpost"
+command = "FL_REQUIRE_BROKER=1 uv run pytest -q -p no:cacheprovider -m phase5"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "build"
+name = "Build wheel and sdist"
+cwd = "commandpost"
+command = "uv build"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "ci"
+name = "CI status"
+cwd = "commandpost"
+command = "../tools/test-report/ci_status.sh"
+requires = ["cmd:uv"]
+
+# ---------------------------------------------------------------------------------------------
+# Requirements
+
+[[requirement]]
+id = "P6-R01"
+area = "Team state"
+plan = "Fresh traffic refreshes last-seen, and accepted status updates battery and motion mode."
+expect = "any accepted message updates last-seen, a status message updates battery and motion mode, and a rejected message changes nothing."
+decisions = ["0012", "0014", "0015"]
+checks = ["ruff", "ruff-format", "mypy"]
+
+[[requirement]]
+id = "P6-R02"
+area = "Team state"
+plan = "Valid fixes update position and append trail points, without older fixes replacing newer ones."
+expect = "every row of the Phase 1 ordering table passes, including a late relayed status and an urgent event carrying an older fix."
+decisions = ["0012", "0015"]
+checks = ["ruff", "ruff-format", "mypy"]
+
+[[requirement]]
+id = "P6-R03"
+area = "Team state"
+plan = "No-fix updates preserve the last valid map position."
+expect = "a no-fix status after a valid fix keeps the position and updates the fix state and last-seen."
+decisions = ["0012"]
+checks = ["ruff", "ruff-format", "mypy"]
+
+[[requirement]]
+id = "P6-R04"
+area = "Alert engine"
+plan = "Each SOS and man-down event is recorded once and triggers an acknowledgment request."
+expect = "repeated copies of one event produce one alert, every copy produces an acknowledgment request, and a new event after ID wrap is recorded as new."
+decisions = ["0011", "0014", "0015", "0045"]
+checks = ["ruff", "ruff-format", "mypy"]
+
+[[requirement]]
+id = "P6-R05"
+area = "Alert engine"
+plan = "Communications loss is raised after three missed intervals at the last reported cadence, allowing for jitter, and cleared by fresh traffic."
+expect = "with a fake clock, the alert is not raised just inside the threshold and is raised just outside it, at both the 10 s and 60 s cadences, across a cadence change, and fresh traffic clears it once."
+decisions = ["0005", "0012", "0015", "0017"]
+checks = ["ruff", "ruff-format", "mypy"]
+
+[[requirement]]
+id = "P6-R06"
+area = "Alert engine"
+plan = "Geofences are evaluated on valid position updates, and entry or exit is recorded when membership changes."
+expect = "positions inside, outside, and on the boundary of convex and concave fences give the decided results, and no-fix updates never change membership."
+decisions = ["0012", "0015"]
+checks = ["ruff", "ruff-format", "mypy"]
+
+[[requirement]]
+id = "P6-R07"
+area = "Alert engine"
+plan = "The first valid position and geofence edits establish membership without raising spurious alerts."
+expect = "the first fix inside a fence, a new fence drawn around a tracker, and an edited fence produce no entry or exit alert."
+decisions = ["0012", "0014"]
+checks = ["ruff", "ruff-format", "mypy"]
+
+[[requirement]]
+id = "P6-R08"
+area = "Team state"
+plan = "State is persisted and restored correctly after a service restart."
+expect = "a snapshot taken before a restart equals the snapshot after it, and a process killed mid-transaction restores the last committed state."
+decisions = ["0013", "0015"]
+checks = ["ruff", "ruff-format", "mypy"]
+
+[[requirement]]
+id = "P6-R09"
+area = "Tests"
+plan = "pytest covers every rule and state transition above."
+expect = "CI runs `uv run pytest -m phase6`, and coverage reports every rule branch as covered."
+checks = ["ci-phase6", "phase6-broker", "coverage"]
+
+# ---------------------------------------------------------------------------------------------
+# Gate
+
+[[gate]]
+id = "P6-G1"
+plan = "Full-phase test: a scripted two hour accelerated mission for three trackers that touches every rule produces an alert log identical to a reviewed golden file, and the same mission with restarts at random points ends in the same final state."
+checks = ["phase6-broker"]
+
+[[gate]]
+id = "P6-G2"
+plan = "Full-phase integration: the same mission runs through fake-tracker, the Phase 5 ingest, and the real broker, with the same result."
+checks = ["phase6-broker"]
+
+[[gate]]
+id = "P6-G3"
+plan = "Regression: Phase 1 to Phase 5 suites pass and CI is green."
+checks = ["phase1-suite", "phase2-suite", "phase3-suite", "host-tests", "phase4-suite", "phase5-broker", "pytest-all", "build", "ci"]
+
+[[gate]]
+id = "P6-G4"
+plan = "Decision conformance: every decision-tagged test for message IDs, position ordering, the communications loss rule, and geofence semantics passes, and stored rows match the decided schema."
+checks = ["phase6-decisions", "decision-records"]
+
+[[gate]]
+id = "P6-G5"
+plan = "Gate report written to `docs/test-reports/phase-6.md`."
+evidence = "docs/test-reports/phase-6.md"

@@ -14,9 +14,13 @@ from fireteam_link.state.core import State
 from fireteam_link.storage import connect
 from tests.ingest.conftest import Rig
 
-pytestmark = [pytest.mark.phase6, pytest.mark.phase10]
+pytestmark = [pytest.mark.phase6, pytest.mark.phase10, pytest.mark.req("P6-R09")]
 
 
+@pytest.mark.req("P6-R02")
+@pytest.mark.req("P6-R03")
+@pytest.mark.req("P6-R05")
+@pytest.mark.decision("0012")
 def test_ingest_moves_marker_orders_trail_and_preserves_last_fix(linked: Rig) -> None:
     tracker = linked.tracker(1)
     with closing(connect(linked.db_path, "state")) as db:
@@ -46,6 +50,9 @@ def test_ingest_moves_marker_orders_trail_and_preserves_last_fix(linked: Rig) ->
         assert row["cleared_at_ms"] == linked.clock()
 
 
+@pytest.mark.req("P6-R04")
+@pytest.mark.decision("0011")
+@pytest.mark.decision("0045")
 @pytest.mark.parametrize(("kind", "label"), [(MsgType.SOS, "sos"), (MsgType.MAN_DOWN, "man_down")])
 def test_urgent_retries_ack_and_event_id_reuse_preserves_history(
     linked: Rig,
@@ -79,6 +86,9 @@ def test_urgent_retries_ack_and_event_id_reuse_preserves_history(
         ]
 
 
+@pytest.mark.req("P6-R06")
+@pytest.mark.req("P6-R07")
+@pytest.mark.decision("0012")
 def test_fence_baseline_boundary_and_edit_do_not_raise_spurious_events(linked: Rig) -> None:
     tracker = linked.tracker(1)
     ring = [[-74.0, 40.0], [-73.999, 40.0], [-73.999, 40.001], [-74.0, 40.001], [-74.0, 40.0]]

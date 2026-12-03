@@ -26,6 +26,11 @@ CI runs the same checks in the `commandpost` job of `.github/workflows/ci.yml`.
 | Phase 2 tests | `uv run pytest -m phase2` |
 | Phase 3 tests | `uv run pytest -m phase3` |
 | Phase 5 tests, including the broker | `FL_REQUIRE_BROKER=1 uv run pytest -m phase5` |
+| Drive ingest without hardware (fake gateway and trackers on a pseudo-terminal) | `uv run python ../tools/fake-tracker/fake_tracker.py --help` (see [its README](../tools/fake-tracker/README.md)) |
+| Phase 6 isolated state tests (bus double, no broker) | `uv run pytest tests/state -m phase6 -k "not broker"` |
+| Phase 6 complete suite, including the broker | `FL_REQUIRE_BROKER=1 uv run pytest -m phase6` |
+| Phase 6 state rule branch coverage | `FL_REQUIRE_BROKER=1 uv run pytest -m phase6 --cov=fireteam_link.state.core --cov-branch --cov-report=term-missing --cov-fail-under=100` |
+| Regenerate the Phase 6 mission golden file (then review the diff) | `FL_UPDATE_GOLDEN=1 uv run pytest tests/state/test_mission.py` |
 | Phase 7 outbox isolated tests | `uv run pytest tests/outbox/test_core.py tests/outbox/test_service.py -m phase7` |
 | Phase 7 complete suite, including the broker | `FL_REQUIRE_BROKER=1 uv run pytest -m phase7` |
 | Phase 7 outbox coverage | `FL_REQUIRE_BROKER=1 uv run pytest -m phase7 --cov=fireteam_link.outbox --cov-report=term-missing` |

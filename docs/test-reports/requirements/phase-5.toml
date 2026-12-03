@@ -1,0 +1,235 @@
+# Phase 5 requirements for the test report (tools/test-report/).
+#
+# Each requirement is one milestone of docs/plan.md Phase 5. `plan` quotes the milestone and
+# `expect` quotes its Test line. Tests are linked by the pytest marker req("<id>"); checks by
+# their id. The isolated suite needs no hardware: a virtual serial port, fake-tracker, the broker
+# fixture, and a temporary database.
+
+phase = 5
+title = "Pi ingest"
+plan = "docs/plan.md#phase-5-pi-ingest"
+report = "docs/test-reports/phase-5.md"
+pytest_dir = "commandpost"
+pytest_args = ["-m", "phase5"]
+
+# ---------------------------------------------------------------------------------------------
+# Checks: commands run from `cwd` (relative to the repository root). Exit code 0 passes, 77 means
+# "not run here", anything else fails. A check whose `requires` are missing is reported as not
+# run.
+
+[[check]]
+id = "ruff"
+name = "Command post lint"
+cwd = "commandpost"
+command = "uv run ruff check . ../tools"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "ruff-format"
+name = "Command post format"
+cwd = "commandpost"
+command = "uv run ruff format --check . ../tools"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "mypy"
+name = "Command post strict type check"
+cwd = "commandpost"
+command = "uv run mypy"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "phase5-broker"
+name = "Phase 5 suite with a required real broker"
+cwd = "commandpost"
+command = "FL_REQUIRE_BROKER=1 uv run pytest -q -p no:cacheprovider -m phase5"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "vectors"
+name = "Shared test vectors match the Python reference"
+cwd = "commandpost"
+command = "uv run python -m fireteam_link.protocol.vectors --check"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "fake-tracker-cli"
+name = "tools/fake-tracker command-line help"
+cwd = "commandpost"
+command = "uv run python ../tools/fake-tracker/fake_tracker.py --help >/dev/null && echo 'fake-tracker runs'"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "ci-phase5"
+name = "CI workflow runs the Phase 5 suite"
+cwd = "."
+command = "grep -q 'run: uv run pytest -m phase5' .github/workflows/ci.yml && echo 'ci.yml runs uv run pytest -m phase5'"
+
+[[check]]
+id = "pytest-all"
+name = "Python regression, every phase"
+cwd = "commandpost"
+command = "FL_REQUIRE_BROKER=1 uv run pytest -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "phase1-suite"
+name = "Phase 1 suite"
+cwd = "commandpost"
+command = "uv run pytest -m phase1 -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "phase2-suite"
+name = "Phase 2 suite"
+cwd = "commandpost"
+command = "uv run pytest -m phase2 -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "phase3-suite"
+name = "Phase 3 suite"
+cwd = "commandpost"
+command = "uv run pytest -m phase3 -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "host-tests"
+name = "Firmware host tests (p2_ and p3_ suites, sanitizers on)"
+cwd = "."
+command = "set -o pipefail; cmake -S firmware/common/test -B build/host-tests -G Ninja >/dev/null && cmake --build build/host-tests >/dev/null && ctest --test-dir build/host-tests -R '^p[23]_' --output-on-failure | tail -n 3"
+requires = ["cmd:cmake", "cmd:ninja"]
+
+[[check]]
+id = "phase4-suite"
+name = "Phase 4 gateway suite"
+cwd = "."
+command = "echo 'Phase 4 has no suite yet: its gateway milestones are open'; exit 77"
+
+[[check]]
+id = "decision-records"
+name = "Decision records complete, each verified by a tagged test that exists"
+cwd = "commandpost"
+command = "uv run pytest tests/protocol/test_decisions.py -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "mqtt-contract"
+name = "Published messages match the MQTT decision (topics, schemas, examples)"
+cwd = "commandpost"
+command = "uv run pytest tests/protocol/test_mqtt_contract.py -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "constants"
+name = "Constants conformance for the Python package"
+cwd = "commandpost"
+command = "uv run pytest tests/protocol/test_constants.py -q -p no:cacheprovider"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "build"
+name = "Build wheel and sdist"
+cwd = "commandpost"
+command = "uv build"
+requires = ["cmd:uv"]
+
+[[check]]
+id = "ci"
+name = "GitHub Actions CI for this commit"
+cwd = "."
+command = "tools/test-report/ci_status.sh"
+
+# ---------------------------------------------------------------------------------------------
+# Requirements
+
+[[requirement]]
+id = "P5-R01"
+area = "Ingest"
+plan = "Ingest reads gateway frames over serial and recovers from disconnects."
+expect = "integration tests write frames to a virtual serial port in single bytes, whole frames, and bursts, close and reopen the port mid-frame, and check every complete frame is read once."
+decisions = ["0003", "0013"]
+checks = ["ruff", "ruff-format", "mypy"]
+
+[[requirement]]
+id = "P5-R02"
+area = "Ingest"
+plan = "Ingest authenticates and decrypts packets and rejects unknown senders and invalid message types."
+expect = "every negative vector (changed header byte, changed body, changed tag, wrong key, wrong direction, unknown sender, invalid type, disabled device) is rejected with a logged reason and publishes nothing."
+decisions = ["0002", "0007", "0009"]
+checks = ["ruff", "ruff-format", "mypy", "vectors"]
+
+[[requirement]]
+id = "P5-R03"
+area = "Ingest"
+plan = "Ingest tracks counters and duplicate IDs so invalid or stale replay traffic produces no update."
+expect = "window vectors run through ingest, and replaying captured traffic before and after an ingest restart publishes nothing new."
+decisions = ["0008", "0009", "0011"]
+checks = ["ruff", "ruff-format", "mypy", "vectors"]
+
+[[requirement]]
+id = "P5-R04"
+area = "Ingest"
+plan = "Ingest re-acknowledges recognized retries of already recorded urgent events."
+expect = "five copies of one SOS produce five acknowledgments and one published event."
+decisions = ["0011"]
+checks = ["ruff", "ruff-format", "mypy"]
+
+[[requirement]]
+id = "P5-R05"
+area = "Ingest"
+plan = "Ingest publishes validated, receive-timestamped telemetry, urgent events, and command acknowledgments on the bus."
+expect = "a subscriber validates every published message against the Phase 1 schemas and checks topic, QoS, retain flag, and receive timestamps."
+decisions = ["0010", "0014"]
+checks = ["ruff", "ruff-format", "mypy", "phase5-broker", "mqtt-contract"]
+
+[[requirement]]
+id = "P5-R06"
+area = "Ingest"
+plan = "Ingest encodes and sends authorized downlinks (commands and urgent-event acknowledgments) over serial."
+expect = "encoded downlinks match the vectors byte for byte, and a downlink request from a source the decision does not authorize is refused."
+decisions = ["0008", "0014"]
+checks = ["ruff", "ruff-format", "mypy", "phase5-broker", "vectors"]
+
+[[requirement]]
+id = "P5-R07"
+area = "Fake-tracker"
+plan = "`tools/fake-tracker/` can drive ingest without hardware."
+expect = "fake-tracker output matches the shared vectors, and it can simulate several trackers, relayed traffic, retries, replays, and tampering on demand."
+decisions = ["0002", "0003", "0010", "0011"]
+checks = ["ruff", "ruff-format", "mypy", "vectors", "fake-tracker-cli"]
+
+[[requirement]]
+id = "P5-R08"
+area = "Tests"
+plan = "Tests cover decryption, validation, replay rejection, and downlink encoding using the shared test vectors."
+expect = "CI runs `uv run pytest -m phase5` on each pull request."
+decisions = ["0009"]
+checks = ["phase5-broker", "ci-phase5", "ci"]
+
+# ---------------------------------------------------------------------------------------------
+# Gate
+
+[[gate]]
+id = "P5-G1"
+plan = "Full-phase test: fake-tracker drives three trackers and a relay through the virtual serial port for a 30 minute accelerated mission with injected tampering, replays, unknown senders, serial disconnects, and an ingest restart, and a subscriber confirms every valid message is published once and nothing invalid leaks."
+checks = ["phase5-broker"]
+
+[[gate]]
+id = "P5-G2"
+plan = "Full-phase bench check: a real tracker and gateway feed ingest for 15 minutes, and every frame in the gateway log is either published or rejected with a logged reason."
+
+[[gate]]
+id = "P5-G3"
+plan = "Regression: Phase 1 to Phase 4 suites pass and CI is green."
+checks = ["phase1-suite", "phase2-suite", "phase3-suite", "host-tests", "phase4-suite", "pytest-all", "build", "ci"]
+
+[[gate]]
+id = "P5-G4"
+plan = "Decision conformance: every decision-tagged test for key provisioning, nonces, replay, relay metadata, and message IDs passes, published messages match the MQTT decision, and the constants conformance test passes for the Python package."
+checks = ["decision-records", "mqtt-contract", "constants", "pytest-all"]
+
+[[gate]]
+id = "P5-G5"
+plan = "Gate report written to `docs/test-reports/phase-5.md`."
+evidence = "docs/test-reports/phase-5.md"

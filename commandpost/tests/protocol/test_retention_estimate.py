@@ -145,7 +145,12 @@ def test_network_procedure_uses_constants() -> None:
     assert f"ipv4.addresses {pi['access_point_ip']}/24" in text
     assert f"address=/{pi['hostname']}/{pi['access_point_ip']}" in text
     assert f"802-11-wireless.channel {pi['wifi_channel']}" in text
-    assert f"tcp dport {pi['http_port']} accept" in text
+    # DNS and the dashboard are reachable only at the hotspot address, not through it.
+    hotspot_only = (
+        f'iifname "wlan0" ip daddr {pi["access_point_ip"]} '
+        f"tcp dport {{ 53, {pi['http_port']} }} accept"
+    )
+    assert hotspot_only in text
     assert "dtparam=rtc_bbat_vchg=3000000" in text
     assert "default-src 'self'" in text
 
