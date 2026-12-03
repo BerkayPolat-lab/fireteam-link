@@ -17,6 +17,7 @@ committed before the frame reaches the gateway.
 import logging
 import sqlite3
 import statistics
+import time
 from collections import Counter, deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -93,6 +94,11 @@ Clock = Callable[[], int]
 Send = Callable[[bytes], None]
 
 
+def monotonic_ms() -> int:
+    """For intervals: unlike the wall clock, it never jumps when the time is set."""
+    return time.monotonic_ns() // 1_000_000
+
+
 def msg_key(dev_id: int, key_ver: int, counter: int) -> str:
     return f"{dev_id}:{key_ver}:{counter}"
 
@@ -137,6 +143,7 @@ class Ingest:
         bus: Bus,
         send: Send,
         clock: Clock,
+        monotonic: Clock = monotonic_ms,
     ) -> None:
         self.db = db
         self.keystore = keystore
@@ -144,11 +151,13 @@ class Ingest:
         self.bus = bus
         self._send = send
         self.clock = clock
+        self._monotonic = monotonic
         self.decoder = FrameDecoder()
         self.stats = IngestStats()
         self.gateway_ready = False  # a HELLO arrived on the current link
         self.link_open = False
         self._hello_req_at = 0
+        self._link_hello_retries = 0
         self.boot_id: int | None = None
         self.inflight: dict[int, Inflight] = {}
         self._tx_seq = 0
@@ -166,20 +175,22 @@ class Ingest:
         self.decoder = FrameDecoder()
         self.gateway_ready = False
         self.link_open = True
+        self._link_hello_retries = 0
         self._send_hello_req()
 
     def request_hello(self) -> None:
         """Called periodically: repeats HELLO_REQ while the link is open and no HELLO has come."""
         if not self.link_open or self.gateway_ready:
             return
-        if self.clock() - self._hello_req_at >= HELLO_RETRY_MS:
+        if self._monotonic() - self._hello_req_at >= HELLO_RETRY_MS:
             self.stats.hello_retries += 1
-            level = logging.INFO if self.stats.hello_retries == 1 else logging.DEBUG
+            self._link_hello_retries += 1
+            level = logging.INFO if self._link_hello_retries == 1 else logging.DEBUG
             log.log(level, "no HELLO from the gateway yet; sending HELLO_REQ again")
             self._send_hello_req()
 
     def _send_hello_req(self) -> None:
-        self._hello_req_at = self.clock()
+        self._hello_req_at = self._monotonic()
         self._write(FrameType.HELLO_REQ, b"")
 
     def link_down(self) -> None:

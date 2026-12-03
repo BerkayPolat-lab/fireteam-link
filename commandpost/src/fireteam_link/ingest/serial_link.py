@@ -18,6 +18,8 @@ from fireteam_link.protocol.constants import SERIAL_BAUD
 log = logging.getLogger(__name__)
 
 READ_TIMEOUT_S: Final = 0.05
+# A board that stops reading must not block the ingest worker thread forever.
+WRITE_TIMEOUT_S: Final = 1.0
 REOPEN_DELAY_S: Final = 1.0
 
 
@@ -78,7 +80,12 @@ class SerialLink:
     def _run(self) -> None:
         while not self._stop.is_set():
             try:
-                port = serial.serial_for_url(self.url, baudrate=self._baud, timeout=READ_TIMEOUT_S)
+                port = serial.serial_for_url(
+                    self.url,
+                    baudrate=self._baud,
+                    timeout=READ_TIMEOUT_S,
+                    write_timeout=WRITE_TIMEOUT_S,
+                )
             except (serial.SerialException, OSError) as exc:
                 log.debug("cannot open %s: %s", self.url, exc)
                 self._stop.wait(self._reopen_delay_s)

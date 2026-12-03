@@ -84,13 +84,16 @@ class Rig:
     keystore: Keystore
     ingest: Ingest = field(init=False)
     to_gateway: bytearray = field(default_factory=bytearray)
+    monotonic: Clock = field(default_factory=Clock)
 
     def __post_init__(self) -> None:
         self.ingest = self.make_ingest()
 
     def make_ingest(self) -> Ingest:
         bus = self.broker.client("ingest")
-        ingest = Ingest(self.db, self.keystore, 1, bus, self.to_gateway.extend, self.clock)
+        ingest = Ingest(
+            self.db, self.keystore, 1, bus, self.to_gateway.extend, self.clock, self.monotonic
+        )
         bus.subscribe(DOWN_EVENT_ACK, ingest.on_event_ack_request)
         bus.subscribe(DOWN_COMMAND, ingest.on_command_request)
         return ingest
