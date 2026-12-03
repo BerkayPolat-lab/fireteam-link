@@ -153,7 +153,8 @@ def program_tracker(args: argparse.Namespace, data: dict[str, Any]) -> None:
             "readonly",
         ]
     )
-    if info.split() != ["1", "2", "0x210000", "0x3000", "False", "True"]:
+    # parttool prints esptool's progress first; the six values are its last words.
+    if info.split()[-6:] != ["1", "2", "0x210000", "0x3000", "False", "True"]:
         raise ValueError(
             "the connected tracker does not have the expected development fl_keys partition"
         )
