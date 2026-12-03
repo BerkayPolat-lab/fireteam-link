@@ -4,8 +4,10 @@ import logging
 import os
 import sys
 import threading
+from typing import Any
 
 import pytest
+import serial
 
 from fireteam_link.ingest.core import HELLO_RETRY_MS
 from fireteam_link.ingest.serial_link import SerialLink
@@ -107,3 +109,54 @@ def test_a_second_answer_to_a_retried_request_is_not_a_change(rig: Rig) -> None:
     rig.ingest._send_hello_req()
     rig.pump()
     assert rig.count("changes") == before
+
+
+@pytest.mark.req("P5-R01")
+@pytest.mark.decision("0029")
+def test_a_partial_frame_does_not_swallow_the_first_hello_req(rig: Rig) -> None:
+    rig.gateway.feed(b"\x05\x01\x02")  # what a failed write left behind
+    rig.ingest.link_up()
+    rig.pump()
+    assert rig.ingest.gateway_ready
+
+
+@pytest.mark.req("P5-R01")
+@pytest.mark.decision("0029")
+def test_a_port_without_write_timeouts_still_opens(monkeypatch: pytest.MonkeyPatch) -> None:
+    real = serial.serial_for_url
+
+    def no_write_timeout(*args: Any, **kwargs: Any) -> Any:
+        if kwargs.get("write_timeout") is not None:
+            raise NotImplementedError
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(serial, "serial_for_url", no_write_timeout)
+    up = threading.Event()
+    link = SerialLink("loop://", lambda _: None, up.set, lambda: None)
+    link.start()
+    try:
+        assert up.wait(5)
+    finally:
+        link.stop()
+
+
+@pytest.mark.req("P5-R01")
+@pytest.mark.decision("0029")
+def test_only_the_reader_thread_closes_the_port(monkeypatch: pytest.MonkeyPatch) -> None:
+    port = serial.serial_for_url("loop://", timeout=0.05)
+    closers: list[str] = []
+    real_close = port.close
+
+    def close() -> None:
+        closers.append(threading.current_thread().name)
+        real_close()
+
+    monkeypatch.setattr(port, "close", close)
+    monkeypatch.setattr(serial, "serial_for_url", lambda *a, **k: port)
+    up, down = threading.Event(), threading.Event()
+    link = SerialLink("loop://", lambda _: None, up.set, down.set)
+    link.start()
+    assert up.wait(5)
+    link.stop()
+    assert down.is_set()
+    assert closers == ["serial-link"]

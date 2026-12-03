@@ -45,7 +45,7 @@ Any text on that port would corrupt the binary stream.
 - The gateway can miss a `HELLO_REQ` sent the moment the port opens, so ingest repeats it at least 2 s apart until a `HELLO` arrives.
   The 2 s wait is a local ingest choice, not a spec value, and uses a monotonic clock.
   Serial writes time out after 1 s, and a failed write closes and reopens the port.
-  The reopened link starts with a new `HELLO_REQ`, so a partly sent frame cannot leave the two sides out of step.
+  The reopened link starts with a lone `0x00`, which receivers skip, and a new `HELLO_REQ`, so a partly sent frame cannot leave the two sides out of step.
 - The Pi's ingest reads only frames, and every gateway diagnostic arrives in the same stream.
 - A pulled cable at the command post never restarts the gateway.
 - The ESP32-S3's ROM still prints a few lines of boot text on USB at every reset; the Pi's decoder counts them as bad frames and synchronizes on the first frame delimiter.

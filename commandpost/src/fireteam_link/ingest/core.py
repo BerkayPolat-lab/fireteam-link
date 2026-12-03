@@ -176,6 +176,7 @@ class Ingest:
         self.gateway_ready = False
         self.link_open = True
         self._link_hello_retries = 0
+        self._send(b"\0")  # ends any partial frame a failed write left at the gateway
         self._send_hello_req()
 
     def request_hello(self) -> None:
