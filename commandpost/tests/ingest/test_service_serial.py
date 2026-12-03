@@ -196,3 +196,24 @@ async def test_frames_before_hello_are_ignored(tmp_path: Path) -> None:
         assert h.service.ingest.stats.frames_ignored_before_hello + dropped >= 1
     finally:
         await h.close()
+
+
+@pytest.mark.req("P5-R01")
+@pytest.mark.decision("0029")
+async def test_a_lost_first_hello_req_is_repeated(tmp_path: Path) -> None:
+    """The V4 gateway can miss a HELLO_REQ written as the port opens; ingest must ask again."""
+    h = Harness(tmp_path)
+    loop = asyncio.get_running_loop()
+    config = IngestConfig(h.db, h.keystore, str(h.port.link), 1, reopen_delay_s=0.05)
+    h.service = IngestService(config, loop, bus=h.broker.client("ingest"), ack_delay=lambda: 0.0)
+    h.task = asyncio.create_task(h.service.run(h.stop))
+    try:
+        await wait_for(lambda: h.service.link.is_open if h.service else False)
+        await wait_for(lambda: len(h.port.drain()) > 0)  # the first HELLO_REQ is lost
+        assert not h.service.ingest.gateway_ready
+        await h.handshake()  # answered only because ingest asked again
+        assert h.service.ingest.stats.hello_retries >= 1
+        h.port.write(h.gateway.uplink(h.tracker.status(FIX)))
+        await wait_for(lambda: len(h.statuses()) == 1)
+    finally:
+        await h.close()

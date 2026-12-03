@@ -17,6 +17,7 @@ committed before the frame reaches the gateway.
 import logging
 import sqlite3
 import statistics
+import time
 from collections import Counter, deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -85,9 +86,17 @@ U64: Final = 1 << 64
 TX_RESULT_TIMEOUT_MS: Final = 10_000
 SKEW_SAMPLES: Final = 101
 DAY_MS: Final = 86_400_000
+# The gateway can miss a HELLO_REQ written the moment the USB port opens (seen on the bench with
+# the WiFi LoRa 32 V4), so ingest repeats it until a HELLO arrives.
+HELLO_RETRY_MS: Final = 2_000
 
 Clock = Callable[[], int]
 Send = Callable[[bytes], None]
+
+
+def monotonic_ms() -> int:
+    """For intervals: unlike the wall clock, it never jumps when the time is set."""
+    return time.monotonic_ns() // 1_000_000
 
 
 def msg_key(dev_id: int, key_ver: int, counter: int) -> str:
@@ -121,6 +130,7 @@ class IngestStats:
     downlinks_sent: Counter[str] = field(default_factory=Counter)
     downlinks_refused: Counter[str] = field(default_factory=Counter)
     frames_ignored_before_hello: int = 0
+    hello_retries: int = 0
     gateway_restarts: int = 0
 
 
@@ -133,6 +143,8 @@ class Ingest:
         bus: Bus,
         send: Send,
         clock: Clock,
+        monotonic: Clock = monotonic_ms,
+        unsent: Callable[[], int] = lambda: 0,
     ) -> None:
         self.db = db
         self.keystore = keystore
@@ -140,9 +152,15 @@ class Ingest:
         self.bus = bus
         self._send = send
         self.clock = clock
+        self._monotonic = monotonic
+        self._unsent = unsent  # bytes written to the port that the gateway has not taken
         self.decoder = FrameDecoder()
         self.stats = IngestStats()
         self.gateway_ready = False  # a HELLO arrived on the current link
+        self.link_open = False
+        self._unsent_logged = False
+        self._hello_req_at = 0
+        self._link_hello_retries = 0
         self.boot_id: int | None = None
         self.inflight: dict[int, Inflight] = {}
         self._tx_seq = 0
@@ -159,12 +177,36 @@ class Ingest:
         """The serial port (re)opened: ask the gateway to identify itself."""
         self.decoder = FrameDecoder()
         self.gateway_ready = False
+        self.link_open = True
+        self._link_hello_retries = 0
+        self._unsent_logged = False
+        self._send_hello_req()
+
+    def request_hello(self) -> None:
+        """Called periodically: repeats HELLO_REQ while the link is open and no HELLO has come."""
+        if not self.link_open or self.gateway_ready:
+            return
+        if self._monotonic() - self._hello_req_at >= HELLO_RETRY_MS:
+            if self._unsent():  # the gateway is not reading: one waiting request is enough
+                if not self._unsent_logged:
+                    self._unsent_logged = True
+                    log.warning("the gateway is not reading its serial port; waiting for it")
+                return
+            self.stats.hello_retries += 1
+            self._link_hello_retries += 1
+            level = logging.INFO if self._link_hello_retries == 1 else logging.DEBUG
+            log.log(level, "no HELLO from the gateway yet; sending HELLO_REQ again")
+            self._send_hello_req()
+
+    def _send_hello_req(self) -> None:
+        self._hello_req_at = self._monotonic()
         self._write(FrameType.HELLO_REQ, b"")
 
     def link_down(self) -> None:
         """The serial port closed: partial frames are lost and pending attempts fail."""
         self.decoder = FrameDecoder()
         self.gateway_ready = False
+        self.link_open = False
         now = self.clock()
         for ref in list(self.inflight):
             self._finish(self.inflight.pop(ref), None, now)
@@ -214,6 +256,7 @@ class Ingest:
             log.warning("malformed HELLO: %s", exc)
             return
         restarted = self.boot_id is not None and hello.boot_id != self.boot_id
+        repeated = self.gateway_ready and not restarted  # it answered a retried HELLO_REQ twice
         self.boot_id = hello.boot_id
         self.gateway_ready = True
         if hello.radio_profile_id != RADIO_PROFILE_ID:
@@ -230,10 +273,14 @@ class Ingest:
                 "hello_at_ms = ?, updated_at_ms = ? WHERE id = 1",
                 (hello.boot_id, firmware, hello.radio_profile_id, now, now),
             )
-            seq = self._set_gateway(connected=True, now=now, force=True)
+            seq = self._set_gateway(connected=True, now=now, force=not repeated)
         self._hint([seq] if seq else [])
-        log.info(
-            "gateway %s boot_id %08x profile %d", firmware, hello.boot_id, hello.radio_profile_id
+        log.log(
+            logging.DEBUG if repeated else logging.INFO,
+            "gateway %s boot_id %08x profile %d",
+            firmware,
+            hello.boot_id,
+            hello.radio_profile_id,
         )
         if restarted:
             # The gateway lost its queue; resend the same bytes (same counter and nonce, so

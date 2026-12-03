@@ -71,7 +71,15 @@ class IngestService:
 
     def _make_ingest(self, keystore: Keystore, clock: Callable[[], int]) -> Ingest:
         db = connect(self.config.db, "ingest")
-        return Ingest(db, keystore, self.config.net_id, self.bus, self.link.write, clock)
+        return Ingest(
+            db,
+            keystore,
+            self.config.net_id,
+            self.bus,
+            self.link.write,
+            clock,
+            unsent=self.link.unsent,
+        )
 
     def _submit(self, fn: Callable[..., None], *args: object) -> None:
         future = self.worker.submit(fn, *args)
@@ -98,6 +106,7 @@ class IngestService:
                 with contextlib.suppress(TimeoutError):
                     await asyncio.wait_for(stop.wait(), EXPIRE_PERIOD_S)
                 self._submit(self.ingest.expire_inflight)
+                self._submit(self.ingest.request_hello)
                 if self.loop.time() - last_purge >= PURGE_PERIOD_S:
                     last_purge = self.loop.time()
                     self._submit(functools.partial(_purge, self.ingest))
