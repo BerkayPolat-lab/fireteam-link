@@ -87,10 +87,8 @@ TX_RESULT_TIMEOUT_MS: Final = 10_000
 SKEW_SAMPLES: Final = 101
 DAY_MS: Final = 86_400_000
 # The gateway can miss a HELLO_REQ written the moment the USB port opens (seen on the bench with
-# the WiFi LoRa 32 V4), so ingest repeats it until a HELLO arrives. The wait doubles up to
-# the maximum, so requests do not pile up quickly in front of a board that reads nothing.
+# the WiFi LoRa 32 V4), so ingest repeats it until a HELLO arrives.
 HELLO_RETRY_MS: Final = 2_000
-HELLO_RETRY_MAX_MS: Final = 30_000
 
 Clock = Callable[[], int]
 Send = Callable[[bytes], None]
@@ -146,6 +144,7 @@ class Ingest:
         send: Send,
         clock: Clock,
         monotonic: Clock = monotonic_ms,
+        unsent: Callable[[], int] = lambda: 0,
     ) -> None:
         self.db = db
         self.keystore = keystore
@@ -154,6 +153,7 @@ class Ingest:
         self._send = send
         self.clock = clock
         self._monotonic = monotonic
+        self._unsent = unsent  # bytes written to the port that the gateway has not taken
         self.decoder = FrameDecoder()
         self.stats = IngestStats()
         self.gateway_ready = False  # a HELLO arrived on the current link
@@ -184,8 +184,9 @@ class Ingest:
         """Called periodically: repeats HELLO_REQ while the link is open and no HELLO has come."""
         if not self.link_open or self.gateway_ready:
             return
-        wait = min(HELLO_RETRY_MS << min(self._link_hello_retries, 8), HELLO_RETRY_MAX_MS)
-        if self._monotonic() - self._hello_req_at >= wait:
+        if self._unsent():
+            return  # the gateway is not reading: one waiting request is enough
+        if self._monotonic() - self._hello_req_at >= HELLO_RETRY_MS:
             self.stats.hello_retries += 1
             self._link_hello_retries += 1
             level = logging.INFO if self._link_hello_retries == 1 else logging.DEBUG
@@ -251,8 +252,6 @@ class Ingest:
             return
         restarted = self.boot_id is not None and hello.boot_id != self.boot_id
         repeated = self.gateway_ready and not restarted  # it answered a retried HELLO_REQ twice
-        self.boot_id = hello.boot_id
-        self.gateway_ready = True
         if hello.radio_profile_id != RADIO_PROFILE_ID:
             log.error(
                 "gateway runs radio profile %d, expected %d (%s)",
@@ -268,9 +267,16 @@ class Ingest:
                 (hello.boot_id, firmware, hello.radio_profile_id, now, now),
             )
             seq = self._set_gateway(connected=True, now=now, force=not repeated)
+        # Only after the commit, so a failed write leaves the request to be repeated.
+        self.boot_id = hello.boot_id
+        self.gateway_ready = True
         self._hint([seq] if seq else [])
-        log.info(
-            "gateway %s boot_id %08x profile %d", firmware, hello.boot_id, hello.radio_profile_id
+        log.log(
+            logging.DEBUG if repeated else logging.INFO,
+            "gateway %s boot_id %08x profile %d",
+            firmware,
+            hello.boot_id,
+            hello.radio_profile_id,
         )
         if restarted:
             # The gateway lost its queue; resend the same bytes (same counter and nonce, so

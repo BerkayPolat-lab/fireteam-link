@@ -43,8 +43,8 @@ Any text on that port would corrupt the binary stream.
   Existing complete `radio` records from older firmware remain accepted by the host.
   An oversized gateway record increments the serial error counter instead of emitting truncated JSON.
 - The gateway can miss a `HELLO_REQ` sent the moment the port opens, so ingest repeats it until a `HELLO` arrives.
-  The wait starts at 2 s and doubles up to 30 s, so requests do not pile up quickly in front of a board that reads nothing.
-  These waits are local ingest choices, not spec values, and use a monotonic clock.
+  Requests are at least 2 s apart, a local ingest choice and not a spec value, measured with a monotonic clock.
+  While the port reports unsent bytes no request is added, so they cannot pile up in front of a board that reads nothing.
 - The Pi's ingest reads only frames, and every gateway diagnostic arrives in the same stream.
 - A pulled cable at the command post never restarts the gateway.
 - The ESP32-S3's ROM still prints a few lines of boot text on USB at every reset; the Pi's decoder counts them as bad frames and synchronizes on the first frame delimiter.

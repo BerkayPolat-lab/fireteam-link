@@ -68,6 +68,15 @@ class SerialLink:
         except (serial.SerialException, OSError) as exc:
             log.warning("serial write failed: %s", exc)
 
+    def unsent(self) -> int:
+        """Bytes the board has not taken yet; 0 if the port is closed or cannot tell."""
+        with self._lock:
+            port = self._port
+        try:
+            return int(getattr(port, "out_waiting", 0))
+        except (serial.SerialException, OSError, TypeError):
+            return 0  # TypeError: pyserial raises it from a port closed meanwhile
+
     def _close(self) -> None:
         with self._lock:
             port, self._port = self._port, None

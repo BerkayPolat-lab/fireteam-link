@@ -1,10 +1,15 @@
 """Ingest repeats HELLO_REQ until the gateway answers (gateway bring-up on the V4)."""
 
 import logging
+import os
+import sqlite3
+import sys
+import threading
 
 import pytest
 
-from fireteam_link.ingest.core import HELLO_RETRY_MAX_MS, HELLO_RETRY_MS
+from fireteam_link.ingest.core import HELLO_RETRY_MS
+from fireteam_link.ingest.serial_link import SerialLink
 from tests.ingest.conftest import Rig
 
 pytestmark = pytest.mark.phase5
@@ -65,7 +70,7 @@ def test_the_first_retry_of_every_link_is_logged(
     for _ in range(2):
         rig.ingest.link_up()
         for _ in range(3):
-            rig.monotonic.advance(HELLO_RETRY_MAX_MS)
+            rig.monotonic.advance(HELLO_RETRY_MS)
             rig.ingest.request_hello()
         rig.ingest.link_down()
     assert sum("no HELLO" in r.getMessage() for r in caplog.records) == 2
@@ -84,16 +89,62 @@ def test_a_second_answer_to_a_retried_request_is_not_a_change(rig: Rig) -> None:
 
 @pytest.mark.req("P5-R01")
 @pytest.mark.decision("0029")
-def test_retries_slow_down_and_start_over_on_a_new_link(rig: Rig) -> None:
-    for _ in range(2):
-        rig.ingest.link_up()
-        rig.to_gateway.clear()
-        sent = []
-        for second in range(1, 121):
-            rig.monotonic.advance(1000)
-            rig.ingest.request_hello()
-            if rig.to_gateway:
-                sent.append(second)
-                rig.to_gateway.clear()
-        assert sent == [2, 6, 14, 30, 60, 90, 120]
-        rig.ingest.link_down()
+def test_no_request_is_added_while_one_is_unsent(rig: Rig) -> None:
+    rig.ingest.link_up()
+    rig.to_gateway.clear()
+    unsent = 6
+    rig.ingest._unsent = lambda: unsent
+    for _ in range(100):
+        rig.monotonic.advance(HELLO_RETRY_MS)
+        rig.ingest.request_hello()
+    assert not rig.to_gateway
+    unsent = 0
+    rig.ingest.request_hello()
+    assert rig.to_gateway
+
+
+@pytest.mark.req("P5-R01")
+@pytest.mark.decision("0029")
+def test_a_failed_database_write_leaves_the_request_to_be_repeated(
+    rig: Rig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(**_: object) -> None:
+        raise sqlite3.OperationalError("database is locked")
+
+    rig.ingest.link_up()
+    with monkeypatch.context() as patch:
+        patch.setattr(rig.ingest, "_set_gateway", fail)
+        with pytest.raises(sqlite3.OperationalError):
+            rig.pump()
+    assert not rig.ingest.gateway_ready
+    rig.monotonic.advance(HELLO_RETRY_MS)
+    rig.ingest.request_hello()
+    rig.pump()
+    assert rig.ingest.gateway_ready
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="needs a POSIX pseudo-terminal")
+@pytest.mark.req("P5-R01")
+@pytest.mark.decision("0029")
+def test_the_link_reports_unsent_bytes() -> None:
+    master, slave = os.openpty()
+    up = threading.Event()
+    link = SerialLink(os.ttyname(slave), lambda _: None, up.set, lambda: None)
+    assert link.unsent() == 0  # closed
+    link.start()
+    try:
+        assert up.wait(5)
+        assert link.unsent() == 0
+        port = link._port
+        assert port is not None
+
+        class Busy:
+            out_waiting = 6
+
+        link._port = Busy()  # type: ignore[assignment]
+        assert link.unsent() == 6
+        link._port = port
+    finally:
+        link.stop()
+        os.close(master)
+        os.close(slave)
