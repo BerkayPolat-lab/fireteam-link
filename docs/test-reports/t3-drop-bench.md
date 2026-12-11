@@ -4,6 +4,7 @@ The successful physical drop on 8 December 2026 used ESP-IDF v5.5 and the tracke
 
 ```sh
 idf.py -C firmware/tracker -B /tmp/fireteam-t3-bench \
+  -D SDKCONFIG=/tmp/fireteam-t3-bench/sdkconfig \
   -D 'SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.t3-bench' build
 ```
 
