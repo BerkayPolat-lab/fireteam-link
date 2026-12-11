@@ -11,7 +11,12 @@ void fl_detector_init(fl_detector_t *d)
     memset(d, 0, sizeof(*d));
     /* The only floating point in the detector, evaluated once: the threshold as an integer. */
     const double pi = 3.14159265358979323846;
-    d->cos_q15 = (int64_t)llround(cos(FL_MAN_DOWN_ORIENTATION_CHANGE_DEG * pi / 180.0) * 32768.0);
+#ifdef FL_MD_BENCH_ANGLE_DEG
+    const int orientation_deg = FL_MD_BENCH_ANGLE_DEG;
+#else
+    const int orientation_deg = FL_MAN_DOWN_ORIENTATION_CHANGE_DEG;
+#endif
+    d->cos_q15 = (int64_t)llround(cos(orientation_deg * pi / 180.0) * 32768.0);
 }
 
 bool fl_deviation_at_least(uint64_t n, uint64_t sum, uint64_t sum_sq, uint32_t limit)

@@ -132,6 +132,18 @@ KINDS: dict[str, tuple[tuple[str, Callable[[str], Value]], ...]] = {
         ("man_down_state", _one_of(MAN_DOWN_STATES)),
     ),
     "motion": (("moving", FLAG),),
+    "md_orientation": (
+        ("threshold_deg", U8),
+        ("pre_valid", FLAG),
+        ("post_valid", FLAG),
+        ("passed", FLAG),
+        ("pre_x_mg", I32),
+        ("pre_y_mg", I32),
+        ("pre_z_mg", I32),
+        ("post_x_mg", I32),
+        ("post_y_mg", I32),
+        ("post_z_mg", I32),
+    ),
     "fix": (
         ("valid", FLAG),
         ("fix_time", U32),

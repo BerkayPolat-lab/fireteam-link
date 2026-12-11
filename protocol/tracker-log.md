@@ -46,6 +46,7 @@ Names in capitals are the spec's message types (`STATUS`, `SOS`, `MAN_DOWN`, `EV
 | `tx_blocked` | `type` | Yes | A packet was dropped because no counter could be reserved |
 | `rx` | `type`, `src`, `dst`, `counter`, `hop_count`, `last_hop`, `rssi_dbm_x10`, `snr_db_x4`, `result` | No | Every packet received; header fields are 0 if the packet is shorter than a header, and only trustworthy when `result` is not a reject |
 | `event_ack` | `event_type`, `event_id`, `matched` (0 or 1) | Yes | An authenticated `EVENT_ACK` for this tracker arrived |
+| `md_orientation` | `threshold_deg`, `pre_valid`, `post_valid`, `passed`, `pre_x_mg`, `pre_y_mg`, `pre_z_mg`, `post_x_mg`, `post_y_mg`, `post_z_mg` | Yes | The experimental man-down bench build checked the angle between the two gravity averages |
 | `cmd` | `cmd_id`, `attempt`, `ack_result` (0 new, 1 duplicate), `new` (0 or 1) | Yes | An authenticated `COMMAND` for this tracker arrived |
 
 `rx` results:

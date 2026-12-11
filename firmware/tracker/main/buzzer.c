@@ -7,6 +7,7 @@
 #include "freertos/task.h"
 #include "pin_config.h"
 #include "records.h"
+#include "sdkconfig.h"
 #include "util.h"
 
 /* Timer 1 and channel 1: RadioLib's unused tone() helper owns LEDC channel 0. */
@@ -75,6 +76,11 @@ static void buzzer_task(void *arg)
 
 esp_err_t buzzer_start(void)
 {
+#ifdef CONFIG_FL_BUZZER_ON_GPIO47
+    const int buzzer_pin = FL_BUZZER_ALT_GPIO;
+#else
+    const int buzzer_pin = FL_PIN_BUZZER;
+#endif
     const ledc_timer_config_t timer = {
         .speed_mode = BUZZ_MODE,
         .duty_resolution = BUZZ_RESOLUTION,
@@ -84,7 +90,7 @@ esp_err_t buzzer_start(void)
     };
     RETURN_ON_ERROR(ledc_timer_config(&timer));
     const ledc_channel_config_t channel = {
-        .gpio_num = FL_PIN_BUZZER,
+        .gpio_num = buzzer_pin,
         .speed_mode = BUZZ_MODE,
         .channel = BUZZ_CHANNEL,
         .timer_sel = BUZZ_TIMER,
@@ -95,7 +101,7 @@ esp_err_t buzzer_start(void)
     if (s_queue == NULL || xTaskCreate(buzzer_task, "buzzer", 3072, NULL, 4, NULL) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
-    ESP_LOGI(TAG, "buzzer on GPIO%d", FL_PIN_BUZZER);
+    ESP_LOGI(TAG, "buzzer on GPIO%d", buzzer_pin);
     return ESP_OK;
 }
 

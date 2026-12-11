@@ -9,6 +9,9 @@ set(FL_TRACKER_CORE_SRCS
 
 if(ESP_PLATFORM)
   idf_component_register(SRCS ${FL_TRACKER_CORE_SRCS} INCLUDE_DIRS include REQUIRES common)
+  if(CONFIG_FL_BENCH_MAN_DOWN_ORIENTATION_45)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE FL_MD_BENCH_ANGLE_DEG=45)
+  endif()
   return()
 endif()
 

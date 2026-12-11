@@ -85,7 +85,7 @@ void fl_detector_push(fl_detector_t *d, const fl_imu_sample_t *sample, fl_detect
  * False if there are none. */
 bool fl_detector_post_mean(const fl_detector_t *d, int32_t out[3]);
 
-/* True when the angle between the two vectors is at least FL_MAN_DOWN_ORIENTATION_CHANGE_DEG:
+/* True when the angle between the two vectors is at least the configured threshold:
  * dot(a, b) * 32768 <= cos_q15 * |a| * |b|, with |v| = floor(sqrt(v . v)). A zero vector
  * counts as no change. */
 bool fl_orientation_changed(const fl_detector_t *d, const int32_t a[3], const int32_t b[3]);

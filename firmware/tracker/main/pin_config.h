@@ -57,6 +57,7 @@
 #define FL_PIN_IMU_SCL 16
 #define FL_PIN_SOS_BUTTON 17
 #define FL_PIN_BUZZER 6
+#define FL_BUZZER_ALT_GPIO 47
 
 /* MPU-6050 with AD0 tied low */
 #define FL_IMU_I2C_ADDR 0x68

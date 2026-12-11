@@ -37,6 +37,9 @@ Solder to the tracker's header pads labelled with the GPIO number.
 
 The SOS button needs no resistor: the firmware enables the GPIO's internal pull-up, so the pin reads low while the button is pressed.
 Leave `INT`, `XDA`, and `XCL` on the MPU-6050 unconnected.
+For a tracker already wired with `SDA` on GPIO16 and `SCL` on GPIO15, enable **Swap the MPU-6050 SDA and SCL pins** in the tracker firmware configuration (`CONFIG_FL_IMU_SWAP_I2C_PINS=y`).
+The tracker can power the breakout from `Vext` during a USB bench test. A GNSS restart also cycles the sensor's power when the breakout uses that rail.
+For the T3 bench wiring, enable `CONFIG_FL_BUZZER_ON_GPIO47=y` and connect the passive piezo through the 100 Ω series resistor to GPIO47 (J1 pin 18).
 
 For a magnetic buzzer instead of a piezo disc: GPIO6 to the transistor's base through 1 kΩ, emitter to `GND`, buzzer between `3V3` and the collector, and the diode across the buzzer with its cathode to `3V3`.
 

@@ -48,6 +48,19 @@ config FL_TFT_INVERT
         The Meshtastic V2 variant runs the panel without inversion. If `display test` shows a
         white background where the bars should be dark, enable this.
 
+config FL_IMU_SWAP_I2C_PINS
+    bool "Swap the MPU-6050 SDA and SCL pins"
+    default n
+    help
+        Enable when SDA is wired to GPIO16 and SCL to GPIO15. The default wiring uses
+        GPIO15 for SDA and GPIO16 for SCL.
+
+config FL_BUZZER_ON_GPIO47
+    bool "Passive piezo on GPIO47 (J1 pin 18)"
+    default n
+    help
+        Enable for trackers with the passive piezo wired to GPIO47. The default is GPIO6.
+
 config FL_BENCH_CONSOLE
     bool "Bench console (bench build only)"
     default n
@@ -55,5 +68,12 @@ config FL_BENCH_CONSOLE
         The USB console with the Phase 2 bench commands and the Phase 3 injection commands
         (decision 0042). Enabled only by sdkconfig.bench; CI fails if the field configuration
         enables it.
+
+config FL_BENCH_MAN_DOWN_ORIENTATION_45
+    bool "Use a 45-degree man-down orientation threshold for bench trials"
+    depends on FL_BENCH_CONSOLE
+    default n
+    help
+        Use 45 degrees for an experimental drop trial. Leave disabled for baseline trials.
 
 endmenu

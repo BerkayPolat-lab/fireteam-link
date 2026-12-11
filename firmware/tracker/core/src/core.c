@@ -447,9 +447,16 @@ static void md_sample(fl_core_t *c, uint64_t now, const fl_detector_out_t *o)
         break;
     case FL_MD_IMPACT_SEEN:
         if (c->md_samples >= FL_MD_ORIENTATION_SAMPLES) {
-            int32_t post[3];
-            bool changed = c->md_pre_valid && fl_detector_post_mean(&c->detector, post) &&
+            int32_t post[3] = {0};
+            bool post_valid = fl_detector_post_mean(&c->detector, post);
+            bool changed = c->md_pre_valid && post_valid &&
                            fl_orientation_changed(&c->detector, c->md_pre_mean, post);
+#ifdef FL_MD_BENCH_ANGLE_DEG
+            log_line(c, now, true, "md_orientation",
+                     "%d,%d,%d,%d,%" PRId32 ",%" PRId32 ",%" PRId32 ",%" PRId32 ",%" PRId32 ",%" PRId32,
+                     FL_MD_BENCH_ANGLE_DEG, c->md_pre_valid, post_valid, changed,
+                     c->md_pre_mean[0], c->md_pre_mean[1], c->md_pre_mean[2], post[0], post[1], post[2]);
+#endif
             md_enter(c, now, changed ? "M3" : "M4",
                      changed ? FL_MD_STILLNESS_CHECK : FL_MD_MONITORING);
         }
@@ -459,6 +466,13 @@ static void md_sample(fl_core_t *c, uint64_t now, const fl_detector_out_t *o)
             break; /* missing samples never count as stillness */
         }
         if (!o->still) {
+#ifdef FL_MD_BENCH_ANGLE_DEG
+            /* Allow the enclosure to settle for up to 10 seconds after orientation passes. */
+            if (c->md_samples <= FL_MD_SAMPLES(10000u)) {
+                c->md_still = 0;
+                break;
+            }
+#endif
             md_enter(c, now, "M6", FL_MD_MONITORING);
             break;
         }

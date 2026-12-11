@@ -9,16 +9,16 @@
 #include "mpu6050.h"
 #include "pin_config.h"
 #include "records.h"
+#include "sdkconfig.h"
 #include "util.h"
 
 #define IMU_PORT I2C_NUM_0
 #define REG_SMPLRT_DIV 0x19
 #define REG_CONFIG 0x1A
+#define REG_GYRO_CONFIG 0x1B
 #define REG_ACCEL_XOUT_H 0x3B
 /* Every transaction must finish well inside one 20 ms read period (decision 0024). */
 #define I2C_TIMEOUT pdMS_TO_TICKS(5)
-/* While the sensor is failing, try to configure it again once a second. */
-#define REINIT_EVERY_FAILURES 50u
 
 static const char *TAG = "imu";
 
@@ -44,8 +44,16 @@ static esp_err_t configure(void)
         ESP_LOGW(TAG, "WHO_AM_I is 0x%02x, expected 0x%02x", id, MPU6050_WHO_AM_I_VAL);
         return ESP_ERR_INVALID_RESPONSE;
     }
-    RETURN_ON_ERROR(mpu6050_config(s_sensor, ACCE_FS_8G, GYRO_FS_500DPS));
     RETURN_ON_ERROR(mpu6050_wake_up(s_sensor));
+    RETURN_ON_ERROR(mpu6050_config(s_sensor, ACCE_FS_8G, GYRO_FS_500DPS));
+    const uint8_t range_reg = REG_GYRO_CONFIG;
+    uint8_t ranges[2];
+    RETURN_ON_ERROR(i2c_master_write_read_device(IMU_PORT, FL_IMU_I2C_ADDR, &range_reg, 1,
+                                               ranges, sizeof(ranges), I2C_TIMEOUT));
+    if (((ranges[0] >> 3) & 3u) != GYRO_FS_500DPS ||
+        ((ranges[1] >> 3) & 3u) != ACCE_FS_8G) {
+        return ESP_ERR_INVALID_RESPONSE;
+    }
     RETURN_ON_ERROR(write_reg(REG_CONFIG, FL_IMU_DLPF_CFG));
     /* 1 kHz internal rate with the filter on, divided by 20: 50 Hz. */
     RETURN_ON_ERROR(write_reg(REG_SMPLRT_DIV, 19));
@@ -93,13 +101,12 @@ static void imu_task(void *arg)
             s_status.consecutive_failures = 0;
             s_status.fault = false;
         } else {
+            /* Vext can reset the sensor before the fault threshold is reached. */
+            s_configured = false;
             s_status.i2c_errors++;
             s_status.consecutive_failures++;
             if (s_status.consecutive_failures >= FL_INPUTS_IMU_FAULT_AFTER_READS) {
                 s_status.fault = true;
-            }
-            if (s_status.consecutive_failures % REINIT_EVERY_FAILURES == 0) {
-                s_configured = false;
             }
         }
         imu_status_t copy = s_status;
@@ -121,8 +128,13 @@ esp_err_t imu_start(void)
     s_lock = xSemaphoreCreateMutex();
     const i2c_config_t cfg = {
         .mode = I2C_MODE_MASTER,
+#ifdef CONFIG_FL_IMU_SWAP_I2C_PINS
+        .sda_io_num = FL_PIN_IMU_SCL,
+        .scl_io_num = FL_PIN_IMU_SDA,
+#else
         .sda_io_num = FL_PIN_IMU_SDA,
         .scl_io_num = FL_PIN_IMU_SCL,
+#endif
         .sda_pullup_en = GPIO_PULLUP_ENABLE,
         .scl_pullup_en = GPIO_PULLUP_ENABLE,
         .master.clk_speed = FL_IMU_I2C_HZ,
